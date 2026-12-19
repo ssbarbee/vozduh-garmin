@@ -39,6 +39,29 @@ function isCacheFresh(cachedDate as Number?, now as Number) as Boolean {
     return age >= 0 && age < OVERALL_CACHE_SECONDS;
 }
 
+//! An /rest/overall response (live or cached) as a model.
+function mapOverall(data as Dictionary) as OverallModel {
+    var values = data["values"] as Dictionary;
+    var overallValuesModel = new OverallValuesModel(
+        values["no2"] as String?,
+        values["o3"] as String?,
+        values["pm25"] as String?,
+        values["pm10"] as String?,
+        values["temperature"] as String?,
+        values["humidity"] as String?,
+        values["pressure"] as String?,
+        values["noise_dba"] as String?
+    );
+    return new OverallModel(data["cityName"] as String, overallValuesModel);
+}
+
+//! The last response saved for the city, whatever its age, or null. The widget falls back to it
+//! when a fetch fails.
+function loadOverallCache(city as String) as OverallModel? {
+    var data = Storage.getValue(overallCacheDataKey(city));
+    return data == null ? null : mapOverall(data as Dictionary);
+}
+
 class GetOverallService {
     public var onSuccess as Method;
     public var onError as Method;
@@ -58,18 +81,7 @@ class GetOverallService {
     }
 
     function mapToOverallModel(data as Dictionary) as OverallModel {
-        var values = data["values"] as Dictionary;
-        var overallValuesModel = new OverallValuesModel(
-            values["no2"] as String?,
-            values["o3"] as String?,
-            values["pm25"] as String?,
-            values["pm10"] as String?,
-            values["temperature"] as String?,
-            values["humidity"] as String?,
-            values["pressure"] as String?,
-            values["noise_dba"] as String?
-        );
-        return new OverallModel(data["cityName"] as String, overallValuesModel);
+        return mapOverall(data);
     }
 
     function onReceive(responseCode as Number, data as Dictionary?) as Void {

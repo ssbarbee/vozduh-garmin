@@ -19,7 +19,7 @@ function colors_readableOnBlackBrightensDarkColors(logger as Test.Logger) as Boo
 function dashboard_modelFromViewModel(logger as Test.Logger) as Boolean {
     var values = new OverallValuesModel("N/A", "N/A", "46", "76", "7", "66", "984", "57");
     var vm = new ViewModel(false, false, "", new OverallModel("skopje", values), 1797689613);
-    var model = buildDashboardModel(vm, "Skopje");
+    var model = buildDashboardModel(vm, "Skopje", 1797689613);
     Test.assert(model != null);
     Test.assertEqual("Skopje", model.city);
     Test.assertEqual(76, model.pm10);
@@ -30,13 +30,48 @@ function dashboard_modelFromViewModel(logger as Test.Logger) as Boolean {
 }
 
 (:test)
+function dashboard_marksOldData(logger as Test.Logger) as Boolean {
+    var now = 1797689613;
+    var values = new OverallValuesModel("N/A", "N/A", "46", "76", "7", "66", "984", "57");
+    var fresh = new ViewModel(false, false, "", new OverallModel("skopje", values), now - 60);
+    var old = new ViewModel(false, false, "", new OverallModel("skopje", values), now - 3600);
+    Test.assert(!buildDashboardModel(fresh, "Skopje", now).stale);
+    Test.assert(buildDashboardModel(old, "Skopje", now).stale);
+    return true;
+}
+
+(:test)
+function dashboard_timeLabelAddsTheDateForOlderData(logger as Test.Logger) as Boolean {
+    var now = 1797689613;
+    var then = now - 2 * 24 * 3600;
+    Test.assertEqual(5, dataTimeLabel(now, now).length());
+    var older = dataTimeLabel(then, now);
+    logger.debug("two days old: '" + older + "'");
+    Test.assert(older.length() > 5);
+    Test.assertEqual(
+        dataTimeLabel(then, then),
+        older.substring(older.length() - 5, older.length())
+    );
+    return true;
+}
+
+(:test)
 function dashboard_noModelWithoutReadings(logger as Test.Logger) as Boolean {
-    Test.assert(buildDashboardModel(new ViewModel(true, false, "", null, null), "Skopje") == null);
-    Test.assert(buildDashboardModel(new ViewModel(false, true, "", null, null), "Skopje") == null);
+    Test.assert(
+        buildDashboardModel(new ViewModel(true, false, "", null, null), "Skopje", 1797689613) ==
+            null
+    );
+    Test.assert(
+        buildDashboardModel(new ViewModel(false, true, "", null, null), "Skopje", 1797689613) ==
+            null
+    );
     var none = new OverallValuesModel("N/A", "N/A", "N/A", "N/A", "12", "", "", "");
     Test.assert(
-        buildDashboardModel(new ViewModel(false, false, "", new OverallModel("x", none), 5), "X") ==
-            null
+        buildDashboardModel(
+            new ViewModel(false, false, "", new OverallModel("x", none), 5),
+            "X",
+            1797689613
+        ) == null
     );
     return true;
 }
@@ -80,6 +115,12 @@ function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
     onePollutant.temperature = null;
     var problem2 = checkLayout(dc, layoutDashboard(dc, onePollutant), null);
     Test.assertMessage(problem2 == null, problem2 == null ? "" : problem2);
+    // Old data: the footer is the date and time, in amber.
+    var stale = worstCaseDashboard();
+    stale.stale = true;
+    stale.time = "28 Sep 23:59";
+    var problem3 = checkLayout(dc, layoutDashboard(dc, stale), null);
+    Test.assertMessage(problem3 == null, problem3 == null ? "" : "stale: " + problem3);
     return true;
 }
 
@@ -172,6 +213,6 @@ function layout_screensDrawWithoutErrors(logger as Test.Logger) as Boolean {
     }
     var values = new OverallValuesModel("N/A", "N/A", "46", "76", "7", "66", "984", "57");
     var vm = new ViewModel(false, false, "", new OverallModel("skopje", values), 1797689613);
-    Test.assert(buildDashboardModel(vm, cityName("skopje")) != null);
+    Test.assert(buildDashboardModel(vm, cityName("skopje"), 1797689613) != null);
     return true;
 }

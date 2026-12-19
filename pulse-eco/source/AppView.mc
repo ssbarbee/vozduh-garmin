@@ -113,7 +113,11 @@ class AppView extends WatchUi.View {
     //! Update the view
     //! @param viewModel ViewModel information
     public function updateView(viewModel as ViewModel) as Void {
-        _dashboard = buildDashboardModel(viewModel, cityName(getCitySettingValue()));
+        _dashboard = buildDashboardModel(
+            viewModel,
+            cityName(getCitySettingValue()),
+            Time.now().value()
+        );
         _lines = buildMainLines(viewModel, isTouchScreen());
         DevLogUi.lines("screen:main", _lines);
         if (!viewModel.loading) {

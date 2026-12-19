@@ -37,7 +37,7 @@ function mainScreen_readingsGoToTheDashboard(logger as Test.Logger) as Boolean {
     var values = new OverallValuesModel("N/A", "N/A", "46", "76", "7", "66", "984", "57");
     var vm = new ViewModel(false, false, "", new OverallModel("skopje", values), 1797689613);
     Test.assertEqual(0, buildMainLines(vm, false).size());
-    Test.assert(buildDashboardModel(vm, "Skopje") != null);
+    Test.assert(buildDashboardModel(vm, "Skopje", 1797689613) != null);
     return true;
 }
 
@@ -45,7 +45,7 @@ function mainScreen_readingsGoToTheDashboard(logger as Test.Logger) as Boolean {
 function mainScreen_skipsMissingReadings(logger as Test.Logger) as Boolean {
     var values = new OverallValuesModel("N/A", "N/A", "46", "N/A", null, "", "", "");
     var vm = new ViewModel(false, false, "", new OverallModel("strumica", values), 1797689613);
-    var model = buildDashboardModel(vm, "Strumica");
+    var model = buildDashboardModel(vm, "Strumica", 1797689613);
     Test.assert(model.pm10 == null);
     Test.assertEqual(46, model.pm25);
     Test.assert(model.temperature == null);

@@ -212,15 +212,22 @@ class DashboardModel {
     public var pm10 as Number? = null;
     public var pm25 as Number? = null;
     public var temperature as Number? = null;
-    //! HH:MM of the data
+    //! When the data is from: HH:MM, with the date if it isn't from today (dataTimeLabel)
     public var time as String = "";
+    //! Older than the cache period: a fetch failed and this is the last response we have.
+    public var stale as Boolean = false;
 
     public function initialize() {}
 }
 
 //! null unless there is at least one PM reading to show (loading, onboarding, errors and empty
 //! data are messages, see buildMainLines).
-function buildDashboardModel(viewModel as ViewModel, cityLabel as String) as DashboardModel? {
+//! @param now epoch seconds, to tell old data from fresh
+function buildDashboardModel(
+    viewModel as ViewModel,
+    cityLabel as String,
+    now as Number
+) as DashboardModel? {
     if (viewModel.loading || viewModel.showOnboarding || viewModel.error.length() > 0) {
         return null;
     }
@@ -238,10 +245,21 @@ function buildDashboardModel(viewModel as ViewModel, cityLabel as String) as Das
     }
     var cachedDate = viewModel.cachedDate;
     if (cachedDate != null) {
-        var info = Gregorian.info(new Time.Moment(cachedDate), Time.FORMAT_SHORT);
-        model.time = info.hour.format("%02d") + ":" + info.min.format("%02d");
+        model.time = dataTimeLabel(cachedDate, now);
+        model.stale = !isCacheFresh(cachedDate, now);
     }
     return model;
+}
+
+//! "HH:MM" for data from today, "D Mon HH:MM" for older data (local time).
+function dataTimeLabel(date as Number, now as Number) as String {
+    var info = Gregorian.info(new Time.Moment(date), Time.FORMAT_MEDIUM);
+    var today = Gregorian.info(new Time.Moment(now), Time.FORMAT_MEDIUM);
+    var time = info.hour.format("%02d") + ":" + info.min.format("%02d");
+    if (info.day == today.day && info.month.equals(today.month) && info.year == today.year) {
+        return time;
+    }
+    return info.day + " " + info.month + " " + time;
 }
 
 //! The main screen's text, largest fonts that fit. Very small screens get a compact version:
@@ -366,10 +384,16 @@ function dashboardItems(
     }
 
     var footerText = model.time.length() > 0 ? "pulse.eco " + model.time : "pulse.eco";
-    if (compact && model.time.length() > 0) {
+    if ((compact || model.stale) && model.time.length() > 0) {
         footerText = model.time;
     }
-    var footer = new TextItem(dc, footerText, small, Graphics.COLOR_DK_GRAY);
+    // Old data (a failed fetch) gets its time in amber, so it doesn't pass for current.
+    var footer = new TextItem(
+        dc,
+        footerText,
+        small,
+        model.stale ? STALE_COLOR : Graphics.COLOR_DK_GRAY
+    );
     footer.x = cx;
     footer.y = y;
     items.add(footer);
@@ -509,6 +533,8 @@ function detailsItems(
 
 //! Hints under a message ("Tap to retry").
 const HINT_COLOR = 0xaaaaaa;
+//! The footer time of old data.
+const STALE_COLOR = 0xffaa00;
 //! The cyan of the pulse.eco logo.
 const BRAND_COLOR = 0x21add0;
 

@@ -13,7 +13,8 @@ crowdsourcing platform for environmental data such as air pollution, humidity, t
   Magdeburg, Chisinau, Amsterdam, eight Romanian cities, Nis, Bern, Chur, Grenchen and Zurich.
 - Data is cached per city for 15 minutes; **Refresh** in the menu fetches new data. The screen
   shows when the data was fetched.
-- Clear messages when the watch has no connection or the server returns an error.
+- Offline or on a server error it keeps showing the last readings, their time in amber; with
+  nothing saved yet it says what went wrong, and Start or a tap retries.
 
 ## Usage
 

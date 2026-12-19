@@ -98,7 +98,11 @@ one of two things:
   `layoutMessages`: word-wrapped to the circle's width at each row, fonts shrinking until it fits.
 
 A stale cache entry stays in Storage until a new response replaces it, so the glance always has
-something to show.
+something to show. When a fetch fails, `Widget.handleOnGetOverallError` shows that last response
+(`loadOverallCache`) instead of the error, plus a toast with the error on API 3.4+ watches. The
+dashboard marks data older than the cache period (`DashboardModel.stale`): its footer becomes the
+data's time in amber, with the date when it isn't from today (`dataTimeLabel`). Only a city with
+nothing cached shows the error.
 
 ### Progress bar
 

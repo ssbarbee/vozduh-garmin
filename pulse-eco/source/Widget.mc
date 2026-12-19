@@ -1,3 +1,5 @@
+import Toybox.Application;
+import Toybox.Application.Storage;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
@@ -83,6 +85,18 @@ class Widget {
             return;
         }
         DevLog.log("app", "overall error: " + errorMessage);
+        // Offline or a server hiccup: the last readings (their time shows how old) beat an error.
+        var city = getCitySettingValue();
+        var cached = loadOverallCache(city);
+        var cachedDate = Storage.getValue(overallCacheDateKey(city)) as Number?;
+        if (cached != null && cachedDate != null) {
+            DevLog.log("app", "showing cached data from " + cachedDate + " instead");
+            self.handleOnGetOverallSuccess(cached, true, cachedDate);
+            if (WatchUi has :showToast) {
+                WatchUi.showToast(errorMessage, null);
+            }
+            return;
+        }
         vm.loading = false;
         vm.showOnboarding = false;
         vm.error = errorMessage;
