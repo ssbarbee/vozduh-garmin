@@ -7,8 +7,7 @@ import Toybox.Time;
 class DetailsView extends WatchUi.View {
     private var detailsId as Number;
     private var viewModel as ViewModel;
-    hidden var _textArea as WatchUi.TextArea?;
-    private var _layout as DetailsLayout?;
+    private var _items as Array<TextItem> = [] as Array<TextItem>;
 
     function initialize(detailsId as Number, viewModel as ViewModel) {
         self.detailsId = detailsId;
@@ -27,21 +26,11 @@ class DetailsView extends WatchUi.View {
 
     function onLayout(dc as Dc) as Void {
         var value = parseReading(rawReading());
-        var layout = layoutDetails(dc, detailsId, value);
-        _layout = layout;
-        var message = detailsMessage(detailsId, value);
-        var box = layout.messageBox;
-        DevLog.log("screen:details", "layout id=" + detailsId + " message='" + message + "'");
-        _textArea = new WatchUi.TextArea({
-            :text => message,
-            :color => Graphics.COLOR_WHITE,
-            :font => [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY],
-            :justification => Graphics.TEXT_JUSTIFY_CENTER,
-            :locX => box[0],
-            :locY => box[1],
-            :width => box[2],
-            :height => box[3],
-        });
+        _items = layoutDetails(dc, detailsId, value);
+        DevLog.log(
+            "screen:details",
+            "layout id=" + detailsId + " message='" + detailsMessage(detailsId, value) + "'"
+        );
     }
 
     function onShow() as Void {
@@ -52,24 +41,20 @@ class DetailsView extends WatchUi.View {
         View.onUpdate(dc);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-        var layout = _layout;
-        if (layout != null) {
-            for (var i = 0; i < layout.items.size(); i++) {
-                layout.items[i].draw(dc);
-            }
-            DevLogUi.items("screen:details", layout.items);
-            DevLog.value("screen:details", "message box", layout.messageBox);
+        for (var i = 0; i < _items.size(); i++) {
+            _items[i].draw(dc);
         }
-        var textArea = _textArea;
-        if (textArea != null) {
-            textArea.draw(dc);
-        }
+        DevLogUi.items("screen:details", _items);
     }
 
     function onHide() as Void {}
 }
 
-//! The health message for a details page. Depends only on its arguments, so tests can call it.
+//! The health message for a details page: the level first (color alone isn't enough, and 1-bit
+//! watches have none), then one short sentence. Keep each under ~50 characters: under the big
+//! reading a 260 px round screen has three rows of FONT_SMALL, narrowing toward the bottom, and
+//! layout_detailsShowTheWholeMessage fails when a message needs the smallest font there. Depends
+//! only on its arguments, so tests can call it.
 //! @param value the parsed reading, or null when the city doesn't report it right now
 function detailsMessage(detailsId as Number, value as Number?) as String {
     if (detailsId != DETAILS_PM10 && detailsId != DETAILS_PM25) {
@@ -82,11 +67,11 @@ function detailsMessage(detailsId as Number, value as Number?) as String {
     }
     return (
         [
-            "Good air quality. Air pollution poses little or no risk.",
-            "Moderate air quality. Acceptable, but a moderate health concern for a very small number of people.",
-            "Bad air quality. Unhealthy for sensitive groups: people with heart or lung disease, older adults and children.",
-            "Very bad air quality. Everyone may feel health effects, sensitive groups more seriously.",
-            "Hazardous air quality! Health warning of emergency conditions: everyone is likely to be affected.",
+            "Good air quality. Little or no health risk.",
+            "Moderate air quality. Fine for most people.",
+            "Bad air quality. Unhealthy for sensitive groups.",
+            "Very bad air quality. Everyone may feel effects.",
+            "Hazardous air quality! Everyone is at risk.",
         ] as Array<String>
     )[airQualityLevel(detailsId, value)];
 }

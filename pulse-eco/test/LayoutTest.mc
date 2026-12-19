@@ -164,24 +164,75 @@ function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
     return true;
 }
 
-(:test)
-function layout_detailsFitScreen(logger as Test.Logger) as Boolean {
-    var dc = testScreenDc();
-    var layout = layoutDetails(dc, DETAILS_PM25, 888);
-    var problem = checkLayout(dc, layout.items, layout.messageBox);
-    logger.debug(
-        "details " +
-            dc.getWidth() +
-            "x" +
-            dc.getHeight() +
-            ": " +
-            (problem == null ? "ok" : problem) +
-            " message box " +
-            layout.messageBox.toString()
+//! The widest reading of each level (a reading on a bound belongs to the lower level), then none.
+function detailsWorstCases(detailsId as Number) as Array<Number?> {
+    return (
+        (
+            detailsId == DETAILS_PM10
+                ? [
+                      PM10_GOOD_AIR_QUALITY_UPPER_BOUND,
+                      PM10_MODERATE_AIR_QUALITY_UPPER_BOUND,
+                      PM10_BAD_AIR_QUALITY_UPPER_BOUND,
+                      PM10_VERY_BAD_AIR_QUALITY_UPPER_BOUND,
+                      888,
+                      null,
+                  ]
+                : [
+                      PM25_GOOD_AIR_QUALITY_UPPER_BOUND,
+                      PM25_MODERATE_AIR_QUALITY_UPPER_BOUND,
+                      PM25_BAD_AIR_QUALITY_UPPER_BOUND,
+                      PM25_VERY_BAD_AIR_QUALITY_UPPER_BOUND,
+                      888,
+                      null,
+                  ]
+        ) as Array<Number?>
     );
-    Test.assertMessage(problem == null, problem == null ? "" : problem);
-    Test.assertMessage(layout.messageBox[2] > dc.getWidth() / 2, "message box too narrow");
-    Test.assertMessage(layout.messageBox[3] > dc.getHeight() / 4, "message box too short");
+}
+
+(:test)
+function layout_detailsShowTheWholeMessage(logger as Test.Logger) as Boolean {
+    var dc = testScreenDc();
+    var pages = [DETAILS_PM10, DETAILS_PM25] as Array<Number>;
+    var fontNames = ["SMALL", "TINY", "XTINY"] as Array<String>;
+    var fonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY] as Array<Number>;
+    for (var p = 0; p < pages.size(); p++) {
+        var values = detailsWorstCases(pages[p]);
+        for (var v = 0; v < values.size(); v++) {
+            var value = values[v];
+            var items = layoutDetails(dc, pages[p], value);
+            var rowsFrom = value != null ? 2 : 1;
+            var last = items[items.size() - 1];
+            var font = fonts.indexOf(last.font);
+            logger.debug(
+                "details " +
+                    dc.getWidth() +
+                    "x" +
+                    dc.getHeight() +
+                    " page=" +
+                    pages[p] +
+                    " value=" +
+                    value +
+                    ": " +
+                    (items.size() - rowsFrom) +
+                    " rows " +
+                    (font >= 0 ? fontNames[font] : last.font.toString()) +
+                    ", bottom " +
+                    (last.y + last.height)
+            );
+            var problem = checkLayout(dc, items, null);
+            Test.assertMessage(problem == null, problem == null ? "" : problem);
+            // Every word, readable: screens of 240 px and more show the whole message above the
+            // smallest font; smaller ones may show only its first sentence, the level.
+            var message = detailsMessage(pages[p], value);
+            var drawn = joinRows(items, rowsFrom);
+            if (dc.getHeight() >= 240) {
+                Test.assertEqual(message, drawn);
+                Test.assertMessage(last.font != Graphics.FONT_XTINY, "message in FONT_XTINY");
+            } else if (!drawn.equals(message)) {
+                Test.assertEqual(firstSentence(message), drawn);
+            }
+        }
+    }
     return true;
 }
 
@@ -274,8 +325,8 @@ function layout_screensDrawWithoutErrors(logger as Test.Logger) as Boolean {
         items[i].draw(dc);
     }
     var details = layoutDetails(dc, DETAILS_PM10, 75);
-    for (var i = 0; i < details.items.size(); i++) {
-        details.items[i].draw(dc);
+    for (var i = 0; i < details.size(); i++) {
+        details[i].draw(dc);
     }
     var messages = layoutMessages(dc, worstCaseMessages());
     for (var i = 0; i < messages.size(); i++) {

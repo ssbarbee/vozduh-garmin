@@ -93,3 +93,11 @@ function viewModel_keepsInitialOverallModel(logger as Test.Logger) as Boolean {
     Test.assert(vm.overallModel == model);
     return true;
 }
+
+(:test)
+function details_firstSentenceIsTheLevel(logger as Test.Logger) as Boolean {
+    Test.assertEqual("Bad air quality.", firstSentence(detailsMessage(DETAILS_PM10, 75)));
+    Test.assertEqual("Hazardous air quality!", firstSentence(detailsMessage(DETAILS_PM25, 500)));
+    Test.assertEqual("No PM10 reading right now.", firstSentence("No PM10 reading right now."));
+    return true;
+}

@@ -664,39 +664,77 @@ function gaugeDegrees(value as Number, max as Number) as Number {
 
 // --- Details screen -------------------------------------------------------------------------
 
-class DetailsLayout {
-    public var items as Array<TextItem> = [] as Array<TextItem>;
-    //! [x, y, width, height] of the health message
-    public var messageBox as Array<Number> = [0, 0, 0, 0];
-
-    public function initialize() {}
+//! The details screen: pollutant and unit, the reading, then the health message (detailsMessage)
+//! word-wrapped under it, every word drawn. The message font matters most for reading on the
+//! wrist, so the reading shrinks first: the largest message font that fits whole wins. Screens too
+//! small for the whole message show its first sentence, the level ("Bad air quality.").
+function layoutDetails(dc as Dc, detailsId as Number, value as Number?) as Array<TextItem> {
+    var message = detailsMessage(detailsId, value);
+    var items = detailsLayoutFor(dc, detailsId, value, message);
+    if (items == null) {
+        items = detailsLayoutFor(dc, detailsId, value, firstSentence(message));
+    }
+    if (items == null) {
+        items = detailsItems(
+            dc,
+            detailsId,
+            value,
+            Graphics.FONT_SMALL,
+            firstSentence(message),
+            Graphics.FONT_XTINY
+        );
+    }
+    return items;
 }
 
-//! The details screen: pollutant and unit, the reading, then the health message in the largest box
-//! that fits under them.
-function layoutDetails(dc as Dc, detailsId as Number, value as Number?) as DetailsLayout {
+//! The first details layout that fits with every word of message, or null.
+function detailsLayoutFor(
+    dc as Dc,
+    detailsId as Number,
+    value as Number?,
+    message as String
+) as Array<TextItem>? {
+    var messageFonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
     var numberFonts = [Graphics.FONT_NUMBER_MILD, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL];
-    var layout = new DetailsLayout();
-    for (var i = 0; i < numberFonts.size(); i++) {
-        layout = detailsItems(dc, detailsId, value, numberFonts[i]);
-        if (
-            checkLayout(dc, layout.items, layout.messageBox) == null &&
-            layout.messageBox[3] > dc.getHeight() / 4
-        ) {
-            return layout;
+    var items = [] as Array<TextItem>;
+    for (var m = 0; m < messageFonts.size(); m++) {
+        for (var n = 0; n < numberFonts.size(); n++) {
+            items = detailsItems(dc, detailsId, value, numberFonts[n], message, messageFonts[m]);
+            var rowsFrom = value != null ? 2 : 1;
+            if (checkLayout(dc, items, null) == null && joinRows(items, rowsFrom).equals(message)) {
+                return items;
+            }
         }
     }
-    return layout;
+    return null;
+}
+
+//! Text up to and including its first ". " or "! " ("Bad air quality."), or all of it.
+function firstSentence(text as String) as String {
+    var dot = text.find(". ");
+    var bang = text.find("! ");
+    var end = dot == null ? bang : bang == null ? dot : dot < bang ? dot : bang;
+    return end == null ? text : text.substring(0, end + 1) as String;
+}
+
+//! The text of items[from..], one space between rows: what a wrapped message reads as.
+function joinRows(items as Array<TextItem>, from as Number) as String {
+    var text = "";
+    for (var i = from; i < items.size(); i++) {
+        text += (i > from ? " " : "") + items[i].text;
+    }
+    return text;
 }
 
 function detailsItems(
     dc as Dc,
     detailsId as Number,
     value as Number?,
-    numberFont as Graphics.FontType
-) as DetailsLayout {
-    var layout = new DetailsLayout();
-    var small = Graphics.FONT_XTINY;
+    numberFont as Graphics.FontType,
+    message as String,
+    messageFont as Graphics.FontType
+) as Array<TextItem> {
+    var items = [] as Array<TextItem>;
     var cx = dc.getWidth() / 2;
     var cy = dc.getHeight() / 2;
     var isPm25 = detailsId == DETAILS_PM25;
@@ -705,7 +743,7 @@ function detailsItems(
     var title = new TextItem(
         dc,
         (isPm25 ? "PM2.5" : "PM10") + unitText,
-        small,
+        Graphics.FONT_XTINY,
         Graphics.COLOR_LT_GRAY
     );
     // As high as the title fits, but not above the top tenth of the screen.
@@ -714,7 +752,7 @@ function detailsItems(
     y = belowSubscreen(subscreenBox(), cx - title.width / 2, y, title.width, title.height);
     title.x = cx;
     title.y = y;
-    layout.items.add(title);
+    items.add(title);
     y += title.height;
 
     if (value != null) {
@@ -722,31 +760,16 @@ function detailsItems(
         var number = new TextItem(dc, value.toString(), numberFont, readableOnBlack(color));
         number.x = cx;
         number.y = y;
-        layout.items.add(number);
+        items.add(number);
         y += number.height;
     }
     y += dc.getHeight() / 40;
 
-    // The box below the reading with the largest area: on round screens a lower bottom edge
-    // makes it taller but narrower.
-    var lowest = dc.getHeight() - screenInset(dc);
-    var top = safeHalfWidth(dc, y) - 2;
-    var bottom = lowest;
-    var halfWidth = 0;
-    var bestArea = -1;
-    var step = dc.getHeight() / 60 + 1;
-    for (var b = y + step; b <= lowest; b += step) {
-        var half = safeHalfWidth(dc, b) - 2;
-        half = half < top ? half : top;
-        var area = half * (b - y);
-        if (half > 0 && area > bestArea) {
-            bestArea = area;
-            bottom = b;
-            halfWidth = half;
-        }
-    }
-    layout.messageBox = [cx - halfWidth, y, halfWidth * 2, bottom - y];
-    return layout;
+    // Each row wraps at the screen's width at its height (wrapMessages).
+    items.addAll(
+        wrapMessages(dc, [new LineModel({ :text => message })], messageFont, messageFont, y)
+    );
+    return items;
 }
 
 // --- Messages (main screen without readings) ------------------------------------------------
