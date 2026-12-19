@@ -64,7 +64,7 @@ function cityName(id as String?) as String {
     if (city != null) {
         return city[1];
     }
-    return id.substring(0, 1).toUpper() + id.substring(1, id.length());
+    return (id.substring(0, 1) as String).toUpper() + id.substring(1, id.length());
 }
 
 function cityCountry(id as String?) as String? {

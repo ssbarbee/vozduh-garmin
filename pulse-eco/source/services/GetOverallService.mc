@@ -23,7 +23,10 @@ function overallCacheDateKey(city as String) as String {
 function saveOverallCache(city as String, data as Dictionary, date as Number) as Void {
     DevLog.log("storage", "cache " + city + " date=" + date);
     Storage.setValue(overallCacheDateKey(city), date);
-    Storage.setValue(overallCacheDataKey(city), data);
+    Storage.setValue(
+        overallCacheDataKey(city),
+        data as Dictionary<Storage.KeyType, Storage.ValueType>
+    );
 }
 
 //! True while a response cached at `cachedDate` is young enough to reuse at `now` (epoch seconds).
@@ -42,26 +45,31 @@ class GetOverallService {
     public var onLoading as Method;
     public var city as String;
 
-    public function initialize(onSuccess, onError, onLoading, city) {
+    public function initialize(
+        onSuccess as Method?,
+        onError as Method?,
+        onLoading as Method?,
+        city as String
+    ) {
         self.onSuccess = onSuccess as Method;
         self.onLoading = onLoading as Method;
         self.onError = onError as Method;
-        self.city = city as String;
+        self.city = city;
     }
 
     function mapToOverallModel(data as Dictionary) as OverallModel {
         var values = data["values"] as Dictionary;
         var overallValuesModel = new OverallValuesModel(
-            values["no2"],
-            values["o3"],
-            values["pm25"],
-            values["pm10"],
-            values["temperature"],
-            values["humidity"],
-            values["pressure"],
-            values["noise_dba"]
+            values["no2"] as String?,
+            values["o3"] as String?,
+            values["pm25"] as String?,
+            values["pm10"] as String?,
+            values["temperature"] as String?,
+            values["humidity"] as String?,
+            values["pressure"] as String?,
+            values["noise_dba"] as String?
         );
-        return new OverallModel(data["cityName"], overallValuesModel);
+        return new OverallModel(data["cityName"] as String, overallValuesModel);
     }
 
     function onReceive(responseCode as Number, data as Dictionary?) as Void {
@@ -87,7 +95,7 @@ class GetOverallService {
     function makeRequest(force as Boolean) as Void {
         var timestampNow = Time.now().value();
         var cachedDate = Storage.getValue(overallCacheDateKey(self.city)) as Number?;
-        if (!force && isCacheFresh(cachedDate, timestampNow)) {
+        if (!force && cachedDate != null && isCacheFresh(cachedDate, timestampNow)) {
             var cachedData = Storage.getValue(overallCacheDataKey(self.city));
             if (cachedData != null) {
                 DevLog.log(

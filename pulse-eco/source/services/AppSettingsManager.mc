@@ -2,38 +2,38 @@ import Toybox.Application.Storage;
 import Toybox.Lang;
 
 (:glance)
-var DEFAULT_CITY_VALUE = "skopje";
+var DEFAULT_CITY_VALUE as String = "skopje";
 
 (:glance)
-function getCitySettingValue() {
+function getCitySettingValue() as String {
     var storedValue = Storage.getValue("AppSettings.city");
     if (storedValue == null) {
         return DEFAULT_CITY_VALUE;
     }
 
-    return storedValue;
+    return storedValue as String;
 }
 
 (:glance)
-function getOnboardedValue() {
+function getOnboardedValue() as Boolean {
     var storedValue = Storage.getValue("AppSettings.onboarded");
     if (storedValue == null) {
         return false;
     }
 
-    return storedValue;
+    return storedValue as Boolean;
 }
 
-function getRefreshOverall() {
+function getRefreshOverall() as Boolean {
     var storedValue = Storage.getValue("AppSettings.refreshOverall");
     if (storedValue == null) {
         return false;
     }
 
-    return storedValue;
+    return storedValue as Boolean;
 }
 
-function setCityValue(value as String) {
+function setCityValue(value as String) as Void {
     DevLog.log("storage", "AppSettings.city = " + value);
     Storage.setValue("AppSettings.city", value);
     // For the glance, which can't afford to load CITIES.
@@ -49,15 +49,15 @@ function getCityNameSettingValue() as String {
     if (name instanceof String && name.length() > 0) {
         return name;
     }
-    return id.substring(0, 1).toUpper() + id.substring(1, id.length());
+    return (id.substring(0, 1) as String).toUpper() + id.substring(1, id.length());
 }
 
-function setOnboardedValue(value as Boolean) {
+function setOnboardedValue(value as Boolean) as Void {
     DevLog.log("storage", "AppSettings.onboarded = " + value);
     Storage.setValue("AppSettings.onboarded", value);
 }
 
-function setRefreshOverall(value as Boolean) {
+function setRefreshOverall(value as Boolean) as Void {
     DevLog.log("storage", "AppSettings.refreshOverall = " + value);
     Storage.setValue("AppSettings.refreshOverall", value);
 }
