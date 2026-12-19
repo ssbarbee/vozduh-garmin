@@ -10,6 +10,10 @@ import Toybox.System;
 //! put expensive formatting inside this module (see `DevLogUi`).
 (:debug, :glance)
 module DevLog {
+    //! For call sites on frequent paths: `if (DevLog.ON) { DevLog.log(...) }` skips building the
+    //! message in release builds, where it would be thrown away.
+    const ON = true;
+
     function log(tag as String, message as String) as Void {
         var t = System.getClockTime();
         System.println(
@@ -37,6 +41,8 @@ module DevLog {
 
 (:release, :glance)
 module DevLog {
+    const ON = false;
+
     function log(tag as String, message as String) as Void {}
 
     function memory(tag as String) as Void {}

@@ -41,6 +41,15 @@ function getOverallService_mapsNoiseDba(logger as Test.Logger) as Boolean {
 }
 
 (:test)
+function getOverallService_responseWithoutValuesHasNoReadings(logger as Test.Logger) as Boolean {
+    var missing = mapOverall({ "cityName" => "skopje" });
+    Test.assert(missing.values.pm10 == null);
+    var wrongType = mapOverall({ "cityName" => "skopje", "values" => "N/A" });
+    Test.assert(wrongType.values.pm25 == null);
+    return true;
+}
+
+(:test)
 function errorCodes_noConnectionMessage(logger as Test.Logger) as Boolean {
     Test.assertEqual("Connect WiFi or Bluetooth!", errorCodeMessage(-104));
     Test.assert(errorCodeMessage(999) == null);

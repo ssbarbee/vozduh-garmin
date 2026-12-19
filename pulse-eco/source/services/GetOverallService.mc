@@ -39,9 +39,11 @@ function isCacheFresh(cachedDate as Number?, now as Number) as Boolean {
     return age >= 0 && age < OVERALL_CACHE_SECONDS;
 }
 
-//! An /rest/overall response (live or cached) as a model.
+//! An /rest/overall response (live or cached) as a model. A response without a "values"
+//! dictionary maps to no readings instead of crashing (it would be cached and crash every open).
 function mapOverall(data as Dictionary) as OverallModel {
-    var values = data["values"] as Dictionary;
+    var raw = data["values"];
+    var values = (raw instanceof Dictionary ? raw : {}) as Dictionary;
     var overallValuesModel = new OverallValuesModel(
         values["no2"] as String?,
         values["o3"] as String?,
@@ -84,19 +86,30 @@ class GetOverallService {
         return mapOverall(data);
     }
 
-    function onReceive(responseCode as Number, data as Dictionary?) as Void {
+    function onReceive(responseCode as Number, data as Dictionary or String or Null) as Void {
         var timestampNow = Time.now().value();
         DevLog.log("http", "response " + responseCode + " city=" + self.city);
         DevLog.value("http", "body", data);
-        if (responseCode == 200 and data != null) {
-            saveOverallCache(self.city, data, timestampNow);
+        // The city changed while this was in flight (the menu works during a fetch): keep a good
+        // response in that city's cache, but don't show it under the new city's name.
+        var current = self.city.equals(getCitySettingValue());
+        if (responseCode == 200 && data instanceof Dictionary) {
             var overallModel = self.mapToOverallModel(data);
+            saveOverallCache(self.city, data, timestampNow);
+            if (!current) {
+                DevLog.log("http", "dropped: the city is now " + getCitySettingValue());
+                return;
+            }
             self.onSuccess.invoke(overallModel, false, timestampNow);
         } else {
             var message = errorCodeMessage(responseCode);
             var errorMessage =
                 message != null ? message : "Something went wrong (" + responseCode + ")";
             DevLog.log("http", "error -> '" + errorMessage + "'");
+            if (!current) {
+                DevLog.log("http", "dropped: the city is now " + getCitySettingValue());
+                return;
+            }
             self.onError.invoke(errorMessage);
         }
     }

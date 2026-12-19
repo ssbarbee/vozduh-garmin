@@ -7,7 +7,10 @@ import Toybox.Time;
 class DetailsView extends WatchUi.View {
     private var detailsId as Number;
     private var viewModel as ViewModel;
-    private var _items as Array<TextItem> = [] as Array<TextItem>;
+    //! Laid out on the first draw, and again when the reading changes (a fetch that was running
+    //! when the page opened lands while it is on screen).
+    private var _items as Array<TextItem>? = null;
+    private var _value as Number? = null;
 
     function initialize(detailsId as Number, viewModel as ViewModel) {
         self.detailsId = detailsId;
@@ -24,27 +27,30 @@ class DetailsView extends WatchUi.View {
         return detailsId == DETAILS_PM25 ? overall.values.pm25 : overall.values.pm10;
     }
 
-    function onLayout(dc as Dc) as Void {
-        var value = parseReading(rawReading());
-        _items = layoutDetails(dc, detailsId, value);
-        DevLog.log(
-            "screen:details",
-            "layout id=" + detailsId + " message='" + detailsMessage(detailsId, value) + "'"
-        );
-    }
-
     function onShow() as Void {
         DevLog.log("screen:details", "show id=" + detailsId);
     }
 
     function onUpdate(dc as Dc) as Void {
-        View.onUpdate(dc);
+        var value = parseReading(rawReading());
+        var items = _items;
+        if (items == null || value != _value) {
+            items = layoutDetails(dc, detailsId, value);
+            _items = items;
+            _value = value;
+            if (DevLog.ON) {
+                DevLog.log(
+                    "screen:details",
+                    "layout id=" + detailsId + " message='" + detailsMessage(detailsId, value) + "'"
+                );
+            }
+            DevLogUi.items("screen:details", items);
+        }
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-        for (var i = 0; i < _items.size(); i++) {
-            _items[i].draw(dc);
+        for (var i = 0; i < items.size(); i++) {
+            items[i].draw(dc);
         }
-        DevLogUi.items("screen:details", _items);
     }
 
     function onHide() as Void {}
