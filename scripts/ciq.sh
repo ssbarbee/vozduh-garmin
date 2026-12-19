@@ -92,13 +92,19 @@ case "$cmd" in
     for d in $devices; do
       log="$OUT/test-$d.log"
       ok=""
-      # The first run after the simulator switches devices sometimes never starts: retry once.
+      # The first run after the simulator switches devices sometimes never starts, and the
+      # simulator then stays stuck: restart it and retry once.
       for attempt in 1 2; do
         if CIQ_DEVICE="$d" timeout "${CIQ_TEST_TIMEOUT:-180}" "$0" test >"$log" 2>&1; then
           ok=1
           break
         fi
         grep -q '^RESULTS' "$log" && break
+        if [ "$attempt" = 1 ]; then
+          echo "ciq: $d never started, restarting the simulator"
+          pkill -f "ConnectIQ.app/Contents/MacOS/simulator" 2>/dev/null
+          sleep 3
+        fi
       done
       if [ -n "$ok" ]; then
         echo "ciq: $d $(grep -E '^PASSED' "$log")"
