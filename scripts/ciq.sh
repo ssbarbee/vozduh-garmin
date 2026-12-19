@@ -2,7 +2,8 @@
 # Connect IQ helper for this repo: build, lint, test, run in the simulator, package.
 #
 #   scripts/ciq.sh build   [device]      debug build  -> pulse-eco/bin/pulseeco.prg
-#   scripts/ciq.sh lint    [device]      strict type check + warnings (CIQ_TYPECHECK=0..3, default 3)
+#   scripts/ciq.sh lint    [device]      strict type check + warnings (CIQ_TYPECHECK=0..3, default 3);
+#                                        fails on any error but the 3 expected glance-scope ones
 #   scripts/ciq.sh test    [testName]    Run No Evil unit tests in the simulator (all, or one)
 #   scripts/ciq.sh test-devices [dev..]  unit tests (layout fit included) on one device per screen
 #                                        size class; logs -> pulse-eco/bin/test-<device>.log
@@ -21,6 +22,9 @@ DEVICE="${CIQ_DEVICE:-fr255}"
 KEY="${CIQ_DEV_KEY:-$HOME/.garmin/developer_key.der}"
 
 fail() { echo "ciq: $*" >&2; exit 1; }
+
+# Strict-lint errors that are expected (see the lint command).
+LINT_ALLOWED="source/App\.mc:[0-9,]+: Value '(Widget|initialize|start)' not available in all function scopes"
 
 CFG="$HOME/Library/Application Support/Garmin/ConnectIQ/current-sdk.cfg"
 [ -f "$CFG" ] || CFG="$HOME/.Garmin/ConnectIQ/current-sdk.cfg"
@@ -57,7 +61,13 @@ case "$cmd" in
     compile "$OUT/pulseeco.prg" -d "${1:-$DEVICE}" -w
     ;;
   lint)
-    compile "$OUT/lint.prg" -d "${1:-$DEVICE}" -l "${CIQ_TYPECHECK:-3}" -w
+    log="$OUT/lint.log"
+    compile "$OUT/lint.prg" -d "${1:-$DEVICE}" -l "${CIQ_TYPECHECK:-3}" -w 2>&1 | tee "$log" || true
+    # By design: App is (:glance) and its getInitialView creates the non-glance Widget, which
+    # strict checking reports as "not available in all function scopes". Anything else fails.
+    unexpected="$(grep '^ERROR' "$log" | grep -vE "$LINT_ALLOWED" || true)"
+    [ -z "$unexpected" ] || fail "lint: $(printf '%s\n' "$unexpected" | wc -l | tr -d ' ') error(s)"
+    echo "ciq: lint clean (allowed: the App -> Widget glance-scope errors)"
     ;;
   test)
     compile "$OUT/test.prg" -d "$DEVICE" -w --unit-test
