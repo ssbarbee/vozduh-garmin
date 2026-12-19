@@ -30,16 +30,7 @@ module DevLogUi {
         var rows = [] as Array<String>;
         for (var i = 0; i < items.size(); i++) {
             var line = items[i];
-            var text = "";
-            if (line.prefixText != null) {
-                text += line.prefixText;
-            }
-            if (line.text != null) {
-                text += line.text;
-            }
-            if (line.suffixText != null) {
-                text += line.suffixText;
-            }
+            var text = line.text != null ? line.text : "";
             var color = line.textColor;
             rows.add(
                 "  " +

@@ -49,9 +49,9 @@ function readings_levelsFollowTheBounds(logger as Test.Logger) as Boolean {
     for (var i = 0; i < pm25.size(); i++) {
         Test.assertEqual(pm25Levels[i], airQualityLevel(DETAILS_PM25, pm25[i]));
     }
-    Test.assertEqual("Good", levelWord(DETAILS_PM10, 5));
-    Test.assertEqual("Very bad", levelWord(DETAILS_PM25, 100));
-    Test.assertEqual("Hazardous", levelWord(DETAILS_PM10, 888));
+    Test.assertEqual("Good", levelName(airQualityLevel(DETAILS_PM10, 5)));
+    Test.assertEqual("Very bad", levelName(airQualityLevel(DETAILS_PM25, 100)));
+    Test.assertEqual("Hazardous", levelName(airQualityLevel(DETAILS_PM10, 888)));
     Test.assertEqual(2, worseLevel(60, 20));
     Test.assertEqual(3, worseLevel(60, 100));
     Test.assertEqual(1, worseLevel(null, 20));

@@ -64,11 +64,6 @@ function airQualityLevel(detailsId as Number, value as Number) as Number {
     return level;
 }
 
-//! One word per level, for screens that can't show the level colors.
-function levelWord(detailsId as Number, value as Number) as String {
-    return levelName(airQualityLevel(detailsId, value));
-}
-
 //! The worse level of the two readings (either may be missing).
 function worseLevel(pm10 as Number?, pm25 as Number?) as Number {
     var level10 = pm10 != null ? airQualityLevel(DETAILS_PM10, pm10) : 0;
