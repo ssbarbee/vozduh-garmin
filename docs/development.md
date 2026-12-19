@@ -1,0 +1,138 @@
+# Development
+
+## Prerequisites
+
+| Tool | Why | Notes |
+| --- | --- | --- |
+| **Connect IQ SDK Manager** | installs the SDK (`monkeyc`, `monkeydo`, simulator) and device files | [developer.garmin.com/connect-iq/sdk](https://developer.garmin.com/connect-iq/sdk/) or `brew install --cask connectiq-sdk-manager`; needs a Garmin account |
+| **Connect IQ SDK** | compiler, simulator, Run No Evil test runner | install the latest from SDK Manager and set it as current |
+| **Device files** | one per product in `manifest.xml` | SDK Manager → Devices. The build fails for products you haven't downloaded |
+| **Java (JDK)** | `monkeyc` is a Java tool | JDK 17 works |
+| **Developer key** | every build is signed, simulator builds too | see below |
+| **Node.js + npm** | Prettier formatting only | any current LTS |
+| VS Code + *Monkey C* extension | optional: build/run wizards, manifest editors | the CLI below works without it |
+
+### Developer key
+
+Generate it once and keep it **outside** the repository:
+
+```sh
+mkdir -p ~/.garmin && cd ~/.garmin
+openssl genrsa -out developer_key.pem 4096
+openssl pkcs8 -topk8 -inform PEM -outform DER -in developer_key.pem -out developer_key.der -nocrypt
+```
+
+Back up the key. Updates to a Connect IQ Store listing must be signed with the same key as the
+first upload.
+
+### Shell setup
+
+SDK Manager records the path of the active SDK in `current-sdk.cfg`:
+
+```sh
+SDK="$(cat "$HOME/Library/Application Support/Garmin/ConnectIQ/current-sdk.cfg")"
+export PATH="$SDK/bin:$PATH"
+KEY="$HOME/.garmin/developer_key.der"
+```
+
+## Build and run
+
+```sh
+# compile for one device (any product id from manifest.xml)
+monkeyc -f pulse-eco/monkey.jungle -d fr255 -o pulse-eco/bin/pulseeco.prg -y "$KEY" -w
+
+# run in the simulator
+connectiq &
+monkeydo pulse-eco/bin/pulseeco.prg fr255
+```
+
+To replay onboarding, clear the app's `Application.Storage` data in the simulator
+(*File → Edit Persistent Storage*).
+
+### Sideload to a real watch
+
+1. Build for the watch's product id (as above).
+2. Connect the watch over USB; it mounts as a drive.
+3. Copy `pulse-eco/bin/pulseeco.prg` into `GARMIN/APPS/` on the watch and disconnect.
+
+With VS Code, *Monkey C: Build for Device* in the command palette does the same.
+
+### Store package
+
+```sh
+monkeyc -f pulse-eco/monkey.jungle -o pulse-eco/bin/pulseeco.iq -y "$KEY" -e -r
+```
+
+`-e` exports an `.iq` with a build for every product in the manifest. `-r` strips debug code.
+
+## Formatting
+
+Prettier with [`@markw65/prettier-plugin-monkeyc`](https://www.npmjs.com/package/@markw65/prettier-plugin-monkeyc)
+(print width 100, see `.prettierrc.json`):
+
+```sh
+npm ci
+npm run prettier:check   # CI-style check
+npm run prettier:fix     # rewrite files
+```
+
+The plugin parses Monkey C, so `prettier:check` also catches syntax errors. It is the only check
+that runs without the Garmin SDK.
+
+## Lint / type checking
+
+Monkey C has no standalone linter, but the compiler's type checker and warnings do the same job
+with no extra dependencies:
+
+```sh
+monkeyc -f pulse-eco/monkey.jungle -d fr255 -o pulse-eco/bin/pulseeco.prg -y "$KEY" -l 3 -w
+```
+
+`-l` sets the type-check level: `0` off, `1` gradual, `2` informative, `3` strict. Run `monkeyc -h`
+to see every option. The code has not yet been confirmed to compile cleanly at `-l 3`.
+
+## Unit tests
+
+Connect IQ ships a unit test framework, Run No Evil (`Toybox.Test`). Tests are free functions
+annotated `(:test)` that take a `Logger` and return `true` on success:
+
+```monkeyc
+import Toybox.Lang;
+import Toybox.Test;
+
+(:test)
+function pm10ColorIsGreenWhenAirIsGood(logger as Logger) as Boolean {
+    var color = getPollutionPM10ColorValue(5);
+    Test.assertMessage((color & 0xff0000) == 0, "expected no red component");
+    return true;
+}
+```
+
+Build with `--unit-test` and run in the simulator. Tests run **only** in the simulator, and the
+compiler strips `(:test)` code from non-test builds.
+
+```sh
+monkeyc -f pulse-eco/monkey.jungle -d fr255 -o pulse-eco/bin/test.prg -y "$KEY" --unit-test
+connectiq &
+monkeydo pulse-eco/bin/test.prg fr255 -t                                # all tests
+monkeydo pulse-eco/bin/test.prg fr255 -t pm10ColorIsGreenWhenAirIsGood  # one test
+```
+
+There are no tests yet. The best first targets are pure logic that needs no device or network:
+`ColorUtils` (thresholds, interpolation), `GetOverallService.mapToOverallModel`, and the
+`ErrorCodes` fallback.
+
+## Common changes
+
+- **Add a city:** add a `CheckboxMenuItem` whose id is the pulse.eco subdomain to `cityItems` in
+  `pulse-eco/source/screens/settings/SettingsDelegateSettingDelegate.mc`.
+- **Add a device:** add an `<iq:product id="…"/>` to `pulse-eco/manifest.xml` (or use *Monkey C:
+  Edit Products*), then download that device in SDK Manager. On Connect IQ 4+ devices, a `widget`
+  is compiled as a device app. It only shows in the glance loop if the app implements
+  `getGlanceView()`.
+- **Add an error message:** add the code to `ERROR_CODE_MESSAGES` in
+  `pulse-eco/source/services/ErrorCodes.mc`.
+
+## Commits
+
+History uses conventional commits: `feat:`, `fix:`, `refactor:`, `docs:`, `chore:`.
