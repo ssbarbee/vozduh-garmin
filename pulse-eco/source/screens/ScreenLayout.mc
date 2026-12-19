@@ -13,23 +13,6 @@ import Toybox.WatchUi;
 //! Micro sign U+00B5 (Latin-1, in every watch font), not Greek mu.
 const UNIT_TEXT = " µg/m3";
 
-//! Lift a dark color until its brightest channel is 0xC8, keeping the hue, so text and gauges in
-//! the air-quality colors stay readable on a black screen. Black stays black.
-(:glance)
-function readableOnBlack(color as Number) as Number {
-    var r = (color >> 16) & 0xff;
-    var g = (color >> 8) & 0xff;
-    var b = color & 0xff;
-    var brightest = r > g ? (r > b ? r : b) : g > b ? g : b;
-    if (brightest == 0 || brightest >= 0xc8) {
-        return color;
-    }
-    r = (r * 0xc8) / brightest;
-    g = (g * 0xc8) / brightest;
-    b = (b * 0xc8) / brightest;
-    return (r << 16) | (g << 8) | b;
-}
-
 //! True on 1-bit watches (Instinct, Descent G1). monkey.jungle builds those with the (:mono) code.
 (:glance, :color)
 function isMonochrome() as Boolean {
@@ -476,24 +459,14 @@ function dashboardItems(
     if (pm10 != null) {
         labels.add(new TextItem(dc, "PM10", small, Graphics.COLOR_LT_GRAY));
         numbers.add(
-            new TextItem(
-                dc,
-                pm10.toString(),
-                numberFont,
-                readableOnBlack(getPollutionPM10ColorValue(pm10))
-            )
+            new TextItem(dc, pm10.toString(), numberFont, getPollutionPM10ColorValue(pm10))
         );
     }
     var pm25 = model.pm25;
     if (pm25 != null) {
         labels.add(new TextItem(dc, "PM2.5", small, Graphics.COLOR_LT_GRAY));
         numbers.add(
-            new TextItem(
-                dc,
-                pm25.toString(),
-                numberFont,
-                readableOnBlack(getPollutionPM25ColorValue(pm25))
-            )
+            new TextItem(dc, pm25.toString(), numberFont, getPollutionPM25ColorValue(pm25))
         );
     }
     var columnWidth = 0;
@@ -515,28 +488,15 @@ function dashboardItems(
     }
     y += labels[0].height + numbers[0].height;
 
-    // 1-bit screens can't show the level colors: the worse of the two levels, in a word.
-    if (isMonochrome()) {
-        var level = new TextItem(dc, worseLevelWord(pm10, pm25), small, Graphics.COLOR_WHITE);
-        level.x = cx;
-        level.y = y;
-        items.add(level);
-        y += level.height;
-    }
-
-    if (!compact) {
-        var unit = new TextItem(
-            dc,
-            UNIT_TEXT.substring(1, UNIT_TEXT.length()) as String,
-            small,
-            Graphics.COLOR_DK_GRAY
-        );
-        unit.x = cx;
-        unit.y = y;
-        items.add(unit);
-        y += unit.height;
-    }
-    y += gap;
+    // The worse of the two levels in a word, in its color: color alone must not carry it (WCAG
+    // 1.4.1, and red-green color blindness), and 1-bit screens have no colors. It takes the row
+    // the unit had; the details title still names the unit.
+    var worse = worseLevel(pm10, pm25);
+    var level = new TextItem(dc, levelName(worse), small, levelColor(worse));
+    level.x = cx;
+    level.y = y;
+    items.add(level);
+    y += level.height + gap;
 
     var temperatureValue = model.temperature;
     if (temperatureValue != null && sub == null) {
@@ -544,7 +504,7 @@ function dashboardItems(
             dc,
             temperatureValue + "°C",
             temperatureFont,
-            readableOnBlack(getTemperatureColorValue(temperatureValue))
+            Graphics.COLOR_WHITE
         );
         temperature.x = cx;
         temperature.y = y;
@@ -553,15 +513,23 @@ function dashboardItems(
     }
 
     var footerText = model.time.length() > 0 ? "pulse.eco " + model.time : "pulse.eco";
-    if ((compact || model.stale) && model.time.length() > 0) {
+    if (compact && model.time.length() > 0) {
         footerText = model.time;
     }
-    // Old data (a failed fetch) gets its time in amber, so it doesn't pass for current.
+    // Old data (a failed fetch) says so in words and in amber, so it doesn't pass for current.
+    // From an earlier day ("28 Sep 23:59") the date is what matters, and the time is dropped.
+    if (model.stale && model.time.length() > 0) {
+        var time = model.time;
+        if (time.find(" ") != null && time.length() > 6) {
+            time = time.substring(0, time.length() - 6) as String;
+        }
+        footerText = "old " + time;
+    }
     var footer = new TextItem(
         dc,
         footerText,
         small,
-        model.stale ? STALE_COLOR : Graphics.COLOR_DK_GRAY
+        model.stale ? STALE_COLOR : Graphics.COLOR_LT_GRAY
     );
     footer.x = cx;
     footer.y = y;
@@ -641,7 +609,7 @@ function drawGauges(dc as Dc, model as DashboardModel) as Void {
         var fill = gaugeDegrees(pm10, PM10_MAX_UPPER_BOUND);
         dc.setColor(0x333333, Graphics.COLOR_TRANSPARENT);
         dc.drawArc(cx, cy, radius, Graphics.ARC_CLOCKWISE, 240, 120);
-        dc.setColor(readableOnBlack(getPollutionPM10ColorValue(pm10)), Graphics.COLOR_TRANSPARENT);
+        dc.setColor(getPollutionPM10ColorValue(pm10), Graphics.COLOR_TRANSPARENT);
         dc.drawArc(cx, cy, radius, Graphics.ARC_CLOCKWISE, 240, 240 - fill);
     }
     var pm25 = model.pm25;
@@ -649,7 +617,7 @@ function drawGauges(dc as Dc, model as DashboardModel) as Void {
         var fill = gaugeDegrees(pm25, PM25_MAX_UPPER_BOUND);
         dc.setColor(0x333333, Graphics.COLOR_TRANSPARENT);
         dc.drawArc(cx, cy, radius, Graphics.ARC_COUNTER_CLOCKWISE, 300, 60);
-        dc.setColor(readableOnBlack(getPollutionPM25ColorValue(pm25)), Graphics.COLOR_TRANSPARENT);
+        dc.setColor(getPollutionPM25ColorValue(pm25), Graphics.COLOR_TRANSPARENT);
         dc.drawArc(cx, cy, radius, Graphics.ARC_COUNTER_CLOCKWISE, 300, (300 + fill) % 360);
     }
     dc.setPenWidth(1);
@@ -757,7 +725,7 @@ function detailsItems(
 
     if (value != null) {
         var color = isPm25 ? getPollutionPM25ColorValue(value) : getPollutionPM10ColorValue(value);
-        var number = new TextItem(dc, value.toString(), numberFont, readableOnBlack(color));
+        var number = new TextItem(dc, value.toString(), numberFont, color);
         number.x = cx;
         number.y = y;
         items.add(number);

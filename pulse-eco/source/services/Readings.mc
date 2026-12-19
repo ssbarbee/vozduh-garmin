@@ -1,7 +1,9 @@
 import Toybox.Lang;
 
-//! Details pages, in display order.
+//! Details pages, in display order; also which pollutant's bounds airQualityLevel uses.
+(:glance)
 const DETAILS_PM10 = 0;
+(:glance)
 const DETAILS_PM25 = 1;
 
 //! Parse an API reading into a Number. The API sends numbers as strings ("23", "-3") and missing
@@ -39,6 +41,7 @@ function wrapIndex(index as Number, step as Number, count as Number) as Number {
 
 //! Air-quality level of a reading: 0 good, 1 moderate, 2 bad, 3 very bad, 4 hazardous, by the
 //! PM10_*/PM25_* upper bounds (ColorUtils.mc). A reading on a bound belongs to the lower level.
+(:glance)
 function airQualityLevel(detailsId as Number, value as Number) as Number {
     var bounds =
         detailsId == DETAILS_PM10
@@ -66,11 +69,11 @@ function levelWord(detailsId as Number, value as Number) as String {
     return levelName(airQualityLevel(detailsId, value));
 }
 
-//! The level word of the worse of the two readings (either may be missing).
-function worseLevelWord(pm10 as Number?, pm25 as Number?) as String {
+//! The worse level of the two readings (either may be missing).
+function worseLevel(pm10 as Number?, pm25 as Number?) as Number {
     var level10 = pm10 != null ? airQualityLevel(DETAILS_PM10, pm10) : 0;
     var level25 = pm25 != null ? airQualityLevel(DETAILS_PM25, pm25) : 0;
-    return levelName(level10 > level25 ? level10 : level25);
+    return level10 > level25 ? level10 : level25;
 }
 
 //! The word for a level (airQualityLevel).

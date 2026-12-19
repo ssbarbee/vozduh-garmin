@@ -52,9 +52,10 @@ function readings_levelsFollowTheBounds(logger as Test.Logger) as Boolean {
     Test.assertEqual("Good", levelWord(DETAILS_PM10, 5));
     Test.assertEqual("Very bad", levelWord(DETAILS_PM25, 100));
     Test.assertEqual("Hazardous", levelWord(DETAILS_PM10, 888));
-    Test.assertEqual("Bad", worseLevelWord(60, 20));
-    Test.assertEqual("Very bad", worseLevelWord(60, 100));
-    Test.assertEqual("Moderate", worseLevelWord(null, 20));
-    Test.assertEqual("Good", worseLevelWord(5, null));
+    Test.assertEqual(2, worseLevel(60, 20));
+    Test.assertEqual(3, worseLevel(60, 100));
+    Test.assertEqual(1, worseLevel(null, 20));
+    Test.assertEqual(0, worseLevel(5, null));
+    Test.assertEqual("Very bad", levelName(worseLevel(60, 100)));
     return true;
 }

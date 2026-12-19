@@ -1,10 +1,7 @@
 import Toybox.Lang;
-import Toybox.Math;
 
-(:glance)
-function convertToPercentage(value as Number, maxValue as Number) as Number {
-    return ((value * 100) / maxValue).toNumber();
-}
+// Level bounds in µg/m3: a reading on a bound belongs to the lower level (airQualityLevel).
+// The same bounds drive the colors, the level words and the details messages.
 
 // pm10
 (:glance)
@@ -17,54 +14,6 @@ var PM10_BAD_AIR_QUALITY_UPPER_BOUND as Number = 100;
 var PM10_VERY_BAD_AIR_QUALITY_UPPER_BOUND as Number = 180;
 (:glance)
 var PM10_MAX_UPPER_BOUND as Number = PM10_VERY_BAD_AIR_QUALITY_UPPER_BOUND;
-(:glance)
-function getPollutionPM10ColorValue(value as Number) as Number {
-    // Define color 'constants'
-    var DARK_GREEN = [0x00, 0x64, 0x00];
-    var GREEN = [0x00, 0x80, 0x00];
-    var ORANGE = [0xff, 0xa5, 0x00];
-    var RED = [0xff, 0x00, 0x00];
-    var DARK_RED = [0x8b, 0x00, 0x00];
-
-    // Define gradient segments
-    var SEGMENTS = [
-        {
-            :start => 0,
-            :end => convertToPercentage(PM10_GOOD_AIR_QUALITY_UPPER_BOUND, PM10_MAX_UPPER_BOUND),
-            :startColor => DARK_GREEN,
-            :endColor => GREEN,
-        },
-        {
-            :start => convertToPercentage(PM10_GOOD_AIR_QUALITY_UPPER_BOUND, PM10_MAX_UPPER_BOUND),
-            :end => convertToPercentage(
-                PM10_MODERATE_AIR_QUALITY_UPPER_BOUND,
-                PM10_MAX_UPPER_BOUND
-            ),
-            :startColor => GREEN,
-            :endColor => ORANGE,
-        },
-        {
-            :start => convertToPercentage(
-                PM10_MODERATE_AIR_QUALITY_UPPER_BOUND,
-                PM10_MAX_UPPER_BOUND
-            ),
-            :end => convertToPercentage(PM10_BAD_AIR_QUALITY_UPPER_BOUND, PM10_MAX_UPPER_BOUND),
-            :startColor => ORANGE,
-            :endColor => RED,
-        },
-        {
-            :start => convertToPercentage(PM10_BAD_AIR_QUALITY_UPPER_BOUND, PM10_MAX_UPPER_BOUND),
-            :end => convertToPercentage(
-                PM10_VERY_BAD_AIR_QUALITY_UPPER_BOUND,
-                PM10_MAX_UPPER_BOUND
-            ),
-            :startColor => RED,
-            :endColor => DARK_RED,
-        },
-    ];
-
-    return getColorValue(SEGMENTS, 0, PM10_MAX_UPPER_BOUND, value);
-}
 
 // pm25
 (:glance)
@@ -77,126 +26,28 @@ var PM25_BAD_AIR_QUALITY_UPPER_BOUND as Number = 60;
 var PM25_VERY_BAD_AIR_QUALITY_UPPER_BOUND as Number = 110;
 (:glance)
 var PM25_MAX_UPPER_BOUND as Number = PM25_VERY_BAD_AIR_QUALITY_UPPER_BOUND;
+
+//! The color of an air-quality level (airQualityLevel): Good, Moderate, Bad, Very bad, Hazardous.
+//! One fixed color per level, as AQI scales do: mint, light yellow, orange, light red, magenta.
+//! - Each is a color Garmin's 64-color MIP screens show exactly (every channel 00, 55, AA or FF),
+//!   so what the fr955 draws is what was chosen.
+//! - Each has at least 6.7:1 contrast on black (WCAG AA asks 4.5:1 for small text).
+//! - Neighbors stay apart under protan, deutan and tritan simulation (CIEDE2000 >= 12.5). Mint,
+//!   not pure green, keeps Good apart from Moderate for red-green color blindness, and magenta
+//!   keeps Hazardous bright where AQI maroon or dark red read badly on black.
+//! scripts/color-audit.py computes all of this; docs/architecture.md has the numbers. Color never
+//! carries the level alone: the dashboard and details pages also say it in words.
+(:glance)
+function levelColor(level as Number) as Number {
+    return ([0x00ffaa, 0xffff55, 0xffaa00, 0xff5555, 0xff55ff] as Array<Number>)[level];
+}
+
+(:glance)
+function getPollutionPM10ColorValue(value as Number) as Number {
+    return levelColor(airQualityLevel(DETAILS_PM10, value));
+}
+
 (:glance)
 function getPollutionPM25ColorValue(value as Number) as Number {
-    // Define color 'constants'
-    var DARK_GREEN = [0x00, 0x64, 0x00];
-    var GREEN = [0x00, 0x80, 0x00];
-    var ORANGE = [0xff, 0xa5, 0x00];
-    var RED = [0xff, 0x00, 0x00];
-    var DARK_RED = [0x8b, 0x00, 0x00];
-
-    // Define gradient segments
-    var SEGMENTS = [
-        {
-            :start => 0,
-            :end => convertToPercentage(PM25_GOOD_AIR_QUALITY_UPPER_BOUND, PM25_MAX_UPPER_BOUND),
-            :startColor => DARK_GREEN,
-            :endColor => GREEN,
-        },
-        {
-            :start => convertToPercentage(PM25_GOOD_AIR_QUALITY_UPPER_BOUND, PM25_MAX_UPPER_BOUND),
-            :end => convertToPercentage(
-                PM25_MODERATE_AIR_QUALITY_UPPER_BOUND,
-                PM25_MAX_UPPER_BOUND
-            ),
-            :startColor => GREEN,
-            :endColor => ORANGE,
-        },
-        {
-            :start => convertToPercentage(
-                PM25_MODERATE_AIR_QUALITY_UPPER_BOUND,
-                PM25_MAX_UPPER_BOUND
-            ),
-            :end => convertToPercentage(PM25_BAD_AIR_QUALITY_UPPER_BOUND, PM25_MAX_UPPER_BOUND),
-            :startColor => ORANGE,
-            :endColor => RED,
-        },
-        {
-            :start => convertToPercentage(PM25_BAD_AIR_QUALITY_UPPER_BOUND, PM25_MAX_UPPER_BOUND),
-            :end => convertToPercentage(
-                PM25_VERY_BAD_AIR_QUALITY_UPPER_BOUND,
-                PM25_MAX_UPPER_BOUND
-            ),
-            :startColor => RED,
-            :endColor => DARK_RED,
-        },
-    ];
-
-    return getColorValue(SEGMENTS, 0, PM25_MAX_UPPER_BOUND, value);
-}
-
-function getTemperatureColorValue(value as Number) as Number {
-    // Define new color 'constants'
-    var DARK_BLUE = [0x00, 0x00, 0x8b];
-    var BLUE = [0x00, 0x00, 0xff];
-    var DARK_GREEN = [0x00, 0x64, 0x00];
-    var GREEN = [0x00, 0x80, 0x00];
-    var ORANGE = [0xff, 0xa5, 0x00];
-    var RED = [0xff, 0x00, 0x00];
-    var DARK_RED = [0x8b, 0x00, 0x00];
-
-    // Update gradient segments
-    var SEGMENTS = [
-        { :start => 0, :end => 38, :startColor => DARK_BLUE, :endColor => BLUE },
-        { :start => 38, :end => 52, :startColor => BLUE, :endColor => DARK_GREEN },
-        { :start => 52, :end => 65, :startColor => DARK_GREEN, :endColor => GREEN },
-        { :start => 65, :end => 77, :startColor => GREEN, :endColor => ORANGE },
-        { :start => 77, :end => 88, :startColor => ORANGE, :endColor => RED },
-        { :start => 88, :end => 100, :startColor => RED, :endColor => DARK_RED },
-    ];
-    // range is -20, 40... doing some offsetting to adjust
-    // basically -20 => 0
-    // basically +40 => 60
-    return getColorValue(SEGMENTS, 0, 60, value + 20);
-}
-
-(:glance)
-function getColorValue(
-    segments as
-        Array<
-            {
-                :start as Number,
-                :end as Number,
-                :startColor as Array<Number>,
-                :endColor as Array<Number>,
-            }
-        >,
-    minValue as Number,
-    maxValue as Number,
-    value as Number
-) as Number {
-    var percent =
-        ((value > maxValue ? maxValue : value < minValue ? minValue : value) / maxValue.toFloat()) *
-        100;
-    var r = 0,
-        g = 0,
-        b = 0;
-
-    for (var i = 0; i < segments.size(); i++) {
-        var segment = segments[i];
-        var end = segment.get(:end) as Number;
-        var start = segment.get(:start) as Number;
-        var startColor = segment.get(:startColor) as Array<Number>;
-        var endColor = segment.get(:endColor) as Array<Number>;
-        if (percent <= end) {
-            var factor = (percent - start) / (end - start);
-            r = interpolate(startColor[0], endColor[0], factor);
-            g = interpolate(startColor[1], endColor[1], factor);
-            b = interpolate(startColor[2], endColor[2], factor);
-
-            // Ensure r, g, b are integers
-            r = r.toNumber();
-            g = g.toNumber();
-            b = b.toNumber();
-            break;
-        }
-    }
-    // Combine RGB into hex
-    return (r << 16) + (g << 8) + b;
-}
-
-(:glance)
-function interpolate(startValue as Number, endValue as Number, factor as Float) as Numeric {
-    return startValue + Math.round((endValue - startValue) * factor);
+    return levelColor(airQualityLevel(DETAILS_PM25, value));
 }

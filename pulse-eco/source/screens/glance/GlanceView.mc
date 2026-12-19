@@ -195,7 +195,7 @@ class PulseGlanceView extends WatchUi.GlanceView {
         x += dc.getTextWidthInPixels(label, font);
         var text = value.toString();
         var color = isPm10 ? getPollutionPM10ColorValue(value) : getPollutionPM25ColorValue(value);
-        dc.setColor(displayColor(readableOnBlack(color)), Graphics.COLOR_TRANSPARENT);
+        dc.setColor(displayColor(color), Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, font, text, Graphics.TEXT_JUSTIFY_LEFT);
         return x + dc.getTextWidthInPixels(text + "  ", font);
     }

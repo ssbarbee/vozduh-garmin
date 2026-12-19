@@ -16,15 +16,6 @@ function colors_displayColorKeepsTextVisible(logger as Test.Logger) as Boolean {
 }
 
 (:test)
-function colors_readableOnBlackBrightensDarkColors(logger as Test.Logger) as Boolean {
-    Test.assertEqual(0x00c800, readableOnBlack(0x006400));
-    Test.assertEqual(0xc80000, readableOnBlack(0x8b0000));
-    Test.assertEqual(0xff5c00, readableOnBlack(0xff5c00));
-    Test.assertEqual(0x000000, readableOnBlack(0x000000));
-    return true;
-}
-
-(:test)
 function dashboard_modelFromViewModel(logger as Test.Logger) as Boolean {
     var values = new OverallValuesModel("N/A", "N/A", "46", "76", "7", "66", "984", "57");
     var vm = new ViewModel(false, false, "", new OverallModel("skopje", values), 1797689613);
@@ -149,18 +140,45 @@ function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
         Test.assertEqual("-20°", inSubscreen.text);
         Test.assert(inSubscreen.width <= box[2] && inSubscreen.height <= box[3]);
     }
-    // 1-bit screens say the level in a word.
-    var words = "";
+    // Every screen says the level in a word, in the level's color (white on 1-bit screens).
+    var level = null as TextItem?;
     for (var i = 0; i < items.size(); i++) {
-        words += items[i].text + " ";
+        if (items[i].text.equals("Hazardous")) {
+            level = items[i];
+        }
     }
-    Test.assertEqual(isMonochrome(), words.find("Hazardous") != null);
-    // Old data: the footer is the date and time, in amber.
+    Test.assertMessage(level != null, "no level word");
+    if (level != null) {
+        Test.assertEqual(levelColor(4), level.color);
+    }
+    // Old data says so: "old" and, from an earlier day, the date, in amber.
     var stale = worstCaseDashboard();
     stale.stale = true;
     stale.time = "28 Sep 23:59";
-    var problem3 = checkLayout(dc, layoutDashboard(dc, stale), null);
+    var staleItems = layoutDashboard(dc, stale);
+    var problem3 = checkLayout(dc, staleItems, null);
     Test.assertMessage(problem3 == null, problem3 == null ? "" : "stale: " + problem3);
+    var footer = null as TextItem?;
+    for (var i = 0; i < staleItems.size(); i++) {
+        if (staleItems[i].text.find("28 Sep") != null) {
+            footer = staleItems[i];
+        }
+    }
+    Test.assertMessage(footer != null, "no stale footer");
+    if (footer != null) {
+        Test.assertEqual("old 28 Sep", footer.text);
+        Test.assertEqual(STALE_COLOR, footer.color);
+    }
+    // Same day: "old" and the time.
+    stale.time = "23:59";
+    var today = layoutDashboard(dc, stale);
+    var sameDay = false;
+    for (var i = 0; i < today.size(); i++) {
+        sameDay = sameDay || today[i].text.equals("old 23:59");
+    }
+    Test.assert(sameDay);
+    var problem4 = checkLayout(dc, today, null);
+    Test.assertMessage(problem4 == null, problem4 == null ? "" : "stale today: " + problem4);
     return true;
 }
 
