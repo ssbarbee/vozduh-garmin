@@ -91,7 +91,6 @@ monkeydo pulse-eco/bin/pulseeco.prg fr955 | tee pulse-eco/bin/sim.log
 | `state` | the shared `ViewModel` after every change |
 | `screen:main`, `screen:details`, `screen:menu` | layout size, each text line with its color, details message, menus and toasts |
 | `input` | button and menu input, and where it navigates |
-| `progress` | "Fetching..." progress bar queue/push/hide |
 | `cache` | per-city cache hit/miss/expired with age |
 | `http` | request URL, status code, response body |
 | `storage` | every `AppSettings.*` write |

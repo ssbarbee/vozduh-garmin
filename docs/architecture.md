@@ -14,7 +14,7 @@ pulse-eco/
 ├── source/
 │   ├── App.mc              AppBase (glance-safe): lifecycle, getGlanceView, creates Widget
 │   ├── Widget.mc           the full widget: ViewModel, main view, service callbacks
-│   ├── AppView.mc          main screen: dashboard or messages, progress bar
+│   ├── AppView.mc          main screen: dashboard or messages, laid out once per change
 │   ├── models/
 │   │   ├── services/       API response model (OverallModel)
 │   │   └── view/           ViewModel (screen state), LineModel (one message line)
@@ -78,7 +78,7 @@ sequenceDiagram
         alt fresh
             Svc-->>App: onSuccess(model, cached=true, cachedDate)
         else stale, missing or forced
-            Svc-->>App: onLoading() → queue progress bar
+            Svc-->>App: onLoading() → last readings, "updating..."
             Svc->>API: makeWebRequest (GET, JSON)
             API-->>Svc: onReceive(code, data)
             alt 200
@@ -110,12 +110,19 @@ dashboard marks data older than the cache period (`DashboardModel.stale`): its f
 says it as well as the color. Only a city with
 nothing cached shows the error.
 
-### Progress bar
+### Loading
 
-Connect IQ won't push a view before the main view is on screen. `showProgressBar()` (from
-`onLoading`) only sets `_queuedProgressBar`. `AppView.onShow()` does the actual
-`WatchUi.pushView(ProgressBar)`. Every success or error calls `hideProgressBar()`, which pops it if
-it is open. A cache hit never queues it.
+There is no progress bar. When a fetch starts (`onLoading` → `Widget.handleOnGetOverallLoading`),
+the city's last response, however old, goes on screen at once with "updating..." in the footer
+(`DashboardModel.updating`); with nothing saved the screen says "Fetching <city>...". Start
+still opens the details over the last readings. The response then replaces the numbers and the
+footer in place. An earlier version pushed a `ProgressBar` view and popped it after every fetch:
+for a fetch that takes under a second, that slid a view in and out on almost every open (the
+cache lasts 15 minutes), which read as the screen jittering.
+
+`AppView` lays the screen out once per change (`updateView` clears `_items`; the next `onUpdate`
+computes them) and only draws on later frames, including those of the system's slide-in
+animation.
 
 ## Layout
 
@@ -185,8 +192,8 @@ flowchart LR
   (touch watches may have no Menu button), a forced fetch after an error or with no readings, and
   the details when there are readings. In the widget carousel the base view never receives
   up/down, so Start/tap is the only way in there.
-- **Progress bar:** queued until `onShow` when the fetch starts before the main view is visible,
-  pushed at once for a retry from the main screen.
+- **While a fetch runs**, Start opens the details if the last readings are on screen, and does
+  nothing on "Fetching <city>..." (see [Loading](#loading)).
 - **Details** page only through pollutants the city reports right now (`availableDetailsIds`) and
   wrap both ways.
 - **City selection:** picking a city sets the global `selectedCity`, relabels the City item and
