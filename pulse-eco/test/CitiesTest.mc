@@ -4,7 +4,7 @@ import Toybox.WatchUi;
 
 (:test)
 function cities_listHasEveryPulseEcoCity(logger as Test.Logger) as Boolean {
-    Test.assertEqual(55, allCities().size());
+    Test.assertEqual(54, allCities().size());
     Test.assertEqual("North Macedonia", cityCountries()[0]);
     Test.assertEqual(15, cityCountries().size());
     Test.assertEqual("USA", cityCountries()[14]);
@@ -53,7 +53,7 @@ function cityMenu_countriesShowCurrentCityAndFocusIt(logger as Test.Logger) as B
     Test.assert(romania >= 0);
     Test.assertEqual("Cluj-Napoca", menu.getItem(romania).getSubLabel());
     Test.assertEqual("1 city", menu.getItem(menu.findItemById("Serbia")).getSubLabel());
-    Test.assertEqual("21 cities", menu.getItem(0).getSubLabel());
+    Test.assertEqual("20 cities", menu.getItem(0).getSubLabel());
     return true;
 }
 

@@ -1,13 +1,15 @@
 import Toybox.Lang;
 
-//! Every pulse.eco city at https://pulse.eco/rest/city on 2026-12-19 (55; 20 of them had no PM
-//! data that day, and the main screen says so). Entries are [id, name, country]. The id is the
+//! Every pulse.eco city at https://pulse.eco/rest/city on 2026-12-19 but one: 54, 20 of them with
+//! no PM data that day (the main screen says so). Left out: "kocani", a second Kochani site with a
+//! single sensor that reported PM2.5 equal to PM10; "kochani" has the MOEPP station. Entries are
+//! [id, name, country]. The id is the
 //! pulse.eco subdomain ({id}.pulse.eco) and the value stored in AppSettings.city, so never rename
 //! one. The menus keep this order: North Macedonia first (most users are Macedonian), then the
 //! other countries A-Z; in each country its capital first, if pulse.eco has it, then A-Z. Names are
 //! ASCII because watch fonts lack most diacritics.
 //! Built on first use and kept: a global array constant would be created at startup in the glance
-//! process too, where the 55 cities cost about 4 KB of fr245's 28 KB.
+//! process too, where the cities cost about 4 KB of fr245's 28 KB.
 var cachedCities as Array<Array<String> >? = null;
 
 function allCities() as Array<Array<String> > {
@@ -20,7 +22,6 @@ function allCities() as Array<Array<String> > {
                 ["bogdanci", "Bogdanci", "North Macedonia"],
                 ["gostivar", "Gostivar", "North Macedonia"],
                 ["kichevo", "Kichevo", "North Macedonia"],
-                ["kocani", "Kocani", "North Macedonia"],
                 ["kochani", "Kochani", "North Macedonia"],
                 ["krusevo", "Krushevo", "North Macedonia"],
                 ["kumanovo", "Kumanovo", "North Macedonia"],
