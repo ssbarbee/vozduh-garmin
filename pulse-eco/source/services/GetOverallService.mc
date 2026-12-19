@@ -83,7 +83,7 @@ class GetOverallService {
         } else {
             var message = ERROR_CODE_MESSAGES.get(responseCode);
             var errorMessage =
-                message != null ? message : "Oops! Somethings wrong! " + responseCode;
+                message != null ? message : "Something went wrong (" + responseCode + ")";
             DevLog.log("http", "error -> '" + errorMessage + "'");
             self.onError.invoke(errorMessage);
         }
