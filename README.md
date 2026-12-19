@@ -9,8 +9,8 @@ crowdsourcing platform for environmental data such as air pollution, humidity, t
   (green) to hazardous (dark red), with level gauges along the edge of round screens.
 - A glance with the city's PM10 and PM2.5 for the glance list on newer watches.
 - Details screens for PM10 and PM2.5 with a short health message.
-- All 55 pulse.eco cities in 15 countries, picked by country, then city. North Macedonia comes
-  first. A city whose sensors are quiet says so instead of showing readings.
+- 54 pulse.eco cities in 15 countries, picked by country, then city. North Macedonia comes
+  first, and each country lists its capital first. A city whose sensors are quiet says so instead of showing readings.
 - Data is cached per city for 15 minutes; **Refresh** in the menu fetches new data. The screen
   shows when the data was fetched.
 - Offline or on a server error it keeps showing the last readings, their time in amber; with
