@@ -60,22 +60,21 @@ case "$cmd" in
     compile "$OUT/test.prg" -d "$DEVICE" -w --unit-test
     ensure_simulator
     log="$OUT/test.log"
+    # monkeydo's exit code means nothing here (it exits 1 even when every test passes):
+    # judge the run by its RESULTS summary instead.
     if [ -n "${1:-}" ]; then
-      "$BIN/monkeydo" "$OUT/test.prg" "$DEVICE" -t "$1" | tee "$log"
+      { "$BIN/monkeydo" "$OUT/test.prg" "$DEVICE" -t "$1" || true; } | tee "$log"
     else
-      "$BIN/monkeydo" "$OUT/test.prg" "$DEVICE" -t | tee "$log"
+      { "$BIN/monkeydo" "$OUT/test.prg" "$DEVICE" -t || true; } | tee "$log"
     fi
-    # monkeydo exits 0 even when tests fail: judge by the RESULTS summary.
     grep -q '^RESULTS' "$log" || fail "no test RESULTS in output (did the simulator start?)"
-    if grep -qE '^FAILED' "$log"; then
-      fail "tests failed"
-    fi
+    grep -qE '^PASSED' "$log" || fail "tests failed"
     ;;
   sim)
     compile "$OUT/pulseeco.prg" -d "${1:-$DEVICE}" -w
     ensure_simulator
     echo "ciq: running in the simulator, logs -> $OUT/sim.log (Ctrl-C to stop)"
-    "$BIN/monkeydo" "$OUT/pulseeco.prg" "${1:-$DEVICE}" | tee "$OUT/sim.log"
+    { "$BIN/monkeydo" "$OUT/pulseeco.prg" "${1:-$DEVICE}" || true; } | tee "$OUT/sim.log"
     ;;
   package)
     compile "$OUT/pulseeco.iq" -e -r -w
