@@ -10,7 +10,7 @@
 #   scripts/ciq.sh sim     [device]      build, start the simulator, run; logs -> pulse-eco/bin/sim.log
 #   scripts/ciq.sh package               release .iq for every product -> pulse-eco/bin/pulseeco.iq
 #
-# Environment: CIQ_DEVICE (default fr255), CIQ_DEV_KEY (default ~/.garmin/developer_key.der),
+# Environment: CIQ_DEVICE (default fr955), CIQ_DEV_KEY (default ~/.garmin/developer_key.der),
 # CIQ_TYPECHECK (lint level, default 3), CIQ_TEST_TIMEOUT (seconds per test run, default 180).
 # The SDK comes from SDK Manager's current-sdk.cfg.
 set -euo pipefail
@@ -18,7 +18,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 JUNGLE="$ROOT/pulse-eco/monkey.jungle"
 OUT="$ROOT/pulse-eco/bin"
-DEVICE="${CIQ_DEVICE:-fr255}"
+DEVICE="${CIQ_DEVICE:-fr955}"
 KEY="${CIQ_DEV_KEY:-$HOME/.garmin/developer_key.der}"
 
 fail() { echo "ciq: $*" >&2; exit 1; }
