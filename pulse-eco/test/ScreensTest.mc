@@ -1,7 +1,8 @@
 import Toybox.Lang;
 import Toybox.Test;
 
-// Main screen: buildMainLines(viewModel, city) returns the lines AppView draws, top to bottom.
+// Main screen: buildMainLines(viewModel, city) returns its messages, top to bottom; readings go to
+// the dashboard (buildDashboardModel, see LayoutTest.mc).
 
 (:test)
 function mainScreen_loadingShowsNothing(logger as Test.Logger) as Boolean {
@@ -30,21 +31,11 @@ function mainScreen_errorShowsMessage(logger as Test.Logger) as Boolean {
 }
 
 (:test)
-function mainScreen_showsReadingsWithColors(logger as Test.Logger) as Boolean {
+function mainScreen_readingsGoToTheDashboard(logger as Test.Logger) as Boolean {
     var values = new OverallValuesModel("N/A", "N/A", "46", "76", "7", "66", "984", "57");
     var vm = new ViewModel(false, false, "", new OverallModel("skopje", values), 1797689613);
-    var lines = buildMainLines(vm, "skopje");
-
-    // pm10, pm25, temperature, spacer, city + time, powered by
-    Test.assertEqual(6, lines.size());
-    Test.assertEqual("76", lines[0].text);
-    Test.assertEqual(getPollutionPM10ColorValue(76), lines[0].textColor);
-    Test.assertEqual("46", lines[1].text);
-    Test.assertEqual(getPollutionPM25ColorValue(46), lines[1].textColor);
-    Test.assertEqual("7", lines[2].text);
-    Test.assertEqual(getTemperatureColorValue(7), lines[2].textColor);
-    Test.assertEqual("Skopje", lines[4].text);
-    Test.assertEqual("powered by", lines[5].text);
+    Test.assertEqual(0, buildMainLines(vm, "skopje").size());
+    Test.assert(buildDashboardModel(vm, "Skopje") != null);
     return true;
 }
 
@@ -52,12 +43,10 @@ function mainScreen_showsReadingsWithColors(logger as Test.Logger) as Boolean {
 function mainScreen_skipsMissingReadings(logger as Test.Logger) as Boolean {
     var values = new OverallValuesModel("N/A", "N/A", "46", "N/A", null, "", "", "");
     var vm = new ViewModel(false, false, "", new OverallModel("strumica", values), 1797689613);
-    var lines = buildMainLines(vm, "strumica");
-
-    // pm25, spacer, city + time, powered by
-    Test.assertEqual(4, lines.size());
-    Test.assertEqual("46", lines[0].text);
-    Test.assertEqual("Strumica", lines[2].text);
+    var model = buildDashboardModel(vm, "Strumica");
+    Test.assert(model.pm10 == null);
+    Test.assertEqual(46, model.pm25);
+    Test.assert(model.temperature == null);
     return true;
 }
 

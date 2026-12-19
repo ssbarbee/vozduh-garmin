@@ -23,6 +23,14 @@ module DevLog {
         );
     }
 
+    //! Log the text items a layout draws, one per line.
+    function items(tag as String, items as Array<TextItem>) as Void {
+        log(tag, items.size() + " item(s)");
+        for (var i = 0; i < items.size(); i++) {
+            log(tag, "  " + i + ": " + items[i].toString());
+        }
+    }
+
     //! Log the app's memory use, e.g. to check the glance against its 32-64 KB limit.
     function memory(tag as String) as Void {
         var stats = System.getSystemStats();
@@ -86,6 +94,8 @@ module DevLog {
     function log(tag as String, message as String) as Void {}
 
     function memory(tag as String) as Void {}
+
+    function items(tag as String, items as Array<TextItem>) as Void {}
 
     function value(tag as String, label as String, v as Object?) as Void {}
 

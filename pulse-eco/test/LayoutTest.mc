@@ -1,0 +1,124 @@
+import Toybox.Graphics;
+import Toybox.Lang;
+import Toybox.System;
+import Toybox.Test;
+
+// Layout tests run on the simulated device (CIQ_DEVICE), so they check that device's fonts and
+// screen shape. `scripts/ciq.sh test-devices` runs them on one device of every size class.
+
+(:test)
+function colors_readableOnBlackBrightensDarkColors(logger as Test.Logger) as Boolean {
+    Test.assertEqual(0x00c800, readableOnBlack(0x006400));
+    Test.assertEqual(0xc80000, readableOnBlack(0x8b0000));
+    Test.assertEqual(0xff5c00, readableOnBlack(0xff5c00));
+    Test.assertEqual(0x000000, readableOnBlack(0x000000));
+    return true;
+}
+
+(:test)
+function dashboard_modelFromViewModel(logger as Test.Logger) as Boolean {
+    var values = new OverallValuesModel("N/A", "N/A", "46", "76", "7", "66", "984", "57");
+    var vm = new ViewModel(false, false, "", new OverallModel("skopje", values), 1797689613);
+    var model = buildDashboardModel(vm, "Skopje");
+    Test.assert(model != null);
+    Test.assertEqual("Skopje", model.city);
+    Test.assertEqual(76, model.pm10);
+    Test.assertEqual(46, model.pm25);
+    Test.assertEqual(7, model.temperature);
+    Test.assertEqual(5, model.time.length());
+    return true;
+}
+
+(:test)
+function dashboard_noModelWithoutReadings(logger as Test.Logger) as Boolean {
+    Test.assert(buildDashboardModel(new ViewModel(true, false, "", null, null), "Skopje") == null);
+    Test.assert(buildDashboardModel(new ViewModel(false, true, "", null, null), "Skopje") == null);
+    var none = new OverallValuesModel("N/A", "N/A", "N/A", "N/A", "12", "", "", "");
+    Test.assert(
+        buildDashboardModel(new ViewModel(false, false, "", new OverallModel("x", none), 5), "X") ==
+            null
+    );
+    return true;
+}
+
+function testScreenDc() as Dc {
+    var settings = System.getDeviceSettings();
+    var options = { :width => settings.screenWidth, :height => settings.screenHeight };
+    if (Graphics has :createBufferedBitmap) {
+        return Graphics.createBufferedBitmap(options).get().getDc();
+    }
+    return (new Graphics.BufferedBitmap(options)).getDc();
+}
+
+function worstCaseDashboard() as DashboardModel {
+    var model = new DashboardModel();
+    model.city = "Ramnicu Valcea";
+    model.pm10 = 888;
+    model.pm25 = 888;
+    model.temperature = -20;
+    model.time = "23:59";
+    return model;
+}
+
+(:test)
+function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
+    var dc = testScreenDc();
+    var problem = checkLayout(dc, layoutDashboard(dc, worstCaseDashboard()), null);
+    logger.debug(
+        System.getDeviceSettings().partNumber +
+            " " +
+            dc.getWidth() +
+            "x" +
+            dc.getHeight() +
+            ": " +
+            (problem == null ? "ok" : problem)
+    );
+    Test.assertMessage(problem == null, problem == null ? "" : problem);
+
+    var onePollutant = worstCaseDashboard();
+    onePollutant.pm25 = null;
+    onePollutant.temperature = null;
+    var problem2 = checkLayout(dc, layoutDashboard(dc, onePollutant), null);
+    Test.assertMessage(problem2 == null, problem2 == null ? "" : problem2);
+    return true;
+}
+
+(:test)
+function layout_detailsFitScreen(logger as Test.Logger) as Boolean {
+    var dc = testScreenDc();
+    var layout = layoutDetails(dc, DETAILS_PM25, 888);
+    var problem = checkLayout(dc, layout.items, layout.messageBox);
+    logger.debug(
+        "details " +
+            dc.getWidth() +
+            "x" +
+            dc.getHeight() +
+            ": " +
+            (problem == null ? "ok" : problem) +
+            " message box " +
+            layout.messageBox.toString()
+    );
+    Test.assertMessage(problem == null, problem == null ? "" : problem);
+    Test.assertMessage(layout.messageBox[2] > dc.getWidth() / 2, "message box too narrow");
+    Test.assertMessage(layout.messageBox[3] > dc.getHeight() / 4, "message box too short");
+    return true;
+}
+
+(:test)
+function layout_screensDrawWithoutErrors(logger as Test.Logger) as Boolean {
+    var dc = testScreenDc();
+    var model = worstCaseDashboard();
+    drawGauges(dc, model);
+    var items = layoutDashboard(dc, model);
+    for (var i = 0; i < items.size(); i++) {
+        items[i].draw(dc);
+    }
+    var details = layoutDetails(dc, DETAILS_PM10, 75);
+    for (var i = 0; i < details.items.size(); i++) {
+        details.items[i].draw(dc);
+    }
+    var values = new OverallValuesModel("N/A", "N/A", "46", "76", "7", "66", "984", "57");
+    var vm = new ViewModel(false, false, "", new OverallModel("skopje", values), 1797689613);
+    Test.assert(buildDashboardModel(vm, cityName("skopje")) != null);
+    return true;
+}
