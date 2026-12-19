@@ -15,7 +15,7 @@ pulse-eco/
 │   ├── App.mc              AppBase: lifecycle, glance entry, owns the ViewModel, service callbacks
 │   ├── AppView.mc          main screen: dashboard or message lines, progress bar
 │   ├── models/
-│   │   ├── services/       API response models (OverallModel, SensorModel)
+│   │   ├── services/       API response model (OverallModel)
 │   │   └── view/           ViewModel (screen state), LineModel (one message line)
 │   ├── screens/
 │   │   ├── ScreenLayout.mc layouts as text boxes, fit checks, gauges, readable colors
@@ -176,8 +176,7 @@ Renaming a key silently resets that value for existing installs.
   the pulse.eco API docs still say a login is required.
 - `GET https://pulse.eco/rest/city` → every city (55 on 2026-12-19) with names, country and
   location. 35 of them reported PM data that day. Those 35 are `CITIES` in `services/Cities.mc`.
-- `GET https://{city}.pulse.eco/rest/sensor` → the sensor list. It is wired up in
-  `GetAllSensorsService` but unused.
+- `GET https://{city}.pulse.eco/rest/sensor` → the sensor list (not used).
 
 To add a city, add `[id, name, country]` to `CITIES`, where `id` is its subdomain. Never rename an
 id: it is what users have stored. Names are ASCII because watch fonts lack most diacritics.

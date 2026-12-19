@@ -18,8 +18,6 @@ started (2026-12-19) are fixed, each with a unit test; see `git log --grep fix:`
   builders, but the menu flow (tap City, pick a country, pick a city) and paging are checked by
   hand.
 - **Lint (`npm run lint`, strict) isn't clean.** See the roadmap epic, PE-7.
-- **Dead code:** `GetAllSensorsService` and `SensorModel` are unused, and `launcher_icon1.png` is
-  unreferenced.
 - **The launcher icon is 16x16** and gets scaled up to 26-70 px, depending on the watch.
 - **Unused data:** `no2`, `o3`, `humidity`, `pressure` and `noiseDba` are parsed but not shown.
 
