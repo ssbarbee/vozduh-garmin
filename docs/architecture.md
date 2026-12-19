@@ -2,7 +2,7 @@
 
 The app is a Garmin Connect IQ **widget** written in Monkey C. It reads the city-wide averages from
 the [pulse.eco](https://pulse.eco) REST API and shows PM10, PM2.5 and temperature, color-coded by
-severity, for one of 35 cities. It has a full screen (dashboard, details, settings) and a glance.
+severity, for one of 55 cities. It has a full screen (dashboard, details, settings) and a glance.
 
 ## Source layout
 
@@ -45,7 +45,7 @@ with 32-64 KB that loads only code annotated `(:glance)`. It constructs `App`, c
 - Everything the glance calls is `(:glance)`: `DevLog`, the colors, `parseReading`, the settings
   getters, the cache helpers in `GetOverallService.mc` and `GlanceView.mc` itself. Calling
   non-glance code from the glance crashes with "symbol not found", and only at run time.
-- The glance doesn't load the 35-city table. The settings menu stores the display name in
+- The glance doesn't load the 55-city table. The settings menu stores the display name in
   `AppSettings.cityName` for it.
 
 The glance shows the cached readings of the selected city. When the cache is stale it fetches,
@@ -93,7 +93,8 @@ sequenceDiagram
 one of two things:
 
 - a `DashboardModel` (`buildDashboardModel`) when there is at least one PM reading, or
-- messages (`buildMainLines`: onboarding, error, "No data right now"), each with a hint for
+- messages (`buildMainLines`: onboarding, error, "No readings right now" for a quiet city), each
+  with a hint for
   Start/tap ("Tap to retry" on touch screens, "Press Start to retry" otherwise), laid out by
   `layoutMessages`: word-wrapped to the circle's width at each row, fonts shrinking until it fits.
 
@@ -189,7 +190,8 @@ Renaming a key silently resets that value for existing installs.
   2026-12-19, `/rest/overall` and `/rest/sensor` both answered 200 without credentials, although
   the pulse.eco API docs still say a login is required.
 - `GET https://pulse.eco/rest/city` → every city (55 on 2026-12-19) with names, country and
-  location. 35 of them reported PM data that day. Those 35 are `CITIES` in `services/Cities.mc`.
+  location; all 55 are `CITIES` in `services/Cities.mc`. 35 reported PM data that day; the others
+  answer `"values": {}` and get the no-readings screen.
 - `GET https://{city}.pulse.eco/rest/sensor` → the sensor list (not used).
 
 To add a city, add `[id, name, country]` to `CITIES`, where `id` is its subdomain. Never rename an

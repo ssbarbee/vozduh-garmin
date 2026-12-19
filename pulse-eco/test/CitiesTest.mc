@@ -3,10 +3,11 @@ import Toybox.Test;
 import Toybox.WatchUi;
 
 (:test)
-function cities_listHasEveryLiveCity(logger as Test.Logger) as Boolean {
-    Test.assertEqual(35, CITIES.size());
+function cities_listHasEveryPulseEcoCity(logger as Test.Logger) as Boolean {
+    Test.assertEqual(55, CITIES.size());
     Test.assertEqual("North Macedonia", cityCountries()[0]);
-    Test.assertEqual(9, cityCountries().size());
+    Test.assertEqual(15, cityCountries().size());
+    Test.assertEqual("USA", cityCountries()[14]);
     return true;
 }
 
@@ -37,9 +38,9 @@ function cities_namesAndCountries(logger as Test.Logger) as Boolean {
 (:test)
 function cities_inCountryKeepListOrder(logger as Test.Logger) as Boolean {
     var swiss = citiesInCountry("Switzerland");
-    Test.assertEqual(4, swiss.size());
+    Test.assertEqual(7, swiss.size());
     Test.assertEqual("bern", swiss[0]);
-    Test.assertEqual("zurich", swiss[3]);
+    Test.assertEqual("zurich", swiss[6]);
     Test.assertEqual(0, citiesInCountry("Atlantis").size());
     return true;
 }
@@ -51,7 +52,7 @@ function cityMenu_countriesShowCurrentCityAndFocusIt(logger as Test.Logger) as B
     Test.assert(romania >= 0);
     Test.assertEqual("Cluj-Napoca", menu.getItem(romania).getSubLabel());
     Test.assertEqual("1 city", menu.getItem(menu.findItemById("Serbia")).getSubLabel());
-    Test.assertEqual("16 cities", menu.getItem(0).getSubLabel());
+    Test.assertEqual("21 cities", menu.getItem(0).getSubLabel());
     return true;
 }
 

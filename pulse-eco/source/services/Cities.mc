@@ -1,12 +1,15 @@
 import Toybox.Lang;
 
-//! pulse.eco cities that reported PM data on 2026-12-19, from https://pulse.eco/rest/city and each
-//! city's /rest/overall. Entries are [id, name, country]. The id is the pulse.eco subdomain
-//! ({id}.pulse.eco) and the value stored in AppSettings.city, so never rename one.
-//! North Macedonia comes first, then the other countries alphabetically; cities are alphabetical.
-//! Names are ASCII because watch fonts lack most diacritics.
+//! Every pulse.eco city at https://pulse.eco/rest/city on 2026-12-19 (55; 20 of them had no PM
+//! data that day, and the main screen says so). Entries are [id, name, country]. The id is the
+//! pulse.eco subdomain ({id}.pulse.eco) and the value stored in AppSettings.city, so never rename
+//! one. North Macedonia comes first, then the other countries alphabetically; cities are
+//! alphabetical. Names are ASCII because watch fonts lack most diacritics.
 const CITIES as Array<Array<String> > = [
     ["bitola", "Bitola", "North Macedonia"],
+    ["bogdanci", "Bogdanci", "North Macedonia"],
+    ["gostivar", "Gostivar", "North Macedonia"],
+    ["kichevo", "Kichevo", "North Macedonia"],
     ["kocani", "Kocani", "North Macedonia"],
     ["kochani", "Kochani", "North Macedonia"],
     ["krusevo", "Krushevo", "North Macedonia"],
@@ -16,31 +19,48 @@ const CITIES as Array<Array<String> > = [
     ["ohrid", "Ohrid", "North Macedonia"],
     ["prilep", "Prilep", "North Macedonia"],
     ["radovis", "Radovish", "North Macedonia"],
+    ["resen", "Resen", "North Macedonia"],
     ["shtip", "Shtip", "North Macedonia"],
     ["skopje", "Skopje", "North Macedonia"],
     ["stardojran", "Star Dojran", "North Macedonia"],
+    ["struga", "Struga", "North Macedonia"],
     ["strumica", "Strumica", "North Macedonia"],
     ["tetovo", "Tetovo", "North Macedonia"],
     ["veles", "Veles", "North Macedonia"],
     ["tirana", "Tirana", "Albania"],
     ["sofia", "Sofia", "Bulgaria"],
+    ["yambol", "Yambol", "Bulgaria"],
+    ["zagreb", "Zagreb", "Croatia"],
+    ["nicosia", "Nicosia", "Cyprus"],
+    ["copenhagen", "Copenhagen", "Denmark"],
     ["berlin", "Berlin", "Germany"],
     ["magdeburg", "Magdeburg", "Germany"],
+    ["syros", "Syros", "Greece"],
+    ["thessaloniki", "Thessaloniki", "Greece"],
+    ["cork", "Cork", "Ireland"],
     ["chisinau", "Chisinau", "Moldova"],
     ["amsterdam", "Amsterdam", "Netherlands"],
+    ["delft", "Delft", "Netherlands"],
     ["brasov", "Brasov", "Romania"],
     ["bucharest", "Bucharest", "Romania"],
     ["cluj-napoca", "Cluj-Napoca", "Romania"],
+    ["codlea", "Codlea", "Romania"],
     ["iasi", "Iasi", "Romania"],
     ["oradea", "Oradea", "Romania"],
     ["ramnicu-valcea", "Ramnicu Valcea", "Romania"],
     ["roman", "Roman", "Romania"],
+    ["sacele", "Sacele", "Romania"],
     ["targumures", "Targu Mures", "Romania"],
     ["nis", "Nis", "Serbia"],
     ["bern", "Bern", "Switzerland"],
     ["chur", "Chur", "Switzerland"],
     ["grenchen", "Grenchen", "Switzerland"],
+    ["lausanne", "Lausanne", "Switzerland"],
+    ["luzern", "Luzern", "Switzerland"],
+    ["zuchwil", "Zuchwil", "Switzerland"],
     ["zurich", "Zurich", "Switzerland"],
+    ["grand-rapids", "Grand Rapids", "USA"],
+    ["portland", "Portland", "USA"],
 ];
 
 function findCity(id as String?) as Array<String>? {
