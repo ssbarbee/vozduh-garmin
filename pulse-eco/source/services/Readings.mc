@@ -6,6 +6,7 @@ const DETAILS_PM25 = 1;
 
 //! Parse an API reading into a Number. The API sends numbers as strings ("23", "-3") and missing
 //! values as "N/A" or not at all; both of those give null.
+(:glance)
 function parseReading(value as String?) as Number? {
     if (value == null) {
         return null;

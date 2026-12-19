@@ -1,16 +1,23 @@
 import Toybox.Lang;
 import Toybox.Math;
 
+(:glance)
 function convertToPercentage(value as Number, maxValue as Number) {
     return ((value * 100) / maxValue).toNumber();
 }
 
 // pm10
+(:glance)
 var PM10_GOOD_AIR_QUALITY_UPPER_BOUND = 20;
+(:glance)
 var PM10_MODERATE_AIR_QUALITY_UPPER_BOUND = 50;
+(:glance)
 var PM10_BAD_AIR_QUALITY_UPPER_BOUND = 100;
+(:glance)
 var PM10_VERY_BAD_AIR_QUALITY_UPPER_BOUND = 180;
+(:glance)
 var PM10_MAX_UPPER_BOUND = PM10_VERY_BAD_AIR_QUALITY_UPPER_BOUND;
+(:glance)
 function getPollutionPM10ColorValue(value as Number) {
     // Define color 'constants'
     var DARK_GREEN = [0x00, 0x64, 0x00];
@@ -60,11 +67,17 @@ function getPollutionPM10ColorValue(value as Number) {
 }
 
 // pm25
+(:glance)
 var PM25_GOOD_AIR_QUALITY_UPPER_BOUND = 10;
+(:glance)
 var PM25_MODERATE_AIR_QUALITY_UPPER_BOUND = 35;
+(:glance)
 var PM25_BAD_AIR_QUALITY_UPPER_BOUND = 60;
+(:glance)
 var PM25_VERY_BAD_AIR_QUALITY_UPPER_BOUND = 110;
+(:glance)
 var PM25_MAX_UPPER_BOUND = PM25_VERY_BAD_AIR_QUALITY_UPPER_BOUND;
+(:glance)
 function getPollutionPM25ColorValue(value as Number) {
     // Define color 'constants'
     var DARK_GREEN = [0x00, 0x64, 0x00];
@@ -138,6 +151,7 @@ function getTemperatureColorValue(value as Number) {
     return getColorValue(SEGMENTS, 0, 60, value + 20);
 }
 
+(:glance)
 function getColorValue(
     segments as
         Array<
@@ -182,6 +196,7 @@ function getColorValue(
     return (r << 16) + (g << 8) + b;
 }
 
+(:glance)
 function interpolate(startValue, endValue, factor) {
     return startValue + Math.round((endValue - startValue) * factor);
 }

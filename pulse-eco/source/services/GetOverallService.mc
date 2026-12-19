@@ -5,9 +5,29 @@ import Toybox.Time;
 import Toybox.Application.Storage;
 
 //! How long a city's /rest/overall response is reused before the next fetch.
+(:glance)
 const OVERALL_CACHE_SECONDS = 15 * 60;
 
+//! Storage keys of a city's cached /rest/overall response and its epoch-seconds date.
+(:glance)
+function overallCacheDataKey(city as String) as String {
+    return "GetOverallService.cachedData." + city;
+}
+
+(:glance)
+function overallCacheDateKey(city as String) as String {
+    return "GetOverallService.cachedDate." + city;
+}
+
+(:glance)
+function saveOverallCache(city as String, data as Dictionary, date as Number) as Void {
+    DevLog.log("storage", "cache " + city + " date=" + date);
+    Storage.setValue(overallCacheDateKey(city), date);
+    Storage.setValue(overallCacheDataKey(city), data);
+}
+
 //! True while a response cached at `cachedDate` is young enough to reuse at `now` (epoch seconds).
+(:glance)
 function isCacheFresh(cachedDate as Number?, now as Number) as Boolean {
     if (cachedDate == null) {
         return false;
@@ -21,8 +41,6 @@ class GetOverallService {
     public var onError as Method;
     public var onLoading as Method;
     public var city as String;
-    private var _CACHED_DATE_KEY = "GetOverallService.cachedDate";
-    private var _CACHED_DATA_KEY = "GetOverallService.cachedData";
 
     public function initialize(onSuccess, onError, onLoading, city) {
         self.onSuccess = onSuccess as Method;
@@ -51,8 +69,7 @@ class GetOverallService {
         DevLog.log("http", "response " + responseCode + " city=" + self.city);
         DevLog.value("http", "body", data);
         if (responseCode == 200 and data != null) {
-            Storage.setValue(self._CACHED_DATE_KEY + "." + self.city, timestampNow);
-            Storage.setValue(self._CACHED_DATA_KEY + "." + self.city, data);
+            saveOverallCache(self.city, data, timestampNow);
             var overallModel = self.mapToOverallModel(data);
             self.onSuccess.invoke(overallModel, false, timestampNow);
         } else {
@@ -69,9 +86,9 @@ class GetOverallService {
     //! @param force fetch even when the cache is fresh
     function makeRequest(force as Boolean) as Void {
         var timestampNow = Time.now().value();
-        var cachedDate = Storage.getValue(self._CACHED_DATE_KEY + "." + self.city) as Number?;
+        var cachedDate = Storage.getValue(overallCacheDateKey(self.city)) as Number?;
         if (!force && isCacheFresh(cachedDate, timestampNow)) {
-            var cachedData = Storage.getValue(self._CACHED_DATA_KEY + "." + self.city);
+            var cachedData = Storage.getValue(overallCacheDataKey(self.city));
             if (cachedData != null) {
                 DevLog.log(
                     "cache",

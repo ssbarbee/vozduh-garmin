@@ -5,36 +5,46 @@ import Toybox.Communications;
 import Toybox.System;
 import Toybox.Activity;
 
+//! (:glance) because the glance process starts this class too. It runs initialize, onStart,
+//! getGlanceView and onStop there, and loads no other code, so the full UI is built only in
+//! getInitialView.
+(:glance)
 class App extends Application.AppBase {
-    private var _view as AppView;
-    private var _settingsDelegate as SettingsDelegate;
-    private var viewModel as ViewModel;
+    private var _view as AppView?;
+    // Created in getInitialView: a field initializer would run in the glance process too.
+    private var viewModel as ViewModel?;
 
     function initialize() {
         AppBase.initialize();
-        _view = new AppView(method(:fetchOverallData));
-        viewModel = new ViewModel(true, true, "", null, null);
-        _settingsDelegate = new SettingsDelegate(viewModel);
     }
 
-    // Return the initial view of your application here
-    function getInitialView() as [Views] or [Views, InputDelegates] {
-        return [_view, _settingsDelegate];
-    }
-
-    // onStart() is called on application start up
     function onStart(state as Dictionary?) as Void {
-        // var getAllSensorsService = new GetAllSensorsService(method(:handleOnGetAllSensorsSuccess), method(:handleOnGetAllSensorsError));
-        // getAllSensorsService.makeRequest();
-        var isOnboarded = getOnboardedValue();
-        DevLog.log("app", "start onboarded=" + isOnboarded + " city=" + getCitySettingValue());
-        if (isOnboarded) {
+        DevLog.log(
+            "app",
+            "start onboarded=" + getOnboardedValue() + " city=" + getCitySettingValue()
+        );
+    }
+
+    //! The full widget (not called for the glance)
+    function getInitialView() as [Views] or [Views, InputDelegates] {
+        var viewModel = new ViewModel(true, true, "", null, null);
+        self.viewModel = viewModel;
+        var view = new AppView(method(:fetchOverallData));
+        _view = view;
+        var delegate = new SettingsDelegate(viewModel);
+        if (getOnboardedValue()) {
             self.fetchOverallData(false);
         } else {
             self.showOnboarding();
         }
+        return [view, delegate];
+    }
 
-        // Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosition));
+    function getGlanceView() as
+        [WatchUi.GlanceView] or [WatchUi.GlanceView, WatchUi.GlanceViewDelegate] or Null
+    {
+        DevLog.log("app", "glance view");
+        return [new PulseGlanceView()];
     }
 
     //! @param force skip the cache (menu: Refresh)
@@ -49,38 +59,20 @@ class App extends Application.AppBase {
         getOverallService.makeRequest(force);
     }
 
-    // function onPosition(info as Position.Info) as Void {
-    // var myLocation = info.position.toDegrees();
-    // System.println("Latitude: " + myLocation[0]); // e.g. 38.856147
-    // System.println("Longitude: " + myLocation[1]); // e.g -94.800953
-    // }
-
-    // onStop() is called when your application is exiting
     function onStop(state as Dictionary?) as Void {
         DevLog.log("app", "stop");
-        // Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosition));
     }
 
     function showOnboarding() {
-        self.viewModel.loading = false;
-        self.viewModel.showOnboarding = true;
-        self.viewModel.error = "";
+        var vm = self.viewModel;
+        if (vm == null) {
+            return;
+        }
+        vm.loading = false;
+        vm.showOnboarding = true;
+        vm.error = "";
         self.updateUi();
     }
-
-    // function handleOnGetAllSensorsSuccess(sensors as Array<SensorModel>) {
-    //     self.viewModel.loading = false;
-    //     self.viewModel.showOnboarding = false;
-    //     self.viewModel.error = "";
-    //     self.updateUi();
-    // }
-
-    // function handleOnGetAllSensorsError() {
-    //     self.viewModel.loading = false;
-    //     self.viewModel.showOnboarding = false;
-    //     self.viewModel.error = "error happened...";
-    //     self.updateUi();
-    // }
 
     function handleOnGetOverallSuccess(
         overallModel as OverallModel,
@@ -88,33 +80,57 @@ class App extends Application.AppBase {
         cachedDate as Number
     ) {
         DevLog.log("app", "overall success cached=" + cached + " cachedDate=" + cachedDate);
-        self._view.hideProgressBar();
-        self.viewModel.loading = false;
-        self.viewModel.showOnboarding = false;
-        self.viewModel.error = "";
-        self.viewModel.overallModel = overallModel;
-        self.viewModel.cachedDate = cachedDate;
+        var vm = self.viewModel;
+        if (vm == null) {
+            return;
+        }
+        var view = self._view;
+        if (view != null) {
+            view.hideProgressBar();
+        }
+        vm.loading = false;
+        vm.showOnboarding = false;
+        vm.error = "";
+        vm.overallModel = overallModel;
+        vm.cachedDate = cachedDate;
         self.updateUi();
     }
 
     function handleOnGetOverallLoading() {
         DevLog.log("app", "overall loading");
-        self._view.showProgressBar();
+        var view = self._view;
+        if (view != null) {
+            view.showProgressBar();
+        }
     }
 
     function handleOnGetOverallError(errorMessage as String) {
+        var vm = self.viewModel;
+        if (vm == null) {
+            return;
+        }
         DevLog.log("app", "overall error: " + errorMessage);
-        self.viewModel.loading = false;
-        self.viewModel.showOnboarding = false;
-        self.viewModel.error = errorMessage;
-        self.viewModel.overallModel = null;
-        self._view.hideProgressBar();
+        vm.loading = false;
+        vm.showOnboarding = false;
+        vm.error = errorMessage;
+        vm.overallModel = null;
+        var view = self._view;
+        if (view != null) {
+            view.hideProgressBar();
+        }
         self.updateUi();
     }
 
     function updateUi() {
-        DevLog.viewModel(self.viewModel);
-        _view.updateView(self.viewModel);
+        var vm = self.viewModel;
+        if (vm == null) {
+            return;
+        }
+        DevLog.viewModel(vm);
+        var view = self._view;
+        if (view != null) {
+            view.updateView(vm);
+        }
     }
 }
 

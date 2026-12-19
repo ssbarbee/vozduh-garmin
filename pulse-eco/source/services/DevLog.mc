@@ -3,12 +3,12 @@ import Toybox.System;
 
 //! Developer logs, printed to the simulator console (the output of `monkeydo`).
 //! Each line is "HH:MM:SS [tag] message"; tags: app, state, screen:main, screen:details,
-//! screen:menu, input, progress, cache, http, storage.
+//! screen:menu, screen:glance, input, progress, cache, http, storage.
 //!
 //! Debug builds compile this module. Release builds (`monkeyc -r`) compile the no-op module
 //! below instead. Arguments are still evaluated in release builds, so keep call sites cheap and
 //! put expensive formatting inside this module (see `lines` and `viewModel`).
-(:debug)
+(:debug, :glance)
 module DevLog {
     function log(tag as String, message as String) as Void {
         var t = System.getClockTime();
@@ -21,6 +21,12 @@ module DevLog {
                 message,
             ])
         );
+    }
+
+    //! Log the app's memory use, e.g. to check the glance against its 32-64 KB limit.
+    function memory(tag as String) as Void {
+        var stats = System.getSystemStats();
+        log(tag, "memory used=" + stats.usedMemory + " total=" + stats.totalMemory);
     }
 
     //! Log "label = value", printing null safely.
@@ -75,9 +81,11 @@ module DevLog {
     }
 }
 
-(:release)
+(:release, :glance)
 module DevLog {
     function log(tag as String, message as String) as Void {}
+
+    function memory(tag as String) as Void {}
 
     function value(tag as String, label as String, v as Object?) as Void {}
 
