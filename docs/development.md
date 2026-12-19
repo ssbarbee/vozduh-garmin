@@ -93,11 +93,13 @@ monkeydo pulse-eco/bin/pulseeco.prg fr955 | tee pulse-eco/bin/sim.log
 | `input` | button and menu input, and where it navigates |
 | `cache` | per-city cache hit/miss/expired with age |
 | `http` | request URL, status code, response body |
-| `storage` | every `AppSettings.*` write |
+| `storage` | every `AppSettings.*` and cache write |
 
 When adding a screen or feature, log what it renders under `screen:<name>` and its input under
 `input`. Arguments are evaluated even in release builds, so keep call sites cheap and put heavier
-formatting inside `DevLog`. Use single quotes inside log text, because Monkey C prints `\"`
+formatting inside `DevLog`/`DevLogUi`. On a frequent path (a draw, a layout try, every process
+start), wrap the call in `if (DevLog.ON) { ... }`: `ON` is false in release builds, so the
+message isn't built there. Use single quotes inside log text, because Monkey C prints `\"`
 literally.
 
 ### Sideload to a real watch

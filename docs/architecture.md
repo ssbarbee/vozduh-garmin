@@ -24,7 +24,7 @@ pulse-eco/
 │   │   ├── glance/         GlanceView and its model (runs in the glance process)
 │   │   └── settings/       input delegates: main-screen input, settings menu, country/city picker
 │   └── services/           HTTP service + cache, settings in Storage, cities, readings, colors,
-│                           text rendering, error codes, developer logging (DevLog, DevLogUi)
+│                           error codes, developer logging (DevLog, DevLogUi)
 └── test/                   Run No Evil unit tests ((:test) functions; stripped from app builds)
 ```
 
@@ -198,9 +198,13 @@ flowchart LR
   wrap both ways.
 - **City selection:** picking a city sets the global `selectedCity`, relabels the City item and
   closes the city and country lists. Leaving the settings menu (`onBack` or Done) saves it,
-  together with its display name for the glance, and sets the `AppSettings.refreshOverall` flag.
-  On first run it also sets `AppSettings.onboarded`. The refetch happens later, in
-  `AppView.onShow`, which checks that flag. The settings code never calls the service directly.
+  together with its display name (shown on the main screen and the glance), and sets the
+  in-memory refresh flag (`setRefreshOverall`). On first run it also sets `AppSettings.onboarded`.
+  The refetch happens later, in `AppView.onShow`, which checks that flag. The settings code never
+  calls the service directly.
+- **City changed mid-fetch:** the menu works while a fetch runs, so a response can arrive for a
+  city that is no longer selected. `GetOverallService.onReceive` still caches it for that city,
+  but drops it instead of showing it under the new city's name.
 - **Refresh** sets the same flag plus `refreshForced`, so the next fetch skips the cache.
 
 ## Persistence
@@ -210,14 +214,14 @@ All state lives in `Application.Storage`:
 | Key | Type | Written by |
 | --- | --- | --- |
 | `AppSettings.city` | String (pulse.eco subdomain) | settings menu |
-| `AppSettings.cityName` | String (display name, for the glance) | settings menu |
+| `AppSettings.cityName` | String (display name, for the main screen and the glance) | settings menu; `Widget.start` fills it in for installs that predate it |
 | `AppSettings.onboarded` | Boolean | settings menu, first run |
-| `AppSettings.refreshOverall` | Boolean (one-shot flag) | settings menu; cleared by `AppView.onShow` |
 | `GetOverallService.cachedDate.<city>` | Number (epoch seconds) | `GetOverallService`, glance |
 | `GetOverallService.cachedData.<city>` | Dictionary (raw API JSON) | `GetOverallService`, glance |
 | `Glance.lastFetch` | Number (epoch seconds) | glance, to fetch at most once per 15 min |
 
-Renaming a key silently resets that value for existing installs.
+Renaming a key silently resets that value for existing installs. `AppSettings.refreshOverall`,
+an older one-shot flag, is no longer read or written: the flag now lives in memory.
 
 ## pulse.eco API
 
