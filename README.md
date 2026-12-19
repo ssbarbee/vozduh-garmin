@@ -5,15 +5,18 @@ crowdsourcing platform for environmental data such as air pollution, humidity, t
 
 ## Features
 
-- PM10, PM2.5 and temperature for the selected city as large numbers, color-coded from good
-  (green) to hazardous (dark red), with level gauges along the edge of round screens.
+- PM10, PM2.5 and temperature for the selected city as large numbers, the PM readings
+  color-coded by level and the level spelled out ("Good" to "Hazardous"), with level gauges
+  along the edge of round screens. The colors are chosen for contrast on black and for color
+  blindness (`docs/architecture.md`).
 - A glance with the city's PM10 and PM2.5 for the glance list on newer watches.
 - Details screens for PM10 and PM2.5 with a short health message.
 - 54 pulse.eco cities in 15 countries, picked by country, then city. North Macedonia comes
   first, and each country lists its capital first. A city whose sensors are quiet says so instead of showing readings.
 - Data is cached per city for 15 minutes; **Refresh** in the menu fetches new data. The screen
   shows when the data was fetched.
-- Offline or on a server error it keeps showing the last readings, their time in amber; with
+- Offline or on a server error it keeps showing the last readings, marked "old" with their
+  time in amber; with
   nothing saved yet it says what went wrong, and Start or a tap retries.
 
 ## Usage
@@ -31,8 +34,8 @@ The widget needs a phone connection (Bluetooth) or Wi-Fi to fetch data.
 119 watches with Connect IQ API level 3.2.0 or later: Forerunner 55 to 970, fēnix 5 Plus to 9,
 epix, enduro, Venu (all families, including Venu 4 and X1), vivoactive 3 Music to 6, Approach
 S50/S70/S72, D2, Descent Mk2/Mk3/G1/G2, MARQ and every Instinct from the Instinct 2 on. On the
-black-and-white Instincts and Descent G1 the level is spelled out ("Good" to "Hazardous") instead
-of colored, and the layout keeps clear of the subscreen. The full list is in
+black-and-white Instincts and Descent G1 the level word stands alone, without color, and the
+layout keeps clear of the subscreen. The full list is in
 [`pulse-eco/manifest.xml`](pulse-eco/manifest.xml).
 
 ## Development

@@ -105,8 +105,9 @@ one of two things:
 A stale cache entry stays in Storage until a new response replaces it, so the glance always has
 something to show. When a fetch fails, `Widget.handleOnGetOverallError` shows that last response
 (`loadOverallCache`) instead of the error, plus a toast with the error on API 3.4+ watches. The
-dashboard marks data older than the cache period (`DashboardModel.stale`): its footer becomes the
-data's time in amber, with the date when it isn't from today (`dataTimeLabel`). Only a city with
+dashboard marks data older than the cache period (`DashboardModel.stale`): its footer becomes
+"old 22:49" in amber, or "old 28 Sep" when it isn't from today (`dataTimeLabel`), so the word
+says it as well as the color. Only a city with
 nothing cached shows the error.
 
 ### Progress bar
@@ -123,15 +124,16 @@ Screens are laid out as `TextItem` boxes (`screens/ScreenLayout.mc`) before anyt
 arrangement that `checkLayout` accepts: every box inside the safe area and no two overlapping. The
 safe area is the circle minus the gauge ring on round screens, and the screen minus a margin on
 rectangles. Stacks are placed as near the center as their top and bottom rows allow
-(`placeStack`). Screens of 208 px get a compact dashboard: no unit line, the city shortened if
-needed, only the time at the bottom.
+(`placeStack`). Screens of 208 px get a compact dashboard: the city shortened if needed, only the
+time at the bottom.
 
 Because the layouts are plain data, unit tests check them: `layout_*` tests build the worst case
 (three-digit readings, the longest city name) on a buffered bitmap the size of the simulated
 screen. `npm run test:devices` runs them on one device per screen size and shape.
 
 - **Main screen (dashboard):** city; PM10 and PM2.5 in columns, large and colored by level; the
-  unit; temperature; "pulse.eco HH:MM". On round screens, edge gauges fill up the left edge (PM10)
+  worse of the two levels in a word, in its color ("Bad"); temperature in white; "pulse.eco
+  HH:MM". The unit is on the details title, not here. On round screens, edge gauges fill up the left edge (PM10)
   and the right edge (PM2.5) in proportion to their scale's top (`drawGauges`).
 - **Details:** "PM2.5 (µg/m3)", the reading, then the health message word-wrapped under it
   (`layoutDetails`, rows from `wrapMessages`). The largest message font that shows every word
@@ -139,8 +141,7 @@ screen. `npm run test:devices` runs them on one device per screen size and shape
   level ("Bad air quality."); `layout_detailsShowTheWholeMessage` checks every level on every
   test device, and fails if a 240 px or larger screen needs `FONT_XTINY`. Messages stay under ~50
   characters for that.
-- Text colors go through `readableOnBlack`, which lifts dark scale colors (dark green, dark red,
-  navy) to a brightness that reads on black, keeping the hue.
+- Colors are checked for accessibility; see [Colors and accessibility](#colors-and-accessibility).
 
 ### Black-and-white watches
 
@@ -151,9 +152,8 @@ device; a device line replaces the base value). A new 1-bit device needs its own
 
 - `isMonochrome()` is true there. `displayColor` (used by `TextItem.draw` and the glance) turns
   every non-black color white, because the device rounds grays and dark level colors to black.
-- No gauges (`hasGauges`). Instead the dashboard adds one centered word for the worse of the two
-  levels (`worseLevelWord`: Good, Moderate, Bad, Very bad, Hazardous); the details pages already
-  say it in words.
+- No gauges (`hasGauges`). The level word every dashboard shows (`worseLevel`, `levelName`)
+  carries the level here alone, in white.
 - Their screens are semi-octagons: a square with 45° corner cuts of about 23% of the side
   (measured on the simulator skins), handled by `isOctagonScreen`, `insideSafeArea`,
   `safeHalfWidth` and `fitHalfHeight`.
@@ -233,17 +233,54 @@ countries A-Z; in each country the capital first, if pulse.eco has it, then A-Z
 (`cities_orderMacedoniaThenCapitalsThenAlphabetical` holds the capitals). The city list shows
 names only.
 
-## Color scale
-
-`services/ColorUtils.mc` converts a value to a percentage of a maximum bound and interpolates RGB
-linearly within the matching gradient segment.
+## Colors and accessibility
 
 | Pollutant | Good ≤ | Moderate ≤ | Bad ≤ | Very bad ≤ | Above that |
 | --- | --- | --- | --- | --- | --- |
 | PM10 (µg/m³) | 20 | 50 | 100 | 180 | hazardous |
 | PM2.5 (µg/m³) | 10 | 35 | 60 | 110 | hazardous |
 
-Temperature maps −20…+40 °C onto a blue → green → red gradient.
+`airQualityLevel` (`services/Readings.mc`) turns a reading into a level, and `levelColor`
+(`services/ColorUtils.mc`) gives each level one fixed color, as AQI scales do: numbers, gauges,
+the glance and the level word all use it. `scripts/color-audit.py` (`npm run color-audit`)
+checks the palette as the fr955's 64-color MIP screen shows it (every channel snaps to
+00/55/AA/FF), and `colorUtils_levelColorsReadOnBlackAndOnMip` checks contrast in the tests.
+
+| Level | Color | Contrast on black | Why this color |
+| --- | --- | --- | --- |
+| Good | `#00FFAA` mint | 15.9:1 | a bluish green stays apart from yellow for red-green color blindness |
+| Moderate | `#FFFF55` light yellow | 19.7:1 | AQI yellow |
+| Bad | `#FFAA00` orange | 11.0:1 | AQI orange |
+| Very bad | `#FF5555` light red | 6.7:1 | pure red is only 5.3:1 |
+| Hazardous | `#FF55FF` magenta | 8.0:1 | AQI purple and maroon are 4.6:1 and 1.4:1 on black |
+
+Rules behind it (December 2026 review):
+
+- **Contrast (WCAG 1.4.3 / 1.4.11):** small text needs 4.5:1, large text and graphics 3:1. Every
+  text color is at least 6.7:1 as the MIP screen shows it. The old gradients failed: dark red
+  (very bad and hazardous) showed as `#AA0000`, 2.7:1, and identical for both; cold temperatures
+  showed as `#0000AA`, 1.6:1; the unit and footer gray `#555555`, 2.8:1. The gauge track
+  (`#333333`, shown as `#555555`) is below 3:1, but the number next to it carries the value.
+- **Color blindness:** neighboring levels keep a CIEDE2000 distance of at least 12.5 under
+  simulated protanopia, deuteranopia and tritanopia (Machado et al. 2009). The US EPA colors fall
+  to 4.3 (green against yellow for protanopes, orange against red for deuteranopes); the old
+  palette had 7.1 between good green and moderate orange for protanopes, and 0 between its top
+  two levels.
+- **Not by color alone (WCAG 1.4.1):** the dashboard names the level in a word, the details
+  message starts with it, and old data says "old". 1-bit watches rely on those words only.
+- **Fixed colors, not gradients:** a gradient adds no information, and on MIP screens its
+  in-between colors snap to unrelated ones (an olive `#AAAA00` at 25 °C).
+- **Temperature is white:** it isn't a health level, and green-to-red temperatures read like
+  pollution levels next to the PM numbers.
+- **The official scales don't fit a black watch face:** they were made for white map
+  backgrounds. EPA's purple and maroon and the European index's dark red and violet
+  (`#960032`, `#7D2181`) fall to 1.4–4.6:1 on black.
+
+Sources: [WCAG 2.1 contrast](https://www.w3.org/WAI/WCAG21/Understanding/contrast-minimum),
+[non-text contrast](https://www.w3.org/WAI/WCAG21/Understanding/non-text-contrast), the EPA and
+EEA scales as published in Google's [air quality index list](https://developers.google.com/maps/documentation/air-quality/laqis),
+South Coast AQMD's [accessible AQI scale](https://www.aqmd.gov/home/research/publications/may-june-july-2022/accessible-aqi-scale),
+and the [MIP palette](https://forums.garmin.com/developer/connect-iq/f/discussion/236814/64-color-8-bit-rgb222-palette-hex-values).
 
 ## Error handling
 

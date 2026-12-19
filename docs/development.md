@@ -46,6 +46,7 @@ KEY="$HOME/.garmin/developer_key.der"
 | `npm run lint` | strict type check + warnings (`CIQ_TYPECHECK=0..3`, default 3); clean today, fails on any error not in `LINT_ALLOWED` (the glance-scope errors from `App` → `Widget`; the test bitmap helper on pre-4.0 devices) |
 | `npm test` / `npm test -- <name>` | unit tests in the simulator (starts it if needed); exits non-zero when any test fails |
 | `npm run test:devices` | unit tests on one device per screen size and shape (16 devices incl. 3 Instincts, ~13 min); logs in `pulse-eco/bin/test-<device>.log` |
+| `npm run color-audit` | contrast on black and color-blind distances of the level colors, as a 64-color MIP screen shows them (Python 3, no packages); fails under 4.5:1 or a distance of 10 |
 | `npm run sim` | build, run in the simulator, logs to `pulse-eco/bin/sim.log` |
 | `npm run package` | release `.iq` for every product in the manifest |
 | `npm run prettier:check` / `prettier:fix` | formatting |
@@ -155,7 +156,7 @@ import Toybox.Test;
 (:test)
 function pm10ColorIsGreenWhenAirIsGood(logger as Logger) as Boolean {
     var color = getPollutionPM10ColorValue(5);
-    Test.assertMessage((color & 0xff0000) == 0, "expected no red component");
+    Test.assertEqual(levelColor(0), color);
     return true;
 }
 ```
