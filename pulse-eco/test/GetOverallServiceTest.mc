@@ -30,6 +30,17 @@ function getOverallService_mapsApiPayload(logger as Test.Logger) as Boolean {
 }
 
 (:test)
+function getOverallService_mapsNoiseDba(logger as Test.Logger) as Boolean {
+    var service = new GetOverallService(null, null, null, "skopje");
+    var model = service.mapToOverallModel({
+        "cityName" => "skopje",
+        "values" => { "noise_dba" => "57" },
+    });
+    Test.assertEqual("57", model.values.noiseDba);
+    return true;
+}
+
+(:test)
 function errorCodes_noConnectionMessage(logger as Test.Logger) as Boolean {
     Test.assertEqual("Connect WiFi or Bluetooth!", ERROR_CODE_MESSAGES.get(-104));
     Test.assert(ERROR_CODE_MESSAGES.get(999) == null);

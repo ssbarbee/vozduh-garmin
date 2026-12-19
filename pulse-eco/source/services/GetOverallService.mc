@@ -31,7 +31,7 @@ class GetOverallService {
             values["temperature"],
             values["humidity"],
             values["pressure"],
-            values["noiseDba"]
+            values["noise_dba"]
         );
         return new OverallModel(data["cityName"], overallValuesModel);
     }
