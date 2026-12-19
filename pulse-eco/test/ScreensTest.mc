@@ -58,10 +58,9 @@ function mainScreen_saysWhenThereAreNoReadings(logger as Test.Logger) as Boolean
     var values = new OverallValuesModel("N/A", "N/A", "N/A", "N/A", "N/A", "", "", "");
     var vm = new ViewModel(false, false, "", new OverallModel("skopje", values), 1797689613);
     var lines = buildMainLines(vm, "Skopje", false);
-    Test.assertEqual(3, lines.size());
-    Test.assertEqual("No readings right now", lines[0].text);
-    Test.assertEqual("Sensors in Skopje aren't reporting.", lines[1].text);
-    Test.assertEqual("Press Start to retry", lines[2].text);
+    Test.assertEqual(2, lines.size());
+    Test.assertEqual("No readings from Skopje right now", lines[0].text);
+    Test.assertEqual("Press Start to retry", lines[1].text);
     return true;
 }
 

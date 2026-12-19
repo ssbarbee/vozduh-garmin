@@ -162,8 +162,7 @@ function buildMainLines(
             return lines;
         }
         // A quiet city (`"values": {}`): about a third of pulse.eco's cities at any time.
-        lines.add(new LineModel({ :text => "No readings right now" }));
-        lines.add(new LineModel({ :text => "Sensors in " + cityLabel + " aren't reporting." }));
+        lines.add(new LineModel({ :text => "No readings from " + cityLabel + " right now" }));
     }
     lines.add(new LineModel({ :text => startHint(isTouch, "retry"), :textColor => HINT_COLOR }));
     return lines;

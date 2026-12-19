@@ -178,10 +178,7 @@ function layout_noReadingsFitsScreen(logger as Test.Logger) as Boolean {
     for (var i = 0; i < items.size(); i++) {
         drawn += items[i].text + " ";
     }
-    Test.assertEqual(
-        "No readings right now Sensors in Ramnicu Valcea aren't reporting. Press Start to retry ",
-        drawn
-    );
+    Test.assertEqual("No readings from Ramnicu Valcea right now Press Start to retry ", drawn);
     return true;
 }
 

@@ -93,7 +93,7 @@ sequenceDiagram
 one of two things:
 
 - a `DashboardModel` (`buildDashboardModel`) when there is at least one PM reading, or
-- messages (`buildMainLines`: onboarding, error, "No readings right now" for a quiet city), each
+- messages (`buildMainLines`: onboarding, error, "No readings from <city> right now" for a quiet city), each
   with a hint for
   Start/tap ("Tap to retry" on touch screens, "Press Start to retry" otherwise), laid out by
   `layoutMessages`: word-wrapped to the circle's width at each row, fonts shrinking until it fits.
