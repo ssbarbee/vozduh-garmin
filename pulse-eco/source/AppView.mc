@@ -197,13 +197,10 @@ function buildMainLines(viewModel as ViewModel, city as String?) as Array<LineMo
     var cachedDate = viewModel.cachedDate;
     if (cachedDate != null) {
         var info = Gregorian.info(new Moment(cachedDate), Time.FORMAT_LONG);
-        var cityName =
-            city == null || city.length() == 0
-                ? "Updated"
-                : (city.toCharArray() as Array<Char>)[0].toUpper() + city.substring(1, null);
+        var name = cityName(city);
         lines.add(
             new LineModel({
-                :text => cityName,
+                :text => name.length() > 0 ? name : "Updated",
                 :suffixText => Lang.format(" $1$:$2$:$3$", [
                     info.hour.format("%02d"),
                     info.min.format("%02d"),

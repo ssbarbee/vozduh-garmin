@@ -30,7 +30,16 @@ class SettingsDelegate extends WatchUi.BehaviorDelegate {
             }),
         });
 
-        menu.addItem(new WatchUi.MenuItem("City", null, "city", null));
+        selectedCity = null;
+        var current = currentCityChoice();
+        menu.addItem(
+            new WatchUi.MenuItem(
+                "City",
+                current == null ? "Pick one" : cityName(current),
+                "city",
+                null
+            )
+        );
         menu.addItem(new WatchUi.MenuItem("Done", null, "done", null));
         WatchUi.pushView(
             menu,
