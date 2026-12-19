@@ -18,8 +18,8 @@ class App extends Application.AppBase {
     }
 
     // Return the initial view of your application here
-    function getInitialView() as Array<Views or InputDelegates>? {
-        return [_view, _settingsDelegate] as Array<Views or InputDelegates>;
+    function getInitialView() as [Views] or [Views, InputDelegates] {
+        return [_view, _settingsDelegate];
     }
 
     // onStart() is called on application start up
