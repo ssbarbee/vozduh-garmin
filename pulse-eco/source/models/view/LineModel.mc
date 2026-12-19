@@ -1,3 +1,4 @@
+import Toybox.Graphics;
 import Toybox.Lang;
 
 class LineModel {
@@ -7,7 +8,7 @@ class LineModel {
     public var prefixTextColor as Number?;
     public var textColor as Number?;
     public var suffixTextColor as Number?;
-    public var font as Number?;
+    public var font as Graphics.FontType?;
 
     public function initialize(
         params as
@@ -18,7 +19,7 @@ class LineModel {
                 :prefixTextColor as Number?,
                 :textColor as Number?,
                 :suffixTextColor as Number?,
-                :font as Number?,
+                :font as Graphics.FontType?,
             }
     ) {
         self.prefixText = params.get(:prefixText);

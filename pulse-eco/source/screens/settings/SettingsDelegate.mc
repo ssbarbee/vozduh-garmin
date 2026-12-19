@@ -53,7 +53,7 @@ class SettingsDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    public function onOnboardingFinish() {
+    public function onOnboardingFinish() as Void {
         DevLog.log("app", "onboarding finished");
         self.viewModel.showOnboarding = false;
     }
@@ -137,7 +137,7 @@ class MenuTitle extends WatchUi.Drawable {
                 :title as String,
             }
     ) {
-        self.title = params.get(:title);
+        self.title = params.get(:title) as String;
         Drawable.initialize({});
     }
 

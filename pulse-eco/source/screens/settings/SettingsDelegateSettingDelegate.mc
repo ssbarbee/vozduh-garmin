@@ -64,11 +64,11 @@ function buildCityMenu(country as String, current as String?) as WatchUi.Checkbo
 
 //! This is the menu input delegate for the settings menu of the application
 class SettingsDelegateSettingDelegate extends WatchUi.Menu2InputDelegate {
-    private var onOnboardingFinish;
+    private var onOnboardingFinish as Method;
     //! Constructor
-    public function initialize(onOnboardingFinish) {
+    public function initialize(onOnboardingFinish as Method) {
         Menu2InputDelegate.initialize();
-        self.onOnboardingFinish = onOnboardingFinish as Method;
+        self.onOnboardingFinish = onOnboardingFinish;
     }
 
     //! Handle an item being selected

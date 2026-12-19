@@ -294,25 +294,27 @@ function dashboardItems(
     // One column per reported pollutant: label above the number.
     var labels = [] as Array<TextItem>;
     var numbers = [] as Array<TextItem>;
-    if (model.pm10 != null) {
+    var pm10 = model.pm10;
+    if (pm10 != null) {
         labels.add(new TextItem(dc, "PM10", small, Graphics.COLOR_LT_GRAY));
         numbers.add(
             new TextItem(
                 dc,
-                model.pm10.toString(),
+                pm10.toString(),
                 numberFont,
-                readableOnBlack(getPollutionPM10ColorValue(model.pm10))
+                readableOnBlack(getPollutionPM10ColorValue(pm10))
             )
         );
     }
-    if (model.pm25 != null) {
+    var pm25 = model.pm25;
+    if (pm25 != null) {
         labels.add(new TextItem(dc, "PM2.5", small, Graphics.COLOR_LT_GRAY));
         numbers.add(
             new TextItem(
                 dc,
-                model.pm25.toString(),
+                pm25.toString(),
                 numberFont,
-                readableOnBlack(getPollutionPM25ColorValue(model.pm25))
+                readableOnBlack(getPollutionPM25ColorValue(pm25))
             )
         );
     }
@@ -338,7 +340,7 @@ function dashboardItems(
     if (!compact) {
         var unit = new TextItem(
             dc,
-            UNIT_TEXT.substring(1, UNIT_TEXT.length()),
+            UNIT_TEXT.substring(1, UNIT_TEXT.length()) as String,
             small,
             Graphics.COLOR_DK_GRAY
         );
@@ -349,12 +351,13 @@ function dashboardItems(
     }
     y += gap;
 
-    if (model.temperature != null) {
+    var temperatureValue = model.temperature;
+    if (temperatureValue != null) {
         var temperature = new TextItem(
             dc,
-            model.temperature + "°C",
+            temperatureValue + "°C",
             temperatureFont,
-            readableOnBlack(getTemperatureColorValue(model.temperature))
+            readableOnBlack(getTemperatureColorValue(temperatureValue))
         );
         temperature.x = cx;
         temperature.y = y;
@@ -390,24 +393,20 @@ function drawGauges(dc as Dc, model as DashboardModel) as Void {
     var cy = dc.getHeight() / 2;
     var radius = (cx < cy ? cx : cy) - pen / 2 - 1;
     dc.setPenWidth(pen);
-    if (model.pm10 != null) {
-        var fill = gaugeDegrees(model.pm10, PM10_MAX_UPPER_BOUND);
+    var pm10 = model.pm10;
+    if (pm10 != null) {
+        var fill = gaugeDegrees(pm10, PM10_MAX_UPPER_BOUND);
         dc.setColor(0x333333, Graphics.COLOR_TRANSPARENT);
         dc.drawArc(cx, cy, radius, Graphics.ARC_CLOCKWISE, 240, 120);
-        dc.setColor(
-            readableOnBlack(getPollutionPM10ColorValue(model.pm10)),
-            Graphics.COLOR_TRANSPARENT
-        );
+        dc.setColor(readableOnBlack(getPollutionPM10ColorValue(pm10)), Graphics.COLOR_TRANSPARENT);
         dc.drawArc(cx, cy, radius, Graphics.ARC_CLOCKWISE, 240, 240 - fill);
     }
-    if (model.pm25 != null) {
-        var fill = gaugeDegrees(model.pm25, PM25_MAX_UPPER_BOUND);
+    var pm25 = model.pm25;
+    if (pm25 != null) {
+        var fill = gaugeDegrees(pm25, PM25_MAX_UPPER_BOUND);
         dc.setColor(0x333333, Graphics.COLOR_TRANSPARENT);
         dc.drawArc(cx, cy, radius, Graphics.ARC_COUNTER_CLOCKWISE, 300, 60);
-        dc.setColor(
-            readableOnBlack(getPollutionPM25ColorValue(model.pm25)),
-            Graphics.COLOR_TRANSPARENT
-        );
+        dc.setColor(readableOnBlack(getPollutionPM25ColorValue(pm25)), Graphics.COLOR_TRANSPARENT);
         dc.drawArc(cx, cy, radius, Graphics.ARC_COUNTER_CLOCKWISE, 300, (300 + fill) % 360);
     }
     dc.setPenWidth(1);

@@ -11,13 +11,13 @@ class AppView extends WatchUi.View {
     //! Set when there are readings: drawn as the dashboard instead of _lines.
     private var _dashboard as DashboardModel?;
     private var _progressBar as WatchUi.ProgressBar?;
-    private var refreshOverall;
+    private var refreshOverall as Method;
     // Have to delay showing progress bar until Layout has been loaded otherwise it doesnt show
     // maybe we don't need layout?
     private var _queuedProgressBar as Boolean = false;
-    function initialize(refreshOverall) {
+    function initialize(refreshOverall as Method) {
         View.initialize();
-        self.refreshOverall = refreshOverall as Method;
+        self.refreshOverall = refreshOverall;
     }
 
     // Load your resources here
@@ -66,7 +66,8 @@ class AppView extends WatchUi.View {
 
         var totalTextHeight = 0;
         for (var i = 0; i < _lines.size(); ++i) {
-            var font = _lines[i].font != null ? _lines[i].font : Graphics.FONT_TINY;
+            var lineFont = _lines[i].font;
+            var font = lineFont != null ? lineFont : Graphics.FONT_TINY;
             totalTextHeight = totalTextHeight + dc.getFontHeight(font);
         }
 
@@ -75,7 +76,8 @@ class AppView extends WatchUi.View {
         y -= totalTextHeight / 2;
 
         for (var i = 0; i < _lines.size(); ++i) {
-            var font = _lines[i].font != null ? _lines[i].font : Graphics.FONT_TINY;
+            var lineFont = _lines[i].font;
+            var font = lineFont != null ? lineFont : Graphics.FONT_TINY;
 
             renderText({
                 :dc => dc,
