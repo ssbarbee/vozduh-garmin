@@ -2,31 +2,56 @@
 
 The app is a Garmin Connect IQ **widget** written in Monkey C. It reads the city-wide averages from
 the [pulse.eco](https://pulse.eco) REST API and shows PM10, PM2.5 and temperature, color-coded by
-severity.
+severity, for one of 35 cities. It has a full screen (dashboard, details, settings) and a glance.
 
 ## Source layout
 
 ```
 pulse-eco/
-├── manifest.xml            app id, type="widget", entry="App", products, permissions
-├── monkey.jungle           build config (points at manifest.xml)
+├── manifest.xml            app id, type="widget", entry="App", 111 products, permissions
+├── monkey.jungle           build config; sourcePath = source;test
 ├── resources/              strings, launcher icon, (empty) main layout
-└── source/
-    ├── App.mc              AppBase: lifecycle, owns the ViewModel, handles service callbacks
-    ├── AppView.mc          main screen: ViewModel → lines of text, progress bar
-    ├── models/
-    │   ├── services/       API response models (OverallModel, SensorModel)
-    │   └── view/           ViewModel (screen state), LineModel (one rendered line)
-    ├── screens/
-    │   ├── details/        DetailsView: one pollutant + a health message
-    │   └── settings/       input delegates: main-screen input, settings menu, city picker
-    └── services/           HTTP services, Storage-backed settings, colors, text rendering, error codes,
-                            developer logging (DevLog, debug builds only)
+├── source/
+│   ├── App.mc              AppBase: lifecycle, glance entry, owns the ViewModel, service callbacks
+│   ├── AppView.mc          main screen: dashboard or message lines, progress bar
+│   ├── models/
+│   │   ├── services/       API response models (OverallModel, SensorModel)
+│   │   └── view/           ViewModel (screen state), LineModel (one message line)
+│   ├── screens/
+│   │   ├── ScreenLayout.mc layouts as text boxes, fit checks, gauges, readable colors
+│   │   ├── details/        DetailsView: one pollutant + a health message
+│   │   ├── glance/         GlanceView and its model (runs in the glance process)
+│   │   └── settings/       input delegates: main-screen input, settings menu, country/city picker
+│   └── services/           HTTP service + cache, settings in Storage, cities, readings, colors,
+│                           text rendering, error codes, developer logging (DevLog)
+└── test/                   Run No Evil unit tests ((:test) functions; stripped from app builds)
 ```
 
 Every `.mc` file compiles into one global namespace. Free functions and global variables defined
 in one file (for example `getCitySettingValue()` or `ERROR_CODE_MESSAGES`) are used in others
 without imports. Only `Toybox.*` modules need `import`.
+
+## Two processes: widget and glance
+
+On watches with a glance list, the system runs the app in **glance mode**: a separate process
+with 32-64 KB that loads only code annotated `(:glance)`. It constructs `App`, calls
+`initialize`, `onStart`, `getGlanceView` and `onStop`, and nothing else. That is why:
+
+- `App` is `(:glance)`, and its `initialize`/`onStart` stay light. The ViewModel, `AppView`,
+  delegates and the first fetch are created in `getInitialView`, which only the full widget calls.
+  A field initializer on `App` would run in the glance process too.
+- Everything the glance calls is `(:glance)`: `DevLog`, the colors, `parseReading`, the settings
+  getters, the cache helpers in `GetOverallService.mc` and `GlanceView.mc` itself. Calling
+  non-glance code from the glance crashes with "symbol not found", and only at run time.
+- The glance doesn't load the 35-city table. The settings menu stores the display name in
+  `AppSettings.cityName` for it.
+
+The glance shows the cached readings of the selected city. When the cache is stale it fetches,
+at most once per cache period (`shouldGlanceFetch`). Watches with little memory (fr245, fr55,
+fenix 6, MARQ Gen 1) refresh glances in the background and stop them before a response can
+arrive, so there the glance shows what the widget last fetched. On API 4+ watches, an app without
+`getGlanceView()` doesn't appear in the glance list at all. On API 3.x carousel watches (venu,
+venusq, fr645m, vivoactive 4) the glance is never used.
 
 ## Startup and data flow
 
@@ -38,15 +63,15 @@ sequenceDiagram
     participant API as pulse.eco /rest/overall
     participant View as AppView
 
-    App->>App: onStart()
+    App->>App: getInitialView(): ViewModel, AppView, SettingsDelegate
     alt not onboarded
         App->>View: updateView(showOnboarding = true)
     else onboarded
-        App->>Svc: makeRequest()
-        Svc->>Store: is cachedDate for this city fresh?
-        alt cache hit
+        App->>Svc: makeRequest(force = false)
+        Svc->>Store: cachedDate for this city younger than 15 min?
+        alt fresh
             Svc-->>App: onSuccess(model, cached=true, cachedDate)
-        else cache miss / expired
+        else stale, missing or forced
             Svc-->>App: onLoading() → queue progress bar
             Svc->>API: makeWebRequest (GET, JSON)
             API-->>Svc: onReceive(code, data)
@@ -61,40 +86,70 @@ sequenceDiagram
     end
 ```
 
-`App` owns a single `ViewModel` (`loading`, `showOnboarding`, `error`, `overallModel`, `cachedDate`).
-Service callbacks mutate it and call `AppView.updateView()`. That rebuilds an `Array<LineModel>` and
-calls `WatchUi.requestUpdate()`. `AppView.onUpdate` then draws the lines vertically centered with
-`renderText()`, which can draw a line as three differently colored parts (prefix, value, suffix).
+`App` owns a single `ViewModel` (`loading`, `showOnboarding`, `error`, `overallModel`,
+`cachedDate`). Service callbacks mutate it and call `AppView.updateView()`, which turns it into
+one of two things:
+
+- a `DashboardModel` (`buildDashboardModel`) when there is at least one PM reading, or
+- message lines (`buildMainLines`: onboarding hint, error, "No data right now").
+
+A stale cache entry stays in Storage until a new response replaces it, so the glance always has
+something to show.
 
 ### Progress bar
 
-Connect IQ won't push a view before the main view is on screen. `showProgressBar()` only sets
-`_queuedProgressBar`. `AppView.onShow()` does the actual `WatchUi.pushView(ProgressBar)`, and
-`hideProgressBar()` pops it.
+Connect IQ won't push a view before the main view is on screen. `showProgressBar()` (from
+`onLoading`) only sets `_queuedProgressBar`. `AppView.onShow()` does the actual
+`WatchUi.pushView(ProgressBar)`. Every success or error calls `hideProgressBar()`, which pops it if
+it is open. A cache hit never queues it.
+
+## Layout
+
+Screens are laid out as `TextItem` boxes (`screens/ScreenLayout.mc`) before anything is drawn.
+`layoutDashboard` and `layoutDetails` try their largest fonts first and keep the first
+arrangement that `checkLayout` accepts: every box inside the safe area and no two overlapping. The
+safe area is the circle minus the gauge ring on round screens, and the screen minus a margin on
+rectangles. Stacks are placed as near the center as their top and bottom rows allow
+(`placeStack`). Screens of 208 px get a compact dashboard: no unit line, the city shortened if
+needed, only the time at the bottom.
+
+Because the layouts are plain data, unit tests check them: `layout_*` tests build the worst case
+(three-digit readings, the longest city name) on a buffered bitmap the size of the simulated
+screen. `npm run test:devices` runs them on one device per screen size and shape.
+
+- **Main screen (dashboard):** city; PM10 and PM2.5 in columns, large and colored by level; the
+  unit; temperature; "pulse.eco HH:MM". On round screens, edge gauges fill up the left edge (PM10)
+  and the right edge (PM2.5) in proportion to their scale's top (`drawGauges`).
+- **Details:** "PM2.5 (µg/m3)", the reading, then the health message in a `TextArea` placed in
+  the largest box that fits under it.
+- Text colors go through `readableOnBlack`, which lifts dark scale colors (dark green, dark red,
+  navy) to a brightness that reads on black, keeping the hue.
 
 ## Screens and input
 
 ```mermaid
 flowchart LR
-    Main[AppView<br/>SettingsDelegate] -- Menu --> Menu[Menu2: City / Done<br/>SettingsDelegateSettingDelegate]
-    Menu -- City --> Pick[CheckboxMenu: cities<br/>Menu2SampleSubMenuDelegate]
-    Pick -- back --> Menu
+    Main[AppView<br/>SettingsDelegate] -- Menu --> Menu[Menu2: City / Refresh / Done<br/>SettingsDelegateSettingDelegate]
+    Menu -- City --> Country[Menu2: countries<br/>CountryMenuDelegate]
+    Country -- country --> City[CheckboxMenu: its cities<br/>CityMenuDelegate]
+    City -- pick --> Menu
     Menu -- Done / back --> Main
-    Main -- Next page --> Det[DetailsView pm10/pm25<br/>DetailsDelegate]
-    Det -- Next / Previous --> Det
+    Main -- Start, tap, next page --> Det[DetailsView pm10/pm25<br/>DetailsDelegate]
+    Det -- Next / Previous, wraps --> Det
     Det -- back --> Main
 ```
 
-- **Main screen input** is `SettingsDelegate`. Despite its name, it also handles `onNextPage` into
-  the details screens.
-- **City selection** is stored in the global `selectedCity`. The menu items are the global
-  `cityItems` array, so their checked state lasts across menu openings.
-- **Applying settings:** when the settings menu closes, `SettingsDelegateSettingDelegate.onBack`
-  saves the city and sets the `AppSettings.refreshOverall` flag. On first run it also sets
-  `AppSettings.onboarded`. The refetch happens later, in `AppView.onShow`, which checks that flag.
-  The settings code never calls the service directly.
-- **Details:** `DetailsView(0)` shows PM10 and `DetailsView(1)` shows PM2.5, each with a health
-  message picked from the same thresholds as the colors.
+- **Main screen input** is `SettingsDelegate`. Despite its name, it also opens the details. In the
+  widget carousel the base view never receives up/down, so Start or a tap (`onSelect`) must open
+  them.
+- **Details** page only through pollutants the city reports right now (`availableDetailsIds`) and
+  wrap both ways.
+- **City selection:** picking a city sets the global `selectedCity`, relabels the City item and
+  closes the city and country lists. Leaving the settings menu (`onBack` or Done) saves it,
+  together with its display name for the glance, and sets the `AppSettings.refreshOverall` flag.
+  On first run it also sets `AppSettings.onboarded`. The refetch happens later, in
+  `AppView.onShow`, which checks that flag. The settings code never calls the service directly.
+- **Refresh** sets the same flag plus `refreshForced`, so the next fetch skips the cache.
 
 ## Persistence
 
@@ -103,10 +158,12 @@ All state lives in `Application.Storage`:
 | Key | Type | Written by |
 | --- | --- | --- |
 | `AppSettings.city` | String (pulse.eco subdomain) | settings menu |
+| `AppSettings.cityName` | String (display name, for the glance) | settings menu |
 | `AppSettings.onboarded` | Boolean | settings menu, first run |
 | `AppSettings.refreshOverall` | Boolean (one-shot flag) | settings menu; cleared by `AppView.onShow` |
-| `GetOverallService.cachedDate.<city>` | Number (epoch seconds) | `GetOverallService` |
-| `GetOverallService.cachedData.<city>` | Dictionary (raw API JSON) | `GetOverallService` |
+| `GetOverallService.cachedDate.<city>` | Number (epoch seconds) | `GetOverallService`, glance |
+| `GetOverallService.cachedData.<city>` | Dictionary (raw API JSON) | `GetOverallService`, glance |
+| `Glance.lastFetch` | Number (epoch seconds) | glance, to fetch at most once per 15 min |
 
 Renaming a key silently resets that value for existing installs.
 
@@ -114,14 +171,16 @@ Renaming a key silently resets that value for existing installs.
 
 - `GET https://{city}.pulse.eco/rest/overall` → `{ cityName, values: { no2, o3, pm25, pm10,
   temperature, humidity, pressure, noise_dba } }`. Values arrive as **strings**. A missing value is
-  `"N/A"` or absent. No authentication is needed: on 2026-12-19, `/rest/overall` and `/rest/sensor`
-  both answered 200 without credentials, although the pulse.eco API docs still say a login is
-  required.
+  `"N/A"` or absent, and a dormant city returns `"values": {}`. No authentication is needed: on
+  2026-12-19, `/rest/overall` and `/rest/sensor` both answered 200 without credentials, although
+  the pulse.eco API docs still say a login is required.
+- `GET https://pulse.eco/rest/city` → every city (55 on 2026-12-19) with names, country and
+  location. 35 of them reported PM data that day. Those 35 are `CITIES` in `services/Cities.mc`.
 - `GET https://{city}.pulse.eco/rest/sensor` → the sensor list. It is wired up in
   `GetAllSensorsService` but unused.
 
-The city id doubles as the subdomain, so adding a city means adding a `CheckboxMenuItem` whose id is
-its subdomain to `cityItems` (`screens/settings/SettingsDelegateSettingDelegate.mc`).
+To add a city, add `[id, name, country]` to `CITIES`, where `id` is its subdomain. Never rename an
+id: it is what users have stored. Names are ASCII because watch fonts lack most diacritics.
 
 ## Color scale
 

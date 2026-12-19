@@ -5,26 +5,32 @@ crowdsourcing platform for environmental data such as air pollution, humidity, t
 
 ## Features
 
-- PM10, PM2.5 and temperature for the selected city, color-coded from good (green) to hazardous
-  (dark red).
+- PM10, PM2.5 and temperature for the selected city as large numbers, color-coded from good
+  (green) to hazardous (dark red), with level gauges along the edge of round screens.
+- A glance with the city's PM10 and PM2.5 for the glance list on newer watches.
 - Details screens for PM10 and PM2.5 with a short health message.
-- City selection: Skopje, Strumica.
-- Responses are cached per city, and the screen shows when the data was last updated.
+- 35 cities in 9 countries: all of North Macedonia's pulse.eco cities, plus Tirana, Sofia, Berlin,
+  Magdeburg, Chisinau, Amsterdam, eight Romanian cities, Nis, Bern, Chur, Grenchen and Zurich.
+- Data is cached per city for 15 minutes; **Refresh** in the menu fetches new data. The screen
+  shows when the data was fetched.
 - Clear messages when the watch has no connection or the server returns an error.
 
 ## Usage
 
 1. Open the widget. On first launch it asks you to **hold the Menu button**.
-2. Choose **City**, pick a city, and go back to **Done**.
-3. Scroll down from the main screen to open the PM10 / PM2.5 details.
+2. Choose **City**, then a country and a city, and go back to **Done**.
+3. Press **Start** or tap (or scroll down, when opened from the glance list) for the PM10 / PM2.5
+   details; up and down switch between them.
 
 The widget needs a phone connection (Bluetooth) or Wi-Fi to fetch data.
 
 ## Supported devices
 
-Forerunner 55, 245/245M, 255 family, 265/265S, 645M, 745, 945/945 LTE, 955, 965, and the Venu, Venu 2,
-Venu 3, Venu Sq and Venu D families. The full list is in [`pulse-eco/manifest.xml`](pulse-eco/manifest.xml).
-Requires Connect IQ API level 3.2.0 or later.
+111 color watches with Connect IQ API level 3.2.0 or later: Forerunner 55 to 970, fēnix 5 Plus
+to 9, epix, enduro, Venu (all families, including Venu 4 and X1), vivoactive 3 Music to 6,
+Approach S50/S70/S72, D2, Descent Mk2/Mk3/G2, MARQ and the Instinct 3 AMOLED and Crossover AMOLED.
+The full list is in [`pulse-eco/manifest.xml`](pulse-eco/manifest.xml). Monochrome watches
+(Instinct 2/3 Solar/E) aren't supported yet.
 
 ## Development
 
@@ -32,9 +38,9 @@ Quick start, after installing the Connect IQ SDK and creating a developer key (s
 [docs/development.md](docs/development.md)):
 
 ```sh
-monkeyc -f pulse-eco/monkey.jungle -d fr255 -o pulse-eco/bin/pulseeco.prg -y ~/.garmin/developer_key.der -w
-connectiq &
-monkeydo pulse-eco/bin/pulseeco.prg fr255
+npm ci                 # Prettier and its Monkey C plugin
+npm run sim            # build and run in the simulator (CIQ_DEVICE=venu3 npm run sim for another watch)
+npm test               # unit tests; npm run test:devices runs them on every screen size
 ```
 
 - [docs/development.md](docs/development.md): prerequisites, build, simulator, sideloading,

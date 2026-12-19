@@ -45,6 +45,7 @@ KEY="$HOME/.garmin/developer_key.der"
 | `npm run build` | debug build → `pulse-eco/bin/pulseeco.prg` |
 | `npm run lint` | strict type check + warnings (`CIQ_TYPECHECK=0..3`, default 3); exits non-zero on errors |
 | `npm test` / `npm test -- <name>` | unit tests in the simulator (starts it if needed); exits non-zero when any test fails |
+| `npm run test:devices` | unit tests on one device per screen size and shape (13 devices, ~10 min); logs in `pulse-eco/bin/test-<device>.log` |
 | `npm run sim` | build, run in the simulator, logs to `pulse-eco/bin/sim.log` |
 | `npm run package` | release `.iq` for every product in the manifest |
 | `npm run prettier:check` / `prettier:fix` | formatting |
@@ -174,14 +175,29 @@ Tests live in `pulse-eco/test/`, which is in `base.sourcePath` in `monkey.jungle
 starts the whole app for every test and ignores web requests (`unit test: web request ignored`), so unit
 tests cover pure logic and models; flows that need the network belong in the simulator.
 
+Layout tests (`test/LayoutTest.mc`) draw the worst case into a buffered bitmap the size of the
+simulated screen and check that every text box is inside the visible area. They are only as good
+as the device they run on, so `npm run test:devices` runs the suite on one device per screen size
+and shape. The first run after the simulator switches devices sometimes never starts; the script
+gives each run `CIQ_TEST_TIMEOUT` seconds (default 180) and retries once.
+
+`monkeydo`'s exit code means nothing for tests (it exits 1 even when all pass), so `scripts/ciq.sh`
+reads the `RESULTS` summary instead.
+
 ## Common changes
 
-- **Add a city:** add a `CheckboxMenuItem` whose id is the pulse.eco subdomain to `cityItems` in
-  `pulse-eco/source/screens/settings/SettingsDelegateSettingDelegate.mc`.
+- **Add a city:** add `[id, name, country]` to `CITIES` in `pulse-eco/source/services/Cities.mc`,
+  where `id` is the pulse.eco subdomain. Check that `https://<id>.pulse.eco/rest/overall` returns
+  PM values first; `https://pulse.eco/rest/city` lists every city.
 - **Add a device:** add an `<iq:product id="…"/>` to `pulse-eco/manifest.xml` (or use *Monkey C:
-  Edit Products*), then download that device in SDK Manager. On Connect IQ 4+ devices, a `widget`
-  is compiled as a device app. It only shows in the glance loop if the app implements
-  `getGlanceView()`.
+  Edit Products*), then download that device in SDK Manager. Check its API level
+  (`connectIQVersion` in `~/Library/Application Support/Garmin/ConnectIQ/Devices/<id>/compiler.json`)
+  against the APIs the app uses, and if it has a new screen size, add it to `test-devices` in
+  `scripts/ciq.sh` and run `npm run test:devices`.
+- **Change a screen:** lay it out in `screens/ScreenLayout.mc` as `TextItem`s and keep a
+  `layout_*` test for its worst case, so `npm run test:devices` catches text that leaves the screen.
+- **Use something in the glance:** annotate it `(:glance)` and check memory on fr245 (32 KB): debug
+  builds log `memory used=… total=…` under `screen:glance`.
 - **Add an error message:** add the code to `ERROR_CODE_MESSAGES` in
   `pulse-eco/source/services/ErrorCodes.mc`.
 
