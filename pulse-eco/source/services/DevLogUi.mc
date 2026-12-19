@@ -4,9 +4,30 @@ import Toybox.Lang;
 //! doesn't load. Release builds compile the no-op module below.
 (:debug)
 module DevLogUi {
-    //! Log the text lines a screen is about to draw, with their colors.
+    //! The last dump logged per tag. Created on first use: a dictionary literal here would be
+    //! built at startup in the glance process too.
+    var lastDump as Dictionary<String, String>? = null;
+
+    //! True when dump differs from the last one logged under key, which it then becomes. Screens
+    //! redraw several times a second, and a watch keeps only ~5 KB of log (APPS/LOGS/<app>.TXT,
+    //! one .BAK), so repeats would push out everything else.
+    function changed(key as String, dump as String) as Boolean {
+        var dumps = lastDump;
+        if (dumps == null) {
+            dumps = ({}) as Dictionary<String, String>;
+            lastDump = dumps;
+        }
+        var last = dumps.get(key);
+        if (last != null && last.equals(dump)) {
+            return false;
+        }
+        dumps.put(key, dump);
+        return true;
+    }
+
+    //! Log the text lines a screen is about to draw, with their colors (unless unchanged).
     function lines(tag as String, items as Array<LineModel>) as Void {
-        DevLog.log(tag, items.size() + " line(s)");
+        var rows = [] as Array<String>;
         for (var i = 0; i < items.size(); i++) {
             var line = items[i];
             var text = "";
@@ -20,8 +41,7 @@ module DevLogUi {
                 text += line.suffixText;
             }
             var color = line.textColor;
-            DevLog.log(
-                tag,
+            rows.add(
                 "  " +
                     i +
                     ": '" +
@@ -29,6 +49,27 @@ module DevLogUi {
                     "'" +
                     (color != null ? " color=#" + color.format("%06X") : "")
             );
+        }
+        logRows(tag, "lines", items.size() + " line(s)", rows);
+    }
+
+    //! Log header and rows, or nothing when they repeat the last dump of this kind for tag.
+    function logRows(
+        tag as String,
+        kind as String,
+        header as String,
+        rows as Array<String>
+    ) as Void {
+        var dump = header;
+        for (var i = 0; i < rows.size(); i++) {
+            dump += "\n" + rows[i];
+        }
+        if (!changed(tag + " " + kind, dump)) {
+            return;
+        }
+        DevLog.log(tag, header);
+        for (var i = 0; i < rows.size(); i++) {
+            DevLog.log(tag, rows[i]);
         }
     }
 
@@ -50,12 +91,13 @@ module DevLogUi {
         );
     }
 
-    //! Log the text items a layout draws, one per line.
+    //! Log the text items a layout draws, one per line (unless unchanged).
     function items(tag as String, items as Array<TextItem>) as Void {
-        DevLog.log(tag, items.size() + " item(s)");
+        var rows = [] as Array<String>;
         for (var i = 0; i < items.size(); i++) {
-            DevLog.log(tag, "  " + i + ": " + items[i].toString());
+            rows.add("  " + i + ": " + items[i].toString());
         }
+        logRows(tag, "items", items.size() + " item(s)", rows);
     }
 }
 
