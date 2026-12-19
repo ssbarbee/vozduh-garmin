@@ -41,7 +41,7 @@ function buildCountryMenu(current as String?) as WatchUi.Menu2 {
     return menu;
 }
 
-//! Cities of one country, the current one checked and focused.
+//! Cities of one country, the current one checked and focused. Names only: the subdomain is noise.
 function buildCityMenu(country as String, current as String?) as WatchUi.CheckboxMenu {
     var menu = new WatchUi.CheckboxMenu({ :title => new MenuTitle({ :title => country }) });
     var ids = citiesInCountry(country);
@@ -53,7 +53,7 @@ function buildCityMenu(country as String, current as String?) as WatchUi.Checkbo
             focus = i;
         }
         menu.addItem(
-            new WatchUi.CheckboxMenuItem(cityName(id), id + ".pulse.eco", id, checked, {
+            new WatchUi.CheckboxMenuItem(cityName(id), null, id, checked, {
                 :alignment => WatchUi.MenuItem.MENU_ITEM_LABEL_ALIGN_LEFT,
             })
         );

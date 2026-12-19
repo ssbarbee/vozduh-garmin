@@ -3,8 +3,9 @@ import Toybox.Lang;
 //! Every pulse.eco city at https://pulse.eco/rest/city on 2026-12-19 (55; 20 of them had no PM
 //! data that day, and the main screen says so). Entries are [id, name, country]. The id is the
 //! pulse.eco subdomain ({id}.pulse.eco) and the value stored in AppSettings.city, so never rename
-//! one. North Macedonia comes first, then the other countries alphabetically; cities are
-//! alphabetical. Names are ASCII because watch fonts lack most diacritics.
+//! one. The menus keep this order: North Macedonia first (most users are Macedonian), then the
+//! other countries A-Z; in each country its capital first, if pulse.eco has it, then A-Z. Names are
+//! ASCII because watch fonts lack most diacritics.
 //! Built on first use and kept: a global array constant would be created at startup in the glance
 //! process too, where the 55 cities cost about 4 KB of fr245's 28 KB.
 var cachedCities as Array<Array<String> >? = null;
@@ -14,6 +15,7 @@ function allCities() as Array<Array<String> > {
     if (cities == null) {
         cities =
             [
+                ["skopje", "Skopje", "North Macedonia"],
                 ["bitola", "Bitola", "North Macedonia"],
                 ["bogdanci", "Bogdanci", "North Macedonia"],
                 ["gostivar", "Gostivar", "North Macedonia"],
@@ -29,7 +31,6 @@ function allCities() as Array<Array<String> > {
                 ["radovis", "Radovish", "North Macedonia"],
                 ["resen", "Resen", "North Macedonia"],
                 ["shtip", "Shtip", "North Macedonia"],
-                ["skopje", "Skopje", "North Macedonia"],
                 ["stardojran", "Star Dojran", "North Macedonia"],
                 ["struga", "Struga", "North Macedonia"],
                 ["strumica", "Strumica", "North Macedonia"],
@@ -49,8 +50,8 @@ function allCities() as Array<Array<String> > {
                 ["chisinau", "Chisinau", "Moldova"],
                 ["amsterdam", "Amsterdam", "Netherlands"],
                 ["delft", "Delft", "Netherlands"],
-                ["brasov", "Brasov", "Romania"],
                 ["bucharest", "Bucharest", "Romania"],
+                ["brasov", "Brasov", "Romania"],
                 ["cluj-napoca", "Cluj-Napoca", "Romania"],
                 ["codlea", "Codlea", "Romania"],
                 ["iasi", "Iasi", "Romania"],

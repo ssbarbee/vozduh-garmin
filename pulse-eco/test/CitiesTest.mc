@@ -63,9 +63,65 @@ function cityMenu_citiesOfCountryWithCurrentChecked(logger as Test.Logger) as Bo
     var chur = menu.findItemById("chur");
     Test.assertEqual(1, chur);
     Test.assertEqual("Chur", menu.getItem(chur).getLabel());
-    Test.assertEqual("chur.pulse.eco", menu.getItem(chur).getSubLabel());
+    Test.assert(menu.getItem(chur).getSubLabel() == null);
     Test.assert((menu.getItem(chur) as WatchUi.CheckboxMenuItem).isChecked());
     Test.assert(!(menu.getItem(0) as WatchUi.CheckboxMenuItem).isChecked());
     Test.assert(menu.findItemById("skopje") == -1);
+    return true;
+}
+
+//! a comes before b in A-Z order, ignoring case (String.compareTo needs API 5).
+function alphabeticallyBefore(a as String, b as String) as Boolean {
+    var x = a.toLower().toCharArray();
+    var y = b.toLower().toCharArray();
+    var n = x.size() < y.size() ? x.size() : y.size();
+    for (var i = 0; i < n; i++) {
+        if (x[i].toNumber() != y[i].toNumber()) {
+            return x[i].toNumber() < y[i].toNumber();
+        }
+    }
+    return x.size() < y.size();
+}
+
+(:test)
+function cities_orderMacedoniaThenCapitalsThenAlphabetical(logger as Test.Logger) as Boolean {
+    // Capitals pulse.eco has; the other countries list their cities A-Z only.
+    var capitals =
+        ({
+            "North Macedonia" => "skopje",
+            "Albania" => "tirana",
+            "Bulgaria" => "sofia",
+            "Croatia" => "zagreb",
+            "Cyprus" => "nicosia",
+            "Denmark" => "copenhagen",
+            "Germany" => "berlin",
+            "Moldova" => "chisinau",
+            "Netherlands" => "amsterdam",
+            "Romania" => "bucharest",
+            "Switzerland" => "bern",
+        }) as Dictionary<String, String>;
+    var countries = cityCountries();
+    Test.assertEqual("North Macedonia", countries[0]);
+    for (var i = 2; i < countries.size(); i++) {
+        Test.assertMessage(
+            alphabeticallyBefore(countries[i - 1], countries[i]),
+            countries[i - 1] + " before " + countries[i]
+        );
+    }
+    for (var c = 0; c < countries.size(); c++) {
+        var ids = citiesInCountry(countries[c]);
+        var capital = capitals.get(countries[c]);
+        var first = 0;
+        if (capital != null) {
+            Test.assertEqual(capital, ids[0]);
+            first = 1;
+        }
+        for (var i = first + 1; i < ids.size(); i++) {
+            Test.assertMessage(
+                alphabeticallyBefore(cityName(ids[i - 1]), cityName(ids[i])),
+                cityName(ids[i - 1]) + " before " + cityName(ids[i])
+            );
+        }
+    }
     return true;
 }
