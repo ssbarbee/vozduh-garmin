@@ -133,8 +133,12 @@ screen. `npm run test:devices` runs them on one device per screen size and shape
 - **Main screen (dashboard):** city; PM10 and PM2.5 in columns, large and colored by level; the
   unit; temperature; "pulse.eco HH:MM". On round screens, edge gauges fill up the left edge (PM10)
   and the right edge (PM2.5) in proportion to their scale's top (`drawGauges`).
-- **Details:** "PM2.5 (µg/m3)", the reading, then the health message in a `TextArea` placed in
-  the largest box that fits under it.
+- **Details:** "PM2.5 (µg/m3)", the reading, then the health message word-wrapped under it
+  (`layoutDetails`, rows from `wrapMessages`). The largest message font that shows every word
+  wins, and the reading shrinks first. Screens under 240 px may show only the first sentence, the
+  level ("Bad air quality."); `layout_detailsShowTheWholeMessage` checks every level on every
+  test device, and fails if a 240 px or larger screen needs `FONT_XTINY`. Messages stay under ~50
+  characters for that.
 - Text colors go through `readableOnBlack`, which lifts dark scale colors (dark green, dark red,
   navy) to a brightness that reads on black, keeping the hue.
 
@@ -221,7 +225,11 @@ Renaming a key silently resets that value for existing installs.
 - `GET https://{city}.pulse.eco/rest/sensor` → the sensor list (not used).
 
 To add a city, add `[id, name, country]` to `allCities()`, where `id` is its subdomain. Never rename an
-id: it is what users have stored. Names are ASCII because watch fonts lack most diacritics.
+id: it is what users have stored. Names are ASCII because watch fonts lack most diacritics. The
+menus keep the table's order: North Macedonia first (most users are Macedonian), then the other
+countries A-Z; in each country the capital first, if pulse.eco has it, then A-Z
+(`cities_orderMacedoniaThenCapitalsThenAlphabetical` holds the capitals). The city list shows
+names only.
 
 ## Color scale
 
