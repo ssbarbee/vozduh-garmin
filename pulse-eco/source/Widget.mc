@@ -59,10 +59,6 @@ class Widget {
         if (vm == null) {
             return;
         }
-        var view = self._view;
-        if (view != null) {
-            view.hideProgressBar();
-        }
         vm.loading = false;
         vm.showOnboarding = false;
         vm.error = "";
@@ -71,12 +67,22 @@ class Widget {
         self.updateUi();
     }
 
+    //! A fetch started: the city's last response, however old, stays on screen while the new one
+    //! loads ("updating..." in the footer), or "Fetching <city>..." when there is none. No progress
+    //! bar: pushing and popping one for a sub-second fetch made the screen jump on every open.
     function handleOnGetOverallLoading() as Void {
         DevLog.log("app", "overall loading");
-        var view = self._view;
-        if (view != null) {
-            view.showProgressBar();
+        var vm = self.viewModel;
+        if (vm == null) {
+            return;
         }
+        var city = getCitySettingValue();
+        vm.loading = true;
+        vm.showOnboarding = false;
+        vm.error = "";
+        vm.overallModel = loadOverallCache(city);
+        vm.cachedDate = Storage.getValue(overallCacheDateKey(city)) as Number?;
+        self.updateUi();
     }
 
     function handleOnGetOverallError(errorMessage as String) as Void {
@@ -101,10 +107,6 @@ class Widget {
         vm.showOnboarding = false;
         vm.error = errorMessage;
         vm.overallModel = null;
-        var view = self._view;
-        if (view != null) {
-            view.hideProgressBar();
-        }
         self.updateUi();
     }
 

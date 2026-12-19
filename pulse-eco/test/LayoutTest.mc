@@ -98,6 +98,43 @@ function worstCaseDashboard() as DashboardModel {
 }
 
 (:test)
+function dashboard_updatingKeepsReadings(logger as Test.Logger) as Boolean {
+    var values = new OverallValuesModel("N/A", "N/A", "46", "76", "7", "66", "984", "57");
+    var vm = new ViewModel(true, false, "", new OverallModel("skopje", values), 1797689613);
+    var model = buildDashboardModel(vm, "Skopje", 1797689613 + 3600);
+    Test.assert(model != null);
+    if (model != null) {
+        Test.assert(model.updating);
+        Test.assertEqual(76, model.pm10);
+        var dc = testScreenDc();
+        var items = layoutDashboard(dc, model);
+        var footer = items[items.size() - 1];
+        for (var i = 0; i < items.size(); i++) {
+            if (items[i].text.equals("updating...")) {
+                footer = items[i];
+            }
+        }
+        Test.assertEqual("updating...", footer.text);
+        Test.assertEqual(Graphics.COLOR_LT_GRAY, footer.color);
+        var problem = checkLayout(dc, items, null);
+        Test.assertMessage(problem == null, problem == null ? "" : problem);
+        // When the response lands, nothing moves: same fonts, same places.
+        vm.loading = false;
+        vm.cachedDate = 1797689613 + 3600;
+        var fresh = buildDashboardModel(vm, "Skopje", 1797689613 + 3600);
+        if (fresh != null) {
+            var after = layoutDashboard(dc, fresh);
+            Test.assertEqual(items.size(), after.size());
+            for (var i = 0; i < items.size(); i++) {
+                Test.assertEqual(items[i].y, after[i].y);
+                Test.assertEqual(items[i].font, after[i].font);
+            }
+        }
+    }
+    return true;
+}
+
+(:test)
 function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
     var dc = testScreenDc();
     var items = layoutDashboard(dc, worstCaseDashboard());

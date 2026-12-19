@@ -5,9 +5,11 @@ import Toybox.Test;
 // readings go to the dashboard (buildDashboardModel, see LayoutTest.mc).
 
 (:test)
-function mainScreen_loadingShowsNothing(logger as Test.Logger) as Boolean {
+function mainScreen_loadingSaysFetching(logger as Test.Logger) as Boolean {
+    // Without saved readings; with them the dashboard shows those (dashboard_updatingKeepsReadings).
     var lines = buildMainLines(new ViewModel(true, false, "", null, null), "Skopje", false);
-    Test.assertEqual(0, lines.size());
+    Test.assertEqual(1, lines.size());
+    Test.assertEqual("Fetching Skopje...", lines[0].text);
     return true;
 }
 

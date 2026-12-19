@@ -22,6 +22,9 @@ function mainInput_startDoesTheObviousThing(logger as Test.Logger) as Boolean {
     );
     Test.assertEqual(MAIN_ACTION_RETRY, mainSelectAction(noReadings));
     Test.assertEqual(MAIN_ACTION_DETAILS, mainSelectAction(withData));
+    // While a fetch runs over the last readings, Start still opens them.
+    var updating = new ViewModel(true, false, "", new OverallModel("skopje", values), 5);
+    Test.assertEqual(MAIN_ACTION_DETAILS, mainSelectAction(updating));
     return true;
 }
 

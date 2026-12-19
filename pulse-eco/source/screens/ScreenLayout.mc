@@ -354,19 +354,21 @@ class DashboardModel {
     public var time as String = "";
     //! Older than the cache period: a fetch failed and this is the last response we have.
     public var stale as Boolean = false;
+    //! A fetch is running: these are the last readings, about to be replaced.
+    public var updating as Boolean = false;
 
     public function initialize() {}
 }
 
-//! null unless there is at least one PM reading to show (loading, onboarding, errors and empty
-//! data are messages, see buildMainLines).
+//! null unless there is at least one PM reading to show (onboarding, errors and empty data are
+//! messages, see buildMainLines). While loading it shows the last readings, marked updating.
 //! @param now epoch seconds, to tell old data from fresh
 function buildDashboardModel(
     viewModel as ViewModel,
     cityLabel as String,
     now as Number
 ) as DashboardModel? {
-    if (viewModel.loading || viewModel.showOnboarding || viewModel.error.length() > 0) {
+    if (viewModel.showOnboarding || viewModel.error.length() > 0) {
         return null;
     }
     var overall = viewModel.overallModel;
@@ -386,6 +388,7 @@ function buildDashboardModel(
         model.time = dataTimeLabel(cachedDate, now);
         model.stale = !isCacheFresh(cachedDate, now);
     }
+    model.updating = viewModel.loading;
     return model;
 }
 
@@ -525,12 +528,22 @@ function dashboardItems(
         }
         footerText = "old " + time;
     }
+    if (model.updating) {
+        footerText = "updating...";
+    }
     var footer = new TextItem(
         dc,
         footerText,
         small,
-        model.stale ? STALE_COLOR : Graphics.COLOR_LT_GRAY
+        model.stale && !model.updating ? STALE_COLOR : Graphics.COLOR_LT_GRAY
     );
+    // Lay out for the widest footer this screen shows ("updating..." becomes "pulse.eco 23:12" when
+    // the response lands), so the numbers don't move or change font as the text changes.
+    var reserve = [compact ? "00:00" : "pulse.eco 00:00", "updating..."];
+    for (var i = 0; i < reserve.size(); i++) {
+        var width = dc.getTextWidthInPixels(reserve[i], small);
+        footer.width = width > footer.width ? width : footer.width;
+    }
     footer.x = cx;
     footer.y = y;
     items.add(footer);

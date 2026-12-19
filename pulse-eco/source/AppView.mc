@@ -10,27 +10,24 @@ class AppView extends WatchUi.View {
     private var _lines as Array<LineModel> = [];
     //! Set when there are readings: drawn as the dashboard instead of _lines.
     private var _dashboard as DashboardModel?;
-    private var _progressBar as WatchUi.ProgressBar?;
+    //! The laid-out screen, computed on the first draw after a change (updateView) and reused by
+    //! every later onUpdate: the layout search measures text in several fonts, too slow to repeat
+    //! on each frame of the slide-in animation.
+    private var _items as Array<TextItem>? = null;
+    //! The temperature inside an Instinct's subscreen window, laid out with _items.
+    private var _inSubscreen as TextItem? = null;
     private var refreshOverall as Method;
-    // Have to delay showing progress bar until Layout has been loaded otherwise it doesnt show
-    // maybe we don't need layout?
-    private var _queuedProgressBar as Boolean = false;
-    //! Between onShow and onHide: a progress bar can be pushed right away.
-    private var _visible as Boolean = false;
+
     function initialize(refreshOverall as Method) {
         View.initialize();
         self.refreshOverall = refreshOverall;
     }
 
-    // Load your resources here
     function onLayout(dc as Dc) as Void {
-        setLayout(Rez.Layouts.MainLayout(dc));
         DevLog.log("screen:main", "layout " + dc.getWidth() + "x" + dc.getHeight());
     }
 
-    // Called when this View is brought to the foreground. Restore
-    // the state of this View and prepare it to be shown. This includes
-    // loading resources into memory.
+    //! Back from the settings menu with a new city or Refresh: fetch (see AppSettings.refreshOverall).
     function onShow() as Void {
         var isOnboarded = getOnboardedValue();
         var refreshOverall = getRefreshOverall();
@@ -42,92 +39,45 @@ class AppView extends WatchUi.View {
             setRefreshOverall(false);
             var force = refreshForced;
             refreshForced = false;
-            // A fetch queues the progress bar through onLoading; a cache hit doesn't.
             self.refreshOverall.invoke(force);
         }
-        if (self._queuedProgressBar) {
-            self._showProgressBar();
-        }
-        _visible = true;
     }
 
     function onUpdate(dc as Dc) as Void {
-        View.onUpdate(dc);
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-
         var dashboard = _dashboard;
+        var items = _items;
+        if (items == null) {
+            items = dashboard != null ? layoutDashboard(dc, dashboard) : layoutMessages(dc, _lines);
+            _inSubscreen = dashboard != null ? subscreenTemperature(dc, dashboard) : null;
+            _items = items;
+            DevLogUi.items("screen:main", items);
+            if (_inSubscreen != null) {
+                DevLog.log("screen:main", "subscreen: " + (_inSubscreen as TextItem).toString());
+            }
+        }
         if (dashboard != null) {
             drawGauges(dc, dashboard);
-            var items = layoutDashboard(dc, dashboard);
-            for (var i = 0; i < items.size(); i++) {
-                items[i].draw(dc);
-            }
-            DevLogUi.items("screen:main", items);
-            var inSubscreen = subscreenTemperature(dc, dashboard);
-            if (inSubscreen != null) {
-                inSubscreen.draw(dc);
-                DevLog.log("screen:main", "subscreen: " + inSubscreen.toString());
-            }
-            return;
         }
-
-        var messages = layoutMessages(dc, _lines);
-        for (var i = 0; i < messages.size(); i++) {
-            messages[i].draw(dc);
+        for (var i = 0; i < items.size(); i++) {
+            items[i].draw(dc);
         }
-        DevLogUi.items("screen:main", messages);
-    }
-
-    // Called when this View is removed from the screen. Save the
-    // state of this View here. This includes freeing resources from
-    // memory.
-    function onHide() as Void {
-        _visible = false;
-    }
-
-    function hideProgressBar() as Void {
-        DevLog.log("progress", "hide, open=" + (_progressBar != null));
-        _queuedProgressBar = false;
-        if (_progressBar != null) {
-            _progressBar = null;
-            WatchUi.popView(WatchUi.SLIDE_UP);
+        var inSubscreen = _inSubscreen;
+        if (inSubscreen != null) {
+            inSubscreen.draw(dc);
         }
-    }
-
-    //! Pushed now if the main view is showing (a retry from the main screen), else queued for onShow.
-    function showProgressBar() as Void {
-        if (_visible) {
-            self._showProgressBar();
-            return;
-        }
-        _queuedProgressBar = true;
-        DevLog.log("progress", "queued");
-    }
-
-    function _showProgressBar() as Void {
-        _queuedProgressBar = false;
-        if (_progressBar != null) {
-            return;
-        }
-        DevLog.log("progress", "push Fetching...");
-        _progressBar = new WatchUi.ProgressBar("Fetching...", null);
-        WatchUi.pushView(_progressBar, null, WatchUi.SLIDE_DOWN);
     }
 
     //! Update the view
     //! @param viewModel ViewModel information
     public function updateView(viewModel as ViewModel) as Void {
-        _dashboard = buildDashboardModel(
-            viewModel,
-            cityName(getCitySettingValue()),
-            Time.now().value()
-        );
-        _lines = buildMainLines(viewModel, cityName(getCitySettingValue()), isTouchScreen());
+        var cityLabel = cityName(getCitySettingValue());
+        _dashboard = buildDashboardModel(viewModel, cityLabel, Time.now().value());
+        _lines = buildMainLines(viewModel, cityLabel, isTouchScreen());
+        _items = null;
         DevLogUi.lines("screen:main", _lines);
-        if (!viewModel.loading) {
-            WatchUi.requestUpdate();
-        }
+        WatchUi.requestUpdate();
     }
 }
 
@@ -143,6 +93,8 @@ function buildMainLines(
 ) as Array<LineModel> {
     var lines = [] as Array<LineModel>;
     if (viewModel.loading) {
+        // Shown only without saved readings; with them the dashboard shows those, updating.
+        lines.add(new LineModel({ :text => "Fetching " + cityLabel + "..." }));
         return lines;
     }
     if (viewModel.showOnboarding) {

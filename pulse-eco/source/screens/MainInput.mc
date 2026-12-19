@@ -9,11 +9,11 @@ enum {
     MAIN_ACTION_RETRY,
 }
 
-//! Loading: nothing. First run: the settings menu. An error or no readings: fetch again, skipping
-//! the cache. Readings: the details pages.
+//! Loading: the details pages if last readings are on screen, else nothing. First run: the settings
+//! menu. An error or no readings: fetch again, skipping the cache. Readings: the details pages.
 function mainSelectAction(viewModel as ViewModel) as Number {
     if (viewModel.loading) {
-        return MAIN_ACTION_NONE;
+        return detailsIdsFor(viewModel).size() > 0 ? MAIN_ACTION_DETAILS : MAIN_ACTION_NONE;
     }
     if (viewModel.showOnboarding) {
         return MAIN_ACTION_MENU;
