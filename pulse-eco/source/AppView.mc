@@ -103,120 +103,127 @@ class AppView extends WatchUi.View {
     //! Update the view
     //! @param viewModel ViewModel information
     public function updateView(viewModel as ViewModel) as Void {
-        _lines = [] as Array<LineModel>;
-
-        var loading = viewModel.loading;
-        if (loading == true) {
-            _lines = [] as Array<LineModel>;
-        } else {
-            var showOnboarding = viewModel.showOnboarding;
-            if (showOnboarding) {
-                _lines = [] as Array<LineModel>;
-                _lines.add(
-                    new LineModel({
-                        :text => "Hold Menu Button to adjust",
-                        :font => Graphics.FONT_XTINY,
-                    })
-                );
-            } else {
-                var error = viewModel.error;
-                if (error.length() > 0) {
-                    _lines = [] as Array<LineModel>;
-                    _lines.add(
-                        new LineModel({
-                            :text => error,
-                            :font => error.length() < 23 ? Graphics.FONT_TINY : Graphics.FONT_XTINY,
-                        })
-                    );
-                }
-
-                if (viewModel.overallModel != null) {
-                    var overallModel = viewModel.overallModel.values;
-                    if (overallModel != null) {
-                        if (overallModel.pm10 != null) {
-                            var pm10Number = overallModel.pm10.toNumber();
-                            var color = getPollutionPM10ColorValue(pm10Number);
-                            _lines.add(
-                                new LineModel({
-                                    :prefixText => "pm10: ",
-                                    :text => overallModel.pm10,
-                                    :suffixText => " μg/m3",
-                                    :textColor => color,
-                                })
-                            );
-                        }
-                        if (overallModel.pm25 != null) {
-                            var pm25Number = overallModel.pm25.toNumber();
-                            var color = getPollutionPM25ColorValue(pm25Number);
-                            _lines.add(
-                                new LineModel({
-                                    :prefixText => "pm25: ",
-                                    :text => overallModel.pm25,
-                                    :suffixText => " μg/m3",
-                                    :textColor => color,
-                                })
-                            );
-                        }
-                        if (overallModel.temperature != null) {
-                            var temperatureNumber = overallModel.temperature.toNumber();
-                            var color = getTemperatureColorValue(temperatureNumber);
-                            _lines.add(
-                                new LineModel({
-                                    :prefixText => "temp: ",
-                                    :text => overallModel.temperature,
-                                    :suffixText => "°C",
-                                    :textColor => color,
-                                })
-                            );
-                        }
-                        _lines.add(
-                            new LineModel({
-                                :text => " ",
-                                :textColor => Graphics.COLOR_LT_GRAY,
-                                :font => Graphics.FONT_TINY,
-                            })
-                        );
-                        if (viewModel.cachedDate != null) {
-                            var moment = new Moment(viewModel.cachedDate);
-                            var cachedDate = Gregorian.info(moment, Time.FORMAT_LONG);
-                            var citySettingValue = getCitySettingValue();
-                            var citySettingValueCapitaliezed =
-                                citySettingValue == null
-                                    ? ""
-                                    : (citySettingValue.toCharArray() as Array<Char>)[0].toUpper() +
-                                      citySettingValue.substring(1, null);
-
-                            _lines.add(
-                                new LineModel({
-                                    :text => citySettingValueCapitaliezed.length() > 0
-                                        ? citySettingValueCapitaliezed
-                                        : "Updated",
-                                    :suffixText => Lang.format(" $1$:$2$:$3$", [
-                                        cachedDate.hour.format("%02d"),
-                                        cachedDate.min.format("%02d"),
-                                        cachedDate.sec.format("%02d"),
-                                    ]),
-                                    :textColor => Graphics.COLOR_DK_GRAY,
-                                    :suffixTextColor => Graphics.COLOR_LT_GRAY,
-                                    :font => Graphics.FONT_XTINY,
-                                })
-                            );
-                        }
-
-                        _lines.add(
-                            new LineModel({
-                                :text => "powerd by",
-                                :suffixText => " pulse.eco",
-                                :textColor => Graphics.COLOR_DK_GRAY,
-                                :suffixTextColor => Graphics.COLOR_LT_GRAY,
-                                :font => Graphics.FONT_XTINY,
-                            })
-                        );
-                    }
-                }
-            }
+        _lines = buildMainLines(viewModel, getCitySettingValue());
+        DevLog.lines("screen:main", _lines);
+        if (!viewModel.loading) {
             WatchUi.requestUpdate();
         }
-        DevLog.lines("screen:main", _lines);
     }
+}
+
+//! The lines of the main screen, top to bottom. Depends only on its arguments, so tests can call it.
+//! @param city the selected city id (pulse.eco subdomain), shown capitalized next to the update time
+function buildMainLines(viewModel as ViewModel, city as String?) as Array<LineModel> {
+    var lines = [] as Array<LineModel>;
+    if (viewModel.loading) {
+        return lines;
+    }
+    if (viewModel.showOnboarding) {
+        lines.add(
+            new LineModel({
+                :text => "Hold Menu Button to adjust",
+                :font => Graphics.FONT_XTINY,
+            })
+        );
+        return lines;
+    }
+
+    var error = viewModel.error;
+    if (error.length() > 0) {
+        lines.add(
+            new LineModel({
+                :text => error,
+                :font => error.length() < 23 ? Graphics.FONT_TINY : Graphics.FONT_XTINY,
+            })
+        );
+    }
+
+    var overall = viewModel.overallModel;
+    if (overall == null || overall.values == null) {
+        return lines;
+    }
+    var values = overall.values;
+
+    var pm10 = parseReading(values.pm10);
+    if (pm10 != null) {
+        lines.add(
+            new LineModel({
+                :prefixText => "pm10: ",
+                :text => values.pm10,
+                :suffixText => " μg/m3",
+                :textColor => getPollutionPM10ColorValue(pm10),
+            })
+        );
+    }
+    var pm25 = parseReading(values.pm25);
+    if (pm25 != null) {
+        lines.add(
+            new LineModel({
+                :prefixText => "pm25: ",
+                :text => values.pm25,
+                :suffixText => " μg/m3",
+                :textColor => getPollutionPM25ColorValue(pm25),
+            })
+        );
+    }
+    var temperature = parseReading(values.temperature);
+    if (temperature != null) {
+        lines.add(
+            new LineModel({
+                :prefixText => "temp: ",
+                :text => values.temperature,
+                :suffixText => "°C",
+                :textColor => getTemperatureColorValue(temperature),
+            })
+        );
+    }
+    if (pm10 == null && pm25 == null && temperature == null) {
+        lines.add(
+            new LineModel({
+                :text => "No data right now",
+                :font => Graphics.FONT_XTINY,
+            })
+        );
+    }
+
+    lines.add(
+        new LineModel({
+            :text => " ",
+            :textColor => Graphics.COLOR_LT_GRAY,
+            :font => Graphics.FONT_TINY,
+        })
+    );
+
+    var cachedDate = viewModel.cachedDate;
+    if (cachedDate != null) {
+        var info = Gregorian.info(new Moment(cachedDate), Time.FORMAT_LONG);
+        var cityName =
+            city == null || city.length() == 0
+                ? "Updated"
+                : (city.toCharArray() as Array<Char>)[0].toUpper() + city.substring(1, null);
+        lines.add(
+            new LineModel({
+                :text => cityName,
+                :suffixText => Lang.format(" $1$:$2$:$3$", [
+                    info.hour.format("%02d"),
+                    info.min.format("%02d"),
+                    info.sec.format("%02d"),
+                ]),
+                :textColor => Graphics.COLOR_DK_GRAY,
+                :suffixTextColor => Graphics.COLOR_LT_GRAY,
+                :font => Graphics.FONT_XTINY,
+            })
+        );
+    }
+
+    lines.add(
+        new LineModel({
+            :text => "powered by",
+            :suffixText => " pulse.eco",
+            :textColor => Graphics.COLOR_DK_GRAY,
+            :suffixTextColor => Graphics.COLOR_LT_GRAY,
+            :font => Graphics.FONT_XTINY,
+        })
+    );
+    return lines;
 }

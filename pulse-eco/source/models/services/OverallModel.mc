@@ -1,24 +1,25 @@
 import Toybox.Lang;
 
+//! Readings from /rest/overall. Values are strings ("23"); a missing one is "N/A" or null.
 class OverallValuesModel {
-    public var no2 as String;
-    public var o3 as String;
-    public var pm25 as String;
-    public var pm10 as String;
-    public var temperature as String;
-    public var humidity as String;
-    public var pressure as String;
-    public var noiseDba as String;
+    public var no2 as String?;
+    public var o3 as String?;
+    public var pm25 as String?;
+    public var pm10 as String?;
+    public var temperature as String?;
+    public var humidity as String?;
+    public var pressure as String?;
+    public var noiseDba as String?;
 
     public function initialize(
-        no2 as String,
-        o3 as String,
-        pm25 as String,
-        pm10 as String,
-        temperature as String,
-        humidity as String,
-        pressure as String,
-        noiseDba as String
+        no2 as String?,
+        o3 as String?,
+        pm25 as String?,
+        pm10 as String?,
+        temperature as String?,
+        humidity as String?,
+        pressure as String?,
+        noiseDba as String?
     ) {
         self.no2 = no2;
         self.o3 = o3;
