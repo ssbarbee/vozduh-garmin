@@ -1,0 +1,33 @@
+import Toybox.Lang;
+import Toybox.Test;
+
+(:test)
+function mainInput_startDoesTheObviousThing(logger as Test.Logger) as Boolean {
+    var values = new OverallValuesModel("N/A", "N/A", "46", "76", "7", "", "", "");
+    var withData = new ViewModel(false, false, "", new OverallModel("skopje", values), 5);
+    var none = new OverallValuesModel("N/A", "N/A", "N/A", "N/A", "7", "", "", "");
+    var noReadings = new ViewModel(false, false, "", new OverallModel("gostivar", none), 5);
+
+    Test.assertEqual(
+        MAIN_ACTION_NONE,
+        mainSelectAction(new ViewModel(true, false, "", null, null))
+    );
+    Test.assertEqual(
+        MAIN_ACTION_MENU,
+        mainSelectAction(new ViewModel(false, true, "", null, null))
+    );
+    Test.assertEqual(
+        MAIN_ACTION_RETRY,
+        mainSelectAction(new ViewModel(false, false, "No connection", null, null))
+    );
+    Test.assertEqual(MAIN_ACTION_RETRY, mainSelectAction(noReadings));
+    Test.assertEqual(MAIN_ACTION_DETAILS, mainSelectAction(withData));
+    return true;
+}
+
+(:test)
+function mainInput_hintsMatchTheInput(logger as Test.Logger) as Boolean {
+    Test.assertEqual("Tap to pick a city", startHint(true, "pick a city"));
+    Test.assertEqual("Press Start to retry", startHint(false, "retry"));
+    return true;
+}

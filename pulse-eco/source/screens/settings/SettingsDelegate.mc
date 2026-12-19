@@ -12,10 +12,12 @@ import Toybox.WatchUi;
 //! when the onMenu() behavior is received.
 class SettingsDelegate extends WatchUi.BehaviorDelegate {
     private var viewModel as ViewModel;
+    //! fetch(force as Boolean): Widget.fetchOverallData
+    private var fetch as Method;
 
-    //! Constructor
-    public function initialize(viewModel as ViewModel) {
+    public function initialize(viewModel as ViewModel, fetch as Method) {
         self.viewModel = viewModel;
+        self.fetch = fetch;
         BehaviorDelegate.initialize();
     }
 
@@ -58,11 +60,23 @@ class SettingsDelegate extends WatchUi.BehaviorDelegate {
         self.viewModel.showOnboarding = false;
     }
 
-    //! Start button or tap. In the widget carousel the base view never gets up/down, so this is
-    //! the only way into the details there.
+    //! Start button or tap: whatever the screen offers (mainSelectAction). In the widget carousel
+    //! the base view never gets up/down, so this is the only way into the details there.
     public function onSelect() as Boolean {
-        DevLog.log("input", "select");
-        return self.onNextPage();
+        var action = mainSelectAction(self.viewModel);
+        DevLog.log("input", "select action=" + action);
+        if (action == MAIN_ACTION_MENU) {
+            return self.onMenu();
+        }
+        if (action == MAIN_ACTION_RETRY) {
+            DevLog.log("input", "select -> retry, skipping the cache");
+            self.fetch.invoke(true);
+            return true;
+        }
+        if (action == MAIN_ACTION_DETAILS) {
+            return self.onNextPage();
+        }
+        return true;
     }
 
     //! Open the details pages (only for pollutants the city reports right now)

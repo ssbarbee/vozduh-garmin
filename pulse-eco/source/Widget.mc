@@ -15,7 +15,7 @@ class Widget {
         self.viewModel = viewModel;
         var view = new AppView(method(:fetchOverallData));
         _view = view;
-        var delegate = new SettingsDelegate(viewModel);
+        var delegate = new SettingsDelegate(viewModel, method(:fetchOverallData));
         if (getOnboardedValue()) {
             self.fetchOverallData(false);
         } else {

@@ -17,10 +17,11 @@ crowdsourcing platform for environmental data such as air pollution, humidity, t
 
 ## Usage
 
-1. Open the widget. On first launch it asks you to **hold the Menu button**.
+1. Open the widget. On first launch, press **Start** or tap (or hold the Menu button) to open
+   the settings.
 2. Choose **City**, then a country and a city, and go back to **Done**.
 3. Press **Start** or tap (or scroll down, when opened from the glance list) for the PM10 / PM2.5
-   details; up and down switch between them.
+   details; up and down switch between them. After an error, Start or a tap retries.
 
 The widget needs a phone connection (Bluetooth) or Wi-Fi to fetch data.
 

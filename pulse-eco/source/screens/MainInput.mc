@@ -1,0 +1,34 @@
+import Toybox.Lang;
+import Toybox.System;
+
+//! What Start or a tap does on the main screen. Pure, so tests can check every state.
+enum {
+    MAIN_ACTION_NONE,
+    MAIN_ACTION_MENU,
+    MAIN_ACTION_DETAILS,
+    MAIN_ACTION_RETRY,
+}
+
+//! Loading: nothing. First run: the settings menu. An error or no readings: fetch again, skipping
+//! the cache. Readings: the details pages.
+function mainSelectAction(viewModel as ViewModel) as Number {
+    if (viewModel.loading) {
+        return MAIN_ACTION_NONE;
+    }
+    if (viewModel.showOnboarding) {
+        return MAIN_ACTION_MENU;
+    }
+    if (viewModel.error.length() == 0 && detailsIdsFor(viewModel).size() > 0) {
+        return MAIN_ACTION_DETAILS;
+    }
+    return MAIN_ACTION_RETRY;
+}
+
+//! "Tap to <what>" on touch screens, "Press Start to <what>" otherwise.
+function startHint(isTouch as Boolean, what as String) as String {
+    return (isTouch ? "Tap" : "Press Start") + " to " + what;
+}
+
+function isTouchScreen() as Boolean {
+    return System.getDeviceSettings().isTouchScreen;
+}

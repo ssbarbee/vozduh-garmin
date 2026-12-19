@@ -14,7 +14,7 @@ pulse-eco/
 ├── source/
 │   ├── App.mc              AppBase (glance-safe): lifecycle, getGlanceView, creates Widget
 │   ├── Widget.mc           the full widget: ViewModel, main view, service callbacks
-│   ├── AppView.mc          main screen: dashboard or message lines, progress bar
+│   ├── AppView.mc          main screen: dashboard or messages, progress bar
 │   ├── models/
 │   │   ├── services/       API response model (OverallModel)
 │   │   └── view/           ViewModel (screen state), LineModel (one message line)
@@ -93,7 +93,9 @@ sequenceDiagram
 one of two things:
 
 - a `DashboardModel` (`buildDashboardModel`) when there is at least one PM reading, or
-- message lines (`buildMainLines`: onboarding hint, error, "No data right now").
+- messages (`buildMainLines`: onboarding, error, "No data right now"), each with a hint for
+  Start/tap ("Tap to retry" on touch screens, "Press Start to retry" otherwise), laid out by
+  `layoutMessages`: word-wrapped to the circle's width at each row, fonts shrinking until it fits.
 
 A stale cache entry stays in Storage until a new response replaces it, so the glance always has
 something to show.
@@ -136,14 +138,20 @@ flowchart LR
     Country -- country --> City[CheckboxMenu: its cities<br/>CityMenuDelegate]
     City -- pick --> Menu
     Menu -- Done / back --> Main
-    Main -- Start, tap, next page --> Det[DetailsView pm10/pm25<br/>DetailsDelegate]
+    Main -- Start, tap: first run --> Menu
+    Main -- Start, tap: error --> Main
+    Main -- Start, tap, next page: readings --> Det[DetailsView pm10/pm25<br/>DetailsDelegate]
     Det -- Next / Previous, wraps --> Det
     Det -- back --> Main
 ```
 
-- **Main screen input** is `SettingsDelegate`. Despite its name, it also opens the details. In the
-  widget carousel the base view never receives up/down, so Start or a tap (`onSelect`) must open
-  them.
+- **Main screen input** is `SettingsDelegate`. Despite its name, Start or a tap (`onSelect`) does
+  whatever the screen offers (`mainSelectAction`, `screens/MainInput.mc`): the menu on first run
+  (touch watches may have no Menu button), a forced fetch after an error or with no readings, and
+  the details when there are readings. In the widget carousel the base view never receives
+  up/down, so Start/tap is the only way in there.
+- **Progress bar:** queued until `onShow` when the fetch starts before the main view is visible,
+  pushed at once for a retry from the main screen.
 - **Details** page only through pollutants the city reports right now (`availableDetailsIds`) and
   wrap both ways.
 - **City selection:** picking a city sets the global `selectedCity`, relabels the City item and
@@ -199,4 +207,4 @@ Temperature maps −20…+40 °C onto a blue → green → red gradient.
 
 `services/ErrorCodes.mc` maps HTTP status codes and Connect IQ communication codes to short
 messages. For example, `-104` means the watch has no phone or Wi-Fi link. Codes not in the map
-show `Oops! Somethings wrong! <code>`.
+show `Something went wrong (<code>)`.
