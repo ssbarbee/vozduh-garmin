@@ -37,7 +37,7 @@ Delete each entry when it is fixed, or move it to a GitHub issue.
   `widget` is compiled as a device app. Without `getGlanceView()` it does not show in the glance
   loop.
 - **Device list from 2023.** Newer products are missing from `manifest.xml`.
-- **No tests, no CI.** See [development.md](development.md#unit-tests).
+- **No tests; CI checks formatting only.** See [development.md](development.md#unit-tests).
 - **Dead code:** `GetAllSensorsService` and `SensorModel` are unused, and `launcher_icon1.png` is
   unreferenced.
 - **Unused data:** `no2`, `o3`, `humidity`, `pressure` and `noiseDba` are parsed but not shown.

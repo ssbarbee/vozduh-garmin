@@ -18,7 +18,7 @@ Generate it once and keep it **outside** the repository:
 
 ```sh
 mkdir -p ~/.garmin && cd ~/.garmin
-openssl genrsa -out developer_key.pem 4096
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:4096 -out developer_key.pem
 openssl pkcs8 -topk8 -inform PEM -outform DER -in developer_key.pem -out developer_key.der -nocrypt
 ```
 
@@ -77,7 +77,8 @@ npm run prettier:fix     # rewrite files
 ```
 
 The plugin parses Monkey C, so `prettier:check` also catches syntax errors. It is the only check
-that runs without the Garmin SDK.
+that runs without the Garmin SDK, and CI runs it on every push to `main` and on every pull request
+(`.github/workflows/format.yml`).
 
 ## Lint / type checking
 
