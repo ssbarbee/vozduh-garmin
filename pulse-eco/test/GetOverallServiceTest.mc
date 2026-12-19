@@ -42,8 +42,8 @@ function getOverallService_mapsNoiseDba(logger as Test.Logger) as Boolean {
 
 (:test)
 function errorCodes_noConnectionMessage(logger as Test.Logger) as Boolean {
-    Test.assertEqual("Connect WiFi or Bluetooth!", ERROR_CODE_MESSAGES.get(-104));
-    Test.assert(ERROR_CODE_MESSAGES.get(999) == null);
+    Test.assertEqual("Connect WiFi or Bluetooth!", errorCodeMessage(-104));
+    Test.assert(errorCodeMessage(999) == null);
     return true;
 }
 

@@ -4,7 +4,7 @@ import Toybox.WatchUi;
 
 (:test)
 function cities_listHasEveryPulseEcoCity(logger as Test.Logger) as Boolean {
-    Test.assertEqual(55, CITIES.size());
+    Test.assertEqual(55, allCities().size());
     Test.assertEqual("North Macedonia", cityCountries()[0]);
     Test.assertEqual(15, cityCountries().size());
     Test.assertEqual("USA", cityCountries()[14]);
@@ -14,8 +14,9 @@ function cities_listHasEveryPulseEcoCity(logger as Test.Logger) as Boolean {
 (:test)
 function cities_idsAreUnique(logger as Test.Logger) as Boolean {
     var seen = ({}) as Dictionary<String, Boolean>;
-    for (var i = 0; i < CITIES.size(); i++) {
-        var id = CITIES[i][0];
+    var cities = allCities();
+    for (var i = 0; i < cities.size(); i++) {
+        var id = cities[i][0];
         Test.assertMessage(seen.get(id) == null, "duplicate city id " + id);
         seen.put(id, true);
     }

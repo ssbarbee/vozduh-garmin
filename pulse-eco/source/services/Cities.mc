@@ -5,77 +5,90 @@ import Toybox.Lang;
 //! pulse.eco subdomain ({id}.pulse.eco) and the value stored in AppSettings.city, so never rename
 //! one. North Macedonia comes first, then the other countries alphabetically; cities are
 //! alphabetical. Names are ASCII because watch fonts lack most diacritics.
-const CITIES as Array<Array<String> > = [
-    ["bitola", "Bitola", "North Macedonia"],
-    ["bogdanci", "Bogdanci", "North Macedonia"],
-    ["gostivar", "Gostivar", "North Macedonia"],
-    ["kichevo", "Kichevo", "North Macedonia"],
-    ["kocani", "Kocani", "North Macedonia"],
-    ["kochani", "Kochani", "North Macedonia"],
-    ["krusevo", "Krushevo", "North Macedonia"],
-    ["kumanovo", "Kumanovo", "North Macedonia"],
-    ["negotino", "Negotino", "North Macedonia"],
-    ["novoselo", "Novo Selo", "North Macedonia"],
-    ["ohrid", "Ohrid", "North Macedonia"],
-    ["prilep", "Prilep", "North Macedonia"],
-    ["radovis", "Radovish", "North Macedonia"],
-    ["resen", "Resen", "North Macedonia"],
-    ["shtip", "Shtip", "North Macedonia"],
-    ["skopje", "Skopje", "North Macedonia"],
-    ["stardojran", "Star Dojran", "North Macedonia"],
-    ["struga", "Struga", "North Macedonia"],
-    ["strumica", "Strumica", "North Macedonia"],
-    ["tetovo", "Tetovo", "North Macedonia"],
-    ["veles", "Veles", "North Macedonia"],
-    ["tirana", "Tirana", "Albania"],
-    ["sofia", "Sofia", "Bulgaria"],
-    ["yambol", "Yambol", "Bulgaria"],
-    ["zagreb", "Zagreb", "Croatia"],
-    ["nicosia", "Nicosia", "Cyprus"],
-    ["copenhagen", "Copenhagen", "Denmark"],
-    ["berlin", "Berlin", "Germany"],
-    ["magdeburg", "Magdeburg", "Germany"],
-    ["syros", "Syros", "Greece"],
-    ["thessaloniki", "Thessaloniki", "Greece"],
-    ["cork", "Cork", "Ireland"],
-    ["chisinau", "Chisinau", "Moldova"],
-    ["amsterdam", "Amsterdam", "Netherlands"],
-    ["delft", "Delft", "Netherlands"],
-    ["brasov", "Brasov", "Romania"],
-    ["bucharest", "Bucharest", "Romania"],
-    ["cluj-napoca", "Cluj-Napoca", "Romania"],
-    ["codlea", "Codlea", "Romania"],
-    ["iasi", "Iasi", "Romania"],
-    ["oradea", "Oradea", "Romania"],
-    ["ramnicu-valcea", "Ramnicu Valcea", "Romania"],
-    ["roman", "Roman", "Romania"],
-    ["sacele", "Sacele", "Romania"],
-    ["targumures", "Targu Mures", "Romania"],
-    ["nis", "Nis", "Serbia"],
-    ["bern", "Bern", "Switzerland"],
-    ["chur", "Chur", "Switzerland"],
-    ["grenchen", "Grenchen", "Switzerland"],
-    ["lausanne", "Lausanne", "Switzerland"],
-    ["luzern", "Luzern", "Switzerland"],
-    ["zuchwil", "Zuchwil", "Switzerland"],
-    ["zurich", "Zurich", "Switzerland"],
-    ["grand-rapids", "Grand Rapids", "USA"],
-    ["portland", "Portland", "USA"],
-];
+//! Built on first use and kept: a global array constant would be created at startup in the glance
+//! process too, where the 55 cities cost about 4 KB of fr245's 28 KB.
+var cachedCities as Array<Array<String> >? = null;
+
+function allCities() as Array<Array<String> > {
+    var cities = cachedCities;
+    if (cities == null) {
+        cities =
+            [
+                ["bitola", "Bitola", "North Macedonia"],
+                ["bogdanci", "Bogdanci", "North Macedonia"],
+                ["gostivar", "Gostivar", "North Macedonia"],
+                ["kichevo", "Kichevo", "North Macedonia"],
+                ["kocani", "Kocani", "North Macedonia"],
+                ["kochani", "Kochani", "North Macedonia"],
+                ["krusevo", "Krushevo", "North Macedonia"],
+                ["kumanovo", "Kumanovo", "North Macedonia"],
+                ["negotino", "Negotino", "North Macedonia"],
+                ["novoselo", "Novo Selo", "North Macedonia"],
+                ["ohrid", "Ohrid", "North Macedonia"],
+                ["prilep", "Prilep", "North Macedonia"],
+                ["radovis", "Radovish", "North Macedonia"],
+                ["resen", "Resen", "North Macedonia"],
+                ["shtip", "Shtip", "North Macedonia"],
+                ["skopje", "Skopje", "North Macedonia"],
+                ["stardojran", "Star Dojran", "North Macedonia"],
+                ["struga", "Struga", "North Macedonia"],
+                ["strumica", "Strumica", "North Macedonia"],
+                ["tetovo", "Tetovo", "North Macedonia"],
+                ["veles", "Veles", "North Macedonia"],
+                ["tirana", "Tirana", "Albania"],
+                ["sofia", "Sofia", "Bulgaria"],
+                ["yambol", "Yambol", "Bulgaria"],
+                ["zagreb", "Zagreb", "Croatia"],
+                ["nicosia", "Nicosia", "Cyprus"],
+                ["copenhagen", "Copenhagen", "Denmark"],
+                ["berlin", "Berlin", "Germany"],
+                ["magdeburg", "Magdeburg", "Germany"],
+                ["syros", "Syros", "Greece"],
+                ["thessaloniki", "Thessaloniki", "Greece"],
+                ["cork", "Cork", "Ireland"],
+                ["chisinau", "Chisinau", "Moldova"],
+                ["amsterdam", "Amsterdam", "Netherlands"],
+                ["delft", "Delft", "Netherlands"],
+                ["brasov", "Brasov", "Romania"],
+                ["bucharest", "Bucharest", "Romania"],
+                ["cluj-napoca", "Cluj-Napoca", "Romania"],
+                ["codlea", "Codlea", "Romania"],
+                ["iasi", "Iasi", "Romania"],
+                ["oradea", "Oradea", "Romania"],
+                ["ramnicu-valcea", "Ramnicu Valcea", "Romania"],
+                ["roman", "Roman", "Romania"],
+                ["sacele", "Sacele", "Romania"],
+                ["targumures", "Targu Mures", "Romania"],
+                ["nis", "Nis", "Serbia"],
+                ["bern", "Bern", "Switzerland"],
+                ["chur", "Chur", "Switzerland"],
+                ["grenchen", "Grenchen", "Switzerland"],
+                ["lausanne", "Lausanne", "Switzerland"],
+                ["luzern", "Luzern", "Switzerland"],
+                ["zuchwil", "Zuchwil", "Switzerland"],
+                ["zurich", "Zurich", "Switzerland"],
+                ["grand-rapids", "Grand Rapids", "USA"],
+                ["portland", "Portland", "USA"],
+            ] as Array<Array<String> >;
+        cachedCities = cities;
+    }
+    return cities;
+}
 
 function findCity(id as String?) as Array<String>? {
     if (id == null) {
         return null;
     }
-    for (var i = 0; i < CITIES.size(); i++) {
-        if (CITIES[i][0].equals(id)) {
-            return CITIES[i];
+    var cities = allCities();
+    for (var i = 0; i < cities.size(); i++) {
+        if (cities[i][0].equals(id)) {
+            return cities[i];
         }
     }
     return null;
 }
 
-//! Display name of a city id. An id missing from CITIES is shown capitalized.
+//! Display name of a city id. An id missing from allCities() is shown capitalized.
 function cityName(id as String?) as String {
     if (id == null || id.length() == 0) {
         return "";
@@ -95,8 +108,9 @@ function cityCountry(id as String?) as String? {
 //! Countries in list order, each once.
 function cityCountries() as Array<String> {
     var countries = [] as Array<String>;
-    for (var i = 0; i < CITIES.size(); i++) {
-        var country = CITIES[i][2];
+    var cities = allCities();
+    for (var i = 0; i < cities.size(); i++) {
+        var country = cities[i][2];
         if (countries.size() == 0 || !countries[countries.size() - 1].equals(country)) {
             countries.add(country);
         }
@@ -107,9 +121,10 @@ function cityCountries() as Array<String> {
 //! City ids of one country, in list order.
 function citiesInCountry(country as String) as Array<String> {
     var ids = [] as Array<String>;
-    for (var i = 0; i < CITIES.size(); i++) {
-        if (CITIES[i][2].equals(country)) {
-            ids.add(CITIES[i][0]);
+    var cities = allCities();
+    for (var i = 0; i < cities.size(); i++) {
+        if (cities[i][2].equals(country)) {
+            ids.add(cities[i][0]);
         }
     }
     return ids;

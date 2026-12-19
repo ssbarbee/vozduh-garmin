@@ -93,7 +93,7 @@ class GetOverallService {
             var overallModel = self.mapToOverallModel(data);
             self.onSuccess.invoke(overallModel, false, timestampNow);
         } else {
-            var message = ERROR_CODE_MESSAGES.get(responseCode);
+            var message = errorCodeMessage(responseCode);
             var errorMessage =
                 message != null ? message : "Something went wrong (" + responseCode + ")";
             DevLog.log("http", "error -> '" + errorMessage + "'");
