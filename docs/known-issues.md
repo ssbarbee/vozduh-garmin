@@ -17,7 +17,6 @@ started (2026-12-19) are fixed, each with a unit test; see `git log --grep fix:`
 - **The simulator can't be driven from scripts.** Unit tests cover models, layouts and menu
   builders, but the menu flow (tap City, pick a country, pick a city) and paging are checked by
   hand.
-- **Lint (`npm run lint`, strict) isn't clean.** See the roadmap epic, PE-7.
 - **Unused data:** `no2`, `o3`, `humidity`, `pressure` and `noiseDba` are parsed but not shown.
 
 ## API quirks to keep in mind

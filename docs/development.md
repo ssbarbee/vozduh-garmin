@@ -43,7 +43,7 @@ KEY="$HOME/.garmin/developer_key.der"
 | Command | Does |
 | --- | --- |
 | `npm run build` | debug build → `pulse-eco/bin/pulseeco.prg` |
-| `npm run lint` | strict type check + warnings (`CIQ_TYPECHECK=0..3`, default 3); exits non-zero on errors |
+| `npm run lint` | strict type check + warnings (`CIQ_TYPECHECK=0..3`, default 3); clean today, fails on any error except the 3 expected glance-scope ones from `App` → `Widget` |
 | `npm test` / `npm test -- <name>` | unit tests in the simulator (starts it if needed); exits non-zero when any test fails |
 | `npm run test:devices` | unit tests on one device per screen size and shape (13 devices, ~10 min); logs in `pulse-eco/bin/test-<device>.log` |
 | `npm run sim` | build, run in the simulator, logs to `pulse-eco/bin/sim.log` |
