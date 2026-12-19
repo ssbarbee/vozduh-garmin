@@ -29,9 +29,8 @@ function renderText(
     var prefixTextColor =
         params.get(:prefixTextColor) != null ? params.get(:prefixTextColor) : Graphics.COLOR_WHITE;
     var textColor = params.get(:textColor) != null ? params.get(:textColor) : Graphics.COLOR_WHITE;
-    var suffixTextColor = params.get(:suffixTextColor)
-        ? params.get(:suffixTextColor)
-        : Graphics.COLOR_WHITE;
+    var suffixTextColor =
+        params.get(:suffixTextColor) != null ? params.get(:suffixTextColor) : Graphics.COLOR_WHITE;
 
     var prefixTextWidth = dc.getTextWidthInPixels(prefixText, font);
     var textWidth = dc.getTextWidthInPixels(text, font);
@@ -45,6 +44,14 @@ function renderText(
 
         dc.setColor(suffixTextColor, Graphics.COLOR_TRANSPARENT);
         dc.drawText(x + textWidth, y, font, suffixText, Graphics.TEXT_JUSTIFY_LEFT);
+    }
+
+    if (prefixText.length() > 0 and text.length() > 0 and suffixText.length() == 0) {
+        dc.setColor(prefixTextColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x - prefixTextWidth, y, font, prefixText, Graphics.TEXT_JUSTIFY_LEFT);
+
+        dc.setColor(textColor, Graphics.COLOR_TRANSPARENT);
+        dc.drawText(x, y, font, text, Graphics.TEXT_JUSTIFY_LEFT);
     }
 
     if (prefixText.length() == 0 and text.length() > 0 and suffixText.length() == 0) {
