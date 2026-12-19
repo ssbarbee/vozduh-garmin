@@ -11,7 +11,7 @@ class ViewModel {
         loading as Boolean,
         showOnboarding as Boolean,
         error as String,
-        overAllModel as OverallModel?,
+        overallModel as OverallModel?,
         cachedDate as Number?
     ) {
         self.loading = loading;
