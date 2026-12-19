@@ -2,8 +2,8 @@
   "version": "0.0.0",
   "name": "pulse-eco-garmin-widget",
   "devDependencies": {
-    "@markw65/prettier-plugin-monkeyc": "1.0.53",
-    "prettier": "3.1.1"
+    "@markw65/prettier-plugin-monkeyc": "1.0.70",
+    "prettier": "3.10.2"
   },
   "scripts": {
     "prettier:check": "prettier --check './pulse-eco/source/**/*.mc'",
