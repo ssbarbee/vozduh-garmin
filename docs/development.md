@@ -35,6 +35,22 @@ export PATH="$SDK/bin:$PATH"
 KEY="$HOME/.garmin/developer_key.der"
 ```
 
+## npm scripts
+
+`scripts/ciq.sh` wraps the SDK tools. It finds the SDK through `current-sdk.cfg` and the key through
+`$CIQ_DEV_KEY` (default `~/.garmin/developer_key.der`), and it builds for `$CIQ_DEVICE` (default `fr255`).
+
+| Command | Does |
+| --- | --- |
+| `npm run build` | debug build → `pulse-eco/bin/pulseeco.prg` |
+| `npm run lint` | strict type check + warnings (`CIQ_TYPECHECK=0..3`, default 3); exits non-zero on errors |
+| `npm test` / `npm test -- <name>` | unit tests in the simulator (starts it if needed); exits non-zero when any test fails |
+| `npm run sim` | build, run in the simulator, logs to `pulse-eco/bin/sim.log` |
+| `npm run package` | release `.iq` for every product in the manifest |
+| `npm run prettier:check` / `prettier:fix` | formatting |
+
+The raw SDK commands below are what these scripts run.
+
 ## Build and run
 
 ```sh
@@ -153,9 +169,10 @@ monkeydo pulse-eco/bin/test.prg fr255 -t                                # all te
 monkeydo pulse-eco/bin/test.prg fr255 -t pm10ColorIsGreenWhenAirIsGood  # one test
 ```
 
-There are no tests yet. The best first targets are pure logic that needs no device or network:
-`ColorUtils` (thresholds, interpolation), `GetOverallService.mapToOverallModel`, and the
-`ErrorCodes` fallback.
+Tests live in `pulse-eco/test/`, which is in `base.sourcePath` in `monkey.jungle`. Name them
+`<area>_<behavior>` and put the expected value first (`Test.assertEqual(expected, actual)`). The runner
+starts the whole app for every test and ignores web requests (`unit test: web request ignored`), so unit
+tests cover pure logic and models; flows that need the network belong in the simulator.
 
 ## Common changes
 
