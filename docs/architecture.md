@@ -20,7 +20,8 @@ pulse-eco/
     ├── screens/
     │   ├── details/        DetailsView: one pollutant + a health message
     │   └── settings/       input delegates: main-screen input, settings menu, city picker
-    └── services/           HTTP services, Storage-backed settings, colors, text rendering, error codes
+    └── services/           HTTP services, Storage-backed settings, colors, text rendering, error codes,
+                            developer logging (DevLog, debug builds only)
 ```
 
 Every `.mc` file compiles into one global namespace. Free functions and global variables defined

@@ -49,6 +49,40 @@ monkeydo pulse-eco/bin/pulseeco.prg fr255
 To replay onboarding, clear the app's `Application.Storage` data in the simulator
 (*File → Edit Persistent Storage*).
 
+### Developer logs
+
+Debug builds log what every screen shows and why to the simulator console, which is the output of
+`monkeydo`. The logger is `DevLog` in `pulse-eco/source/services/DevLog.mc`. Release builds (`-r`)
+compile a no-op version of it.
+
+```sh
+monkeydo pulse-eco/bin/pulseeco.prg fr255 | tee pulse-eco/bin/sim.log
+```
+
+```
+15:14:07 [http] GET https://skopje.pulse.eco/rest/overall
+15:14:07 [http] response 200 city=skopje
+15:14:07 [state] loading=false onboarding=false error='' hasData=true cachedDate=1797689647
+15:14:07 [screen:main]   0: 'pm10: 76 μg/m3' color=#FF4B00
+15:14:07 [screen:main]   1: 'pm25: 46 μg/m3' color=#A29800
+```
+
+| Tag | What it logs |
+| --- | --- |
+| `app` | lifecycle, fetch start/success/error |
+| `state` | the shared `ViewModel` after every change |
+| `screen:main`, `screen:details`, `screen:menu` | layout size, each text line with its color, details message, menus and toasts |
+| `input` | button and menu input, and where it navigates |
+| `progress` | "Fetching..." progress bar queue/push/hide |
+| `cache` | per-city cache hit/miss/expired with age |
+| `http` | request URL, status code, response body |
+| `storage` | every `AppSettings.*` write |
+
+When adding a screen or feature, log what it renders under `screen:<name>` and its input under
+`input`. Arguments are evaluated even in release builds, so keep call sites cheap and put heavier
+formatting inside `DevLog`. Use single quotes inside log text, because Monkey C prints `\"`
+literally.
+
 ### Sideload to a real watch
 
 1. Build for the watch's product id (as above).
