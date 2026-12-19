@@ -4,11 +4,14 @@
 #   scripts/ciq.sh build   [device]      debug build  -> pulse-eco/bin/pulseeco.prg
 #   scripts/ciq.sh lint    [device]      strict type check + warnings (CIQ_TYPECHECK=0..3, default 3)
 #   scripts/ciq.sh test    [testName]    Run No Evil unit tests in the simulator (all, or one)
+#   scripts/ciq.sh test-devices [dev..]  unit tests (layout fit included) on one device per screen
+#                                        size class; logs -> pulse-eco/bin/test-<device>.log
 #   scripts/ciq.sh sim     [device]      build, start the simulator, run; logs -> pulse-eco/bin/sim.log
 #   scripts/ciq.sh package               release .iq for every product -> pulse-eco/bin/pulseeco.iq
 #
 # Environment: CIQ_DEVICE (default fr255), CIQ_DEV_KEY (default ~/.garmin/developer_key.der),
-# CIQ_TYPECHECK (lint level, default 3). The SDK comes from SDK Manager's current-sdk.cfg.
+# CIQ_TYPECHECK (lint level, default 3), CIQ_TEST_TIMEOUT (seconds per test run, default 180).
+# The SDK comes from SDK Manager's current-sdk.cfg.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -69,6 +72,31 @@ case "$cmd" in
     fi
     grep -q '^RESULTS' "$log" || fail "no test RESULTS in output (did the simulator start?)"
     grep -qE '^PASSED' "$log" || fail "tests failed"
+    ;;
+  test-devices)
+    # One device per screen size and shape in the manifest: round 208..466, then rectangles.
+    devices="${*:-fr55 fr255s fr245 fr255 enduro3 fr265s venu3s fr265 fr965 fenix9pro51mm venusq venusq2 venux1}"
+    failed=""
+    for d in $devices; do
+      log="$OUT/test-$d.log"
+      ok=""
+      # The first run after the simulator switches devices sometimes never starts: retry once.
+      for attempt in 1 2; do
+        if CIQ_DEVICE="$d" timeout "${CIQ_TEST_TIMEOUT:-180}" "$0" test >"$log" 2>&1; then
+          ok=1
+          break
+        fi
+        grep -q '^RESULTS' "$log" && break
+      done
+      if [ -n "$ok" ]; then
+        echo "ciq: $d $(grep -E '^PASSED' "$log")"
+      else
+        echo "ciq: $d FAILED, see $log"
+        grep -E 'ASSERTION|^ERROR|FAIL$' "$log" | head -5 | sed 's/^/ciq:   /'
+        failed="$failed $d"
+      fi
+    done
+    [ -z "$failed" ] || fail "tests failed on:$failed"
     ;;
   sim)
     compile "$OUT/pulseeco.prg" -d "${1:-$DEVICE}" -w

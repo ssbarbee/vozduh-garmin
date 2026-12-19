@@ -9,6 +9,7 @@
     "build": "scripts/ciq.sh build",
     "lint": "scripts/ciq.sh lint",
     "test": "scripts/ciq.sh test",
+    "test:devices": "scripts/ciq.sh test-devices",
     "sim": "scripts/ciq.sh sim",
     "package": "scripts/ciq.sh package",
     "prettier:check": "prettier --check './pulse-eco/{source,test}/**/*.mc'",
