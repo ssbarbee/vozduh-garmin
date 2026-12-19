@@ -8,6 +8,7 @@ class DetailsView extends WatchUi.View {
     private var detailsId as Number;
     private var viewModel as ViewModel;
     hidden var _textArea as WatchUi.TextArea?;
+    private var _layout as DetailsLayout?;
 
     function initialize(detailsId as Number, viewModel as ViewModel) {
         self.detailsId = detailsId;
@@ -24,18 +25,22 @@ class DetailsView extends WatchUi.View {
         return detailsId == DETAILS_PM25 ? overall.values.pm25 : overall.values.pm10;
     }
 
-    // Load your resources here
     function onLayout(dc as Dc) as Void {
-        var message = detailsMessage(detailsId, parseReading(rawReading()));
+        var value = parseReading(rawReading());
+        var layout = layoutDetails(dc, detailsId, value);
+        _layout = layout;
+        var message = detailsMessage(detailsId, value);
+        var box = layout.messageBox;
         DevLog.log("screen:details", "layout id=" + detailsId + " message='" + message + "'");
         _textArea = new WatchUi.TextArea({
             :text => message,
             :color => Graphics.COLOR_WHITE,
-            :font => [Graphics.FONT_XTINY],
-            :locX => WatchUi.LAYOUT_HALIGN_CENTER,
-            :locY => (dc.getHeight() * 1) / 3.3,
-            :width => (dc.getWidth() * 5.3) / 6,
-            :height => dc.getHeight(),
+            :font => [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY],
+            :justification => Graphics.TEXT_JUSTIFY_CENTER,
+            :locX => box[0],
+            :locY => box[1],
+            :width => box[2],
+            :height => box[3],
         });
     }
 
@@ -45,30 +50,16 @@ class DetailsView extends WatchUi.View {
 
     function onUpdate(dc as Dc) as Void {
         View.onUpdate(dc);
+        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-
-        var raw = rawReading();
-        var value = parseReading(raw);
-        if (value != null) {
-            var isPm25 = detailsId == DETAILS_PM25;
-            var color = isPm25
-                ? getPollutionPM25ColorValue(value)
-                : getPollutionPM10ColorValue(value);
-            DevLog.log(
-                "screen:details",
-                "draw " + (isPm25 ? "pm25" : "pm10") + "=" + raw + " color=#" + color.format("%06X")
-            );
-            renderText({
-                :dc => dc,
-                :prefixText => isPm25 ? "pm25: " : "pm10: ",
-                :text => raw,
-                :suffixText => " μg/m3",
-                :textColor => color,
-                :font => Graphics.FONT_XTINY,
-                :y => dc.getHeight() / 5,
-            });
+        var layout = _layout;
+        if (layout != null) {
+            for (var i = 0; i < layout.items.size(); i++) {
+                layout.items[i].draw(dc);
+            }
+            DevLog.items("screen:details", layout.items);
+            DevLog.value("screen:details", "message box", layout.messageBox);
         }
-
         var textArea = _textArea;
         if (textArea != null) {
             textArea.draw(dc);
@@ -106,16 +97,16 @@ function detailsMessage(detailsId as Number, value as Number?) as String {
     }
 
     if (value > veryBad) {
-        return "Hazardous air quality! This would trigger a health warnings of emergency conditions. The entire population is more likely to be affected!";
+        return "Hazardous air quality! Health warning of emergency conditions: everyone is likely to be affected.";
     }
     if (value > bad) {
-        return "Very bad air quality. Everyone may begin to experience some adverse health effects, and members of the sensitive groups may experience more serious effects.";
+        return "Very bad air quality. Everyone may feel health effects, sensitive groups more seriously.";
     }
     if (value > moderate) {
-        return "Bad air quality. Unhealthy for Sensitive Groups, people with heart lung disease, older adults and children.";
+        return "Bad air quality. Unhealthy for sensitive groups: people with heart or lung disease, older adults and children.";
     }
     if (value > good) {
-        return "Moderate air quality. Air quality is acceptable; however, for some pollutants there may be a moderate health concern for a very small number of people.";
+        return "Moderate air quality. Acceptable, but a moderate health concern for a very small number of people.";
     }
-    return "Good air quality. Air quality is considered satisfactory, and air pollution poses little or no risk";
+    return "Good air quality. Air pollution poses little or no risk.";
 }
