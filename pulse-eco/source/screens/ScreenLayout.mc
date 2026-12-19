@@ -80,11 +80,21 @@ class TextItem {
     }
 }
 
+//! The screen's shape, read once: getDeviceSettings() builds a large object on every call, and a
+//! layout's fit checks ask for the shape a few hundred times.
+var cachedScreenShape as Number? = null;
+
+function screenShape() as Number {
+    var shape = cachedScreenShape;
+    if (shape == null) {
+        shape = System.getDeviceSettings().screenShape as Number;
+        cachedScreenShape = shape;
+    }
+    return shape;
+}
+
 function isRoundScreen() as Boolean {
-    return (
-        !isOctagonScreen() &&
-        System.getDeviceSettings().screenShape != System.SCREEN_SHAPE_RECTANGLE
-    );
+    return !isOctagonScreen() && screenShape() != System.SCREEN_SHAPE_RECTANGLE;
 }
 
 //! Instinct-style screens: a square with three corners cut at 45 degrees and the subscreen in the
@@ -96,7 +106,7 @@ function isOctagonScreen() as Boolean {
 
 (:mono)
 function isOctagonScreen() as Boolean {
-    return System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_SEMI_OCTAGON;
+    return screenShape() == System.SCREEN_SHAPE_SEMI_OCTAGON;
 }
 
 //! The corner cut of an octagon screen, inset included: points with x + y below it (from any
@@ -127,19 +137,26 @@ function screenInset(dc as Dc) as Number {
 }
 
 //! [x, y, w, h] of the subscreen window (Instinct, Descent G1). It hides whatever the main screen
-//! draws under it, so layouts keep clear of it. null on watches without one.
+//! draws under it, so layouts keep clear of it. null on watches without one. Read once, like the
+//! screen shape; callers must not change the array.
+var subscreenRead as Boolean = false;
+var cachedSubscreen as Array<Number>? = null;
+
 function subscreenBox() as Array<Number>? {
-    if (WatchUi has :getSubscreen) {
-        var box = WatchUi.getSubscreen();
-        if (box != null) {
-            var x = box.x;
-            var y = box.y;
-            if (x != null && y != null) {
-                return [x, y, box.width, box.height];
+    if (!subscreenRead) {
+        subscreenRead = true;
+        if (WatchUi has :getSubscreen) {
+            var box = WatchUi.getSubscreen();
+            if (box != null) {
+                var x = box.x;
+                var y = box.y;
+                if (x != null && y != null) {
+                    cachedSubscreen = [x, y, box.width, box.height];
+                }
             }
         }
     }
-    return null;
+    return cachedSubscreen;
 }
 
 //! The dark ring around the subscreen window, in pixels.
@@ -240,17 +257,17 @@ function boxInside(dc as Dc, x as Number, y as Number, w as Number, h as Number)
     );
 }
 
-//! null when every item (and the optional [x, y, w, h] box) is inside the safe area and no two
-//! items overlap, else what is wrong.
-function checkLayout(dc as Dc, items as Array<TextItem>, box as Array<Number>?) as String? {
+//! null when every item is inside the safe area, clear of the subscreen, and no two items overlap,
+//! else what is wrong (in words with the item in debug builds).
+function checkLayout(dc as Dc, items as Array<TextItem>) as String? {
     var sub = subscreenBox();
     for (var i = 0; i < items.size(); i++) {
         var a = items[i];
         if (!boxInside(dc, a.x - a.width / 2, a.y, a.width, a.height)) {
-            return "outside screen: " + a.toString();
+            return DevLog.ON ? "outside screen: " + a.toString() : "outside screen";
         }
         if (underSubscreen(sub, a.x - a.width / 2, a.y, a.width, a.height)) {
-            return "under the subscreen: " + a.toString();
+            return DevLog.ON ? "under the subscreen: " + a.toString() : "under the subscreen";
         }
         for (var j = i + 1; j < items.size(); j++) {
             var b = items[j];
@@ -260,18 +277,9 @@ function checkLayout(dc as Dc, items as Array<TextItem>, box as Array<Number>?) 
                 a.y + a.height <= b.y ||
                 b.y + b.height <= a.y;
             if (!apart) {
-                return "overlap: " + a.toString() + " and " + b.toString();
+                return DevLog.ON ? "overlap: " + a.toString() + " and " + b.toString() : "overlap";
             }
         }
-        if (box != null && a.y + a.height > box[1]) {
-            return "overlaps message box: " + a.toString();
-        }
-    }
-    if (box != null && !boxInside(dc, box[0], box[1], box[2], box[3])) {
-        return "message box outside screen: " + box.toString();
-    }
-    if (box != null && underSubscreen(sub, box[0], box[1], box[2], box[3])) {
-        return "message box under the subscreen: " + box.toString();
     }
     return null;
 }
@@ -423,7 +431,7 @@ function layoutDashboard(dc as Dc, model as DashboardModel) as Array<TextItem> {
             i < 2 ? Graphics.FONT_SMALL : Graphics.FONT_TINY,
             compact
         );
-        if (checkLayout(dc, items, null) == null) {
+        if (checkLayout(dc, items) == null) {
             return items;
         }
     }
@@ -682,7 +690,7 @@ function detailsLayoutFor(
         for (var n = 0; n < numberFonts.size(); n++) {
             items = detailsItems(dc, detailsId, value, numberFonts[n], message, messageFonts[m]);
             var rowsFrom = value != null ? 2 : 1;
-            if (checkLayout(dc, items, null) == null && joinRows(items, rowsFrom).equals(message)) {
+            if (joinRows(items, rowsFrom).equals(message) && checkLayout(dc, items) == null) {
                 return items;
             }
         }
@@ -775,7 +783,7 @@ function layoutMessages(dc as Dc, lines as Array<LineModel>) as Array<TextItem> 
     var items = [] as Array<TextItem>;
     for (var i = 0; i < fonts.size(); i++) {
         items = messageItems(dc, lines, fonts[i][0], fonts[i][1]);
-        if (checkLayout(dc, items, null) == null) {
+        if (checkLayout(dc, items) == null) {
             return items;
         }
     }

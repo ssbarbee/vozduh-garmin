@@ -116,7 +116,7 @@ function dashboard_updatingKeepsReadings(logger as Test.Logger) as Boolean {
         }
         Test.assertEqual("updating...", footer.text);
         Test.assertEqual(Graphics.COLOR_LT_GRAY, footer.color);
-        var problem = checkLayout(dc, items, null);
+        var problem = checkLayout(dc, items);
         Test.assertMessage(problem == null, problem == null ? "" : problem);
         // When the response lands, nothing moves: same fonts, same places.
         vm.loading = false;
@@ -138,7 +138,7 @@ function dashboard_updatingKeepsReadings(logger as Test.Logger) as Boolean {
 function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
     var dc = testScreenDc();
     var items = layoutDashboard(dc, worstCaseDashboard());
-    var problem = checkLayout(dc, items, null);
+    var problem = checkLayout(dc, items);
     var numberHeight = 0;
     for (var i = 0; i < items.size(); i++) {
         if (items[i].text.equals("888")) {
@@ -167,7 +167,7 @@ function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
     var onePollutant = worstCaseDashboard();
     onePollutant.pm25 = null;
     onePollutant.temperature = null;
-    var problem2 = checkLayout(dc, layoutDashboard(dc, onePollutant), null);
+    var problem2 = checkLayout(dc, layoutDashboard(dc, onePollutant));
     Test.assertMessage(problem2 == null, problem2 == null ? "" : problem2);
     // The subscreen (Instinct) shows the temperature, inside its window.
     var inSubscreen = subscreenTemperature(dc, worstCaseDashboard());
@@ -193,7 +193,7 @@ function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
     stale.stale = true;
     stale.time = "28 Sep 23:59";
     var staleItems = layoutDashboard(dc, stale);
-    var problem3 = checkLayout(dc, staleItems, null);
+    var problem3 = checkLayout(dc, staleItems);
     Test.assertMessage(problem3 == null, problem3 == null ? "" : "stale: " + problem3);
     var footer = null as TextItem?;
     for (var i = 0; i < staleItems.size(); i++) {
@@ -214,7 +214,7 @@ function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
         sameDay = sameDay || today[i].text.equals("old 23:59");
     }
     Test.assert(sameDay);
-    var problem4 = checkLayout(dc, today, null);
+    var problem4 = checkLayout(dc, today);
     Test.assertMessage(problem4 == null, problem4 == null ? "" : "stale today: " + problem4);
     return true;
 }
@@ -274,7 +274,7 @@ function layout_detailsShowTheWholeMessage(logger as Test.Logger) as Boolean {
                     ", bottom " +
                     (last.y + last.height)
             );
-            var problem = checkLayout(dc, items, null);
+            var problem = checkLayout(dc, items);
             Test.assertMessage(problem == null, problem == null ? "" : problem);
             // Every word, readable: screens of 240 px and more show the whole message above the
             // smallest font; smaller ones may show only its first sentence, the level.
@@ -314,7 +314,7 @@ function layout_noReadingsFitsScreen(logger as Test.Logger) as Boolean {
     var values = new OverallValuesModel(null, null, null, null, null, null, null, null);
     var vm = new ViewModel(false, false, "", new OverallModel("ramnicu-valcea", values), 5);
     var items = layoutMessages(dc, buildMainLines(vm, "Ramnicu Valcea", false));
-    var problem = checkLayout(dc, items, null);
+    var problem = checkLayout(dc, items);
     logger.debug("no readings: " + (problem == null ? "ok" : problem) + " rows=" + items.size());
     Test.assertMessage(problem == null, problem == null ? "" : problem);
     var drawn = "";
@@ -333,7 +333,7 @@ function layout_noReadingsFitsScreen(logger as Test.Logger) as Boolean {
 function layout_messagesFitScreen(logger as Test.Logger) as Boolean {
     var dc = testScreenDc();
     var items = layoutMessages(dc, worstCaseMessages());
-    var problem = checkLayout(dc, items, null);
+    var problem = checkLayout(dc, items);
     logger.debug(
         "messages " +
             dc.getWidth() +

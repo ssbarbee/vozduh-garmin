@@ -7,28 +7,27 @@ import Toybox.WatchUi;
 //! counts against the glance's 32-64 KB); the full widget lives in Widget.
 (:glance)
 class App extends Application.AppBase {
-    private var _widget as Widget?;
-
     function initialize() {
         AppBase.initialize();
     }
 
     function onStart(state as Dictionary?) as Void {
-        DevLog.log(
-            "app",
-            "start onboarded=" + getOnboardedValue() + " city=" + getCitySettingValue()
-        );
+        if (DevLog.ON) {
+            DevLog.log(
+                "app",
+                "start onboarded=" + getOnboardedValue() + " city=" + getCitySettingValue()
+            );
+        }
     }
 
     function onStop(state as Dictionary?) as Void {
         DevLog.log("app", "stop");
     }
 
-    //! The full widget (not called for the glance)
+    //! The full widget (not called for the glance). The view and delegate keep it alive through
+    //! their callbacks.
     function getInitialView() as [Views] or [Views, InputDelegates] {
-        var widget = new Widget();
-        _widget = widget;
-        return widget.start();
+        return (new Widget()).start();
     }
 
     function getGlanceView() as

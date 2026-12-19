@@ -76,15 +76,31 @@ function shouldGlanceFetch(
     return onboarded && !isCacheFresh(cachedDate, now) && !isCacheFresh(lastAttempt, now);
 }
 
+//! What the glance shows now, from Storage.
+(:glance)
+function storedGlanceModel() as GlanceModel {
+    var city = getCitySettingValue();
+    return buildGlanceModel(
+        getOnboardedValue(),
+        getCityNameSettingValue(),
+        Storage.getValue(overallCacheDataKey(city)) as Dictionary?,
+        Storage.getValue(overallCacheDateKey(city)) as Number?
+    );
+}
+
 (:glance)
 class PulseGlanceView extends WatchUi.GlanceView {
     private var _fetching as Boolean = false;
+    //! Built from Storage on show and after a fetch, not on every draw (six reads, one of them a
+    //! whole cached response).
+    private var _model as GlanceModel? = null;
 
     public function initialize() {
         GlanceView.initialize();
     }
 
     public function onShow() as Void {
+        _model = storedGlanceModel();
         if (_fetching) {
             return;
         }
@@ -123,18 +139,17 @@ class PulseGlanceView extends WatchUi.GlanceView {
         DevLog.log("http", "glance response " + responseCode);
         if (responseCode == 200 && data instanceof Dictionary) {
             saveOverallCache(getCitySettingValue(), data, Time.now().value());
+            _model = storedGlanceModel();
             WatchUi.requestUpdate();
         }
     }
 
     public function onUpdate(dc as Dc) as Void {
-        var city = getCitySettingValue();
-        var model = buildGlanceModel(
-            getOnboardedValue(),
-            getCityNameSettingValue(),
-            Storage.getValue(overallCacheDataKey(city)) as Dictionary?,
-            Storage.getValue(overallCacheDateKey(city)) as Number?
-        );
+        var model = _model;
+        if (model == null) {
+            model = storedGlanceModel();
+            _model = model;
+        }
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
@@ -153,28 +168,32 @@ class PulseGlanceView extends WatchUi.GlanceView {
         if (message != null) {
             dc.setColor(displayColor(Graphics.COLOR_LT_GRAY), Graphics.COLOR_TRANSPARENT);
             dc.drawText(0, y, font, message, Graphics.TEXT_JUSTIFY_LEFT);
-            DevLog.memory("screen:glance");
-            DevLog.log("screen:glance", "'" + title + "' / '" + message + "'");
+            if (DevLog.ON) {
+                DevLog.memory("screen:glance");
+                DevLog.log("screen:glance", "'" + title + "' / '" + message + "'");
+            }
             return;
         }
 
         var x = 0;
         x = drawReading(dc, x, y, font, "PM10 ", model.pm10, true);
         drawReading(dc, x, y, font, "PM2.5 ", model.pm25, false);
-        DevLog.memory("screen:glance");
-        DevLog.log(
-            "screen:glance",
-            "'" +
-                title +
-                "' / pm10=" +
-                model.pm10 +
-                " pm25=" +
-                model.pm25 +
-                " " +
-                dc.getWidth() +
-                "x" +
-                dc.getHeight()
-        );
+        if (DevLog.ON) {
+            DevLog.memory("screen:glance");
+            DevLog.log(
+                "screen:glance",
+                "'" +
+                    title +
+                    "' / pm10=" +
+                    model.pm10 +
+                    " pm25=" +
+                    model.pm25 +
+                    " " +
+                    dc.getWidth() +
+                    "x" +
+                    dc.getHeight()
+            );
+        }
     }
 
     //! Draw "LABEL value" and return the x after it.

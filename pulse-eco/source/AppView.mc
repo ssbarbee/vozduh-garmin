@@ -27,7 +27,7 @@ class AppView extends WatchUi.View {
         DevLog.log("screen:main", "layout " + dc.getWidth() + "x" + dc.getHeight());
     }
 
-    //! Back from the settings menu with a new city or Refresh: fetch (see AppSettings.refreshOverall).
+    //! Back from the settings menu with a new city or Refresh: fetch (see setRefreshOverall).
     function onShow() as Void {
         var isOnboarded = getOnboardedValue();
         var refreshOverall = getRefreshOverall();
@@ -72,11 +72,14 @@ class AppView extends WatchUi.View {
     //! Update the view
     //! @param viewModel ViewModel information
     public function updateView(viewModel as ViewModel) as Void {
-        var cityLabel = cityName(getCitySettingValue());
+        // The stored name, not cityName(): that would build the 54-city table on every open.
+        var cityLabel = getCityNameSettingValue();
         _dashboard = buildDashboardModel(viewModel, cityLabel, Time.now().value());
         _lines = buildMainLines(viewModel, cityLabel, isTouchScreen());
         _items = null;
-        DevLogUi.lines("screen:main", _lines);
+        if (_dashboard == null) {
+            DevLogUi.lines("screen:main", _lines);
+        }
         WatchUi.requestUpdate();
     }
 }

@@ -24,13 +24,13 @@ function getOnboardedValue() as Boolean {
     return storedValue as Boolean;
 }
 
-function getRefreshOverall() as Boolean {
-    var storedValue = Storage.getValue("AppSettings.refreshOverall");
-    if (storedValue == null) {
-        return false;
-    }
+//! Set by the settings menu so AppView.onShow fetches when the main view comes back. Kept in
+//! memory: it never outlives the menu, and a flash write per menu close bought nothing (older
+//! versions stored it as AppSettings.refreshOverall, now unused).
+var refreshOverallPending as Boolean = false;
 
-    return storedValue as Boolean;
+function getRefreshOverall() as Boolean {
+    return refreshOverallPending;
 }
 
 function setCityValue(value as String) as Void {
@@ -58,6 +58,17 @@ function setOnboardedValue(value as Boolean) as Void {
 }
 
 function setRefreshOverall(value as Boolean) as Void {
-    DevLog.log("storage", "AppSettings.refreshOverall = " + value);
-    Storage.setValue("AppSettings.refreshOverall", value);
+    DevLog.log("app", "refresh pending = " + value);
+    refreshOverallPending = value;
+}
+
+//! Installs from before names were stored have only the id: save the name once, so the main
+//! screen and the glance can show it without loading the city table.
+function saveMissingCityName() as Void {
+    var name = Storage.getValue("AppSettings.cityName");
+    if (getOnboardedValue() && !(name instanceof String && name.length() > 0)) {
+        var id = getCitySettingValue();
+        DevLog.log("storage", "AppSettings.cityName = " + cityName(id));
+        Storage.setValue("AppSettings.cityName", cityName(id));
+    }
 }
