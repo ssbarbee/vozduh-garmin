@@ -5,7 +5,6 @@ import Toybox.Lang;
 //! ({id}.pulse.eco) and the value stored in AppSettings.city, so never rename one.
 //! North Macedonia comes first, then the other countries alphabetically; cities are alphabetical.
 //! Names are ASCII because watch fonts lack most diacritics.
-(:glance)
 const CITIES as Array<Array<String> > = [
     ["bitola", "Bitola", "North Macedonia"],
     ["kocani", "Kocani", "North Macedonia"],
@@ -44,7 +43,6 @@ const CITIES as Array<Array<String> > = [
     ["zurich", "Zurich", "Switzerland"],
 ];
 
-(:glance)
 function findCity(id as String?) as Array<String>? {
     if (id == null) {
         return null;
@@ -58,7 +56,6 @@ function findCity(id as String?) as Array<String>? {
 }
 
 //! Display name of a city id. An id missing from CITIES is shown capitalized.
-(:glance)
 function cityName(id as String?) as String {
     if (id == null || id.length() == 0) {
         return "";
@@ -67,7 +64,7 @@ function cityName(id as String?) as String {
     if (city != null) {
         return city[1];
     }
-    return id.substring(0, 1).toUpper() + id.substring(1, null);
+    return id.substring(0, 1).toUpper() + id.substring(1, id.length());
 }
 
 function cityCountry(id as String?) as String? {

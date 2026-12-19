@@ -106,8 +106,11 @@ class SettingsDelegateSettingDelegate extends WatchUi.Menu2InputDelegate {
         DevLog.value("input", "settings back, selectedCity", selectedCity);
         if (!isOnboarded) {
             if (selectedCity == null) {
-                DevLog.log("screen:menu", "toast: Select a city!");
-                WatchUi.showToast("Select a city!", null);
+                // Toasts need API 3.4; older watches keep the menu open, showing "Pick one".
+                if (WatchUi has :showToast) {
+                    DevLog.log("screen:menu", "toast: Select a city!");
+                    WatchUi.showToast("Select a city!", null);
+                }
                 return;
             }
             if (selectedCity != null) {
