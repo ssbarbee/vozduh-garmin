@@ -60,7 +60,7 @@ class AppView extends WatchUi.View {
             for (var i = 0; i < items.size(); i++) {
                 items[i].draw(dc);
             }
-            DevLog.items("screen:main", items);
+            DevLogUi.items("screen:main", items);
             return;
         }
 
@@ -124,7 +124,7 @@ class AppView extends WatchUi.View {
     public function updateView(viewModel as ViewModel) as Void {
         _dashboard = buildDashboardModel(viewModel, cityName(getCitySettingValue()));
         _lines = buildMainLines(viewModel, getCitySettingValue());
-        DevLog.lines("screen:main", _lines);
+        DevLogUi.lines("screen:main", _lines);
         if (!viewModel.loading) {
             WatchUi.requestUpdate();
         }

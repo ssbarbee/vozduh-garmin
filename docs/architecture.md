@@ -12,7 +12,8 @@ pulse-eco/
 ├── monkey.jungle           build config; sourcePath = source;test
 ├── resources/              strings, launcher icon, (empty) main layout
 ├── source/
-│   ├── App.mc              AppBase: lifecycle, glance entry, owns the ViewModel, service callbacks
+│   ├── App.mc              AppBase (glance-safe): lifecycle, getGlanceView, creates Widget
+│   ├── Widget.mc           the full widget: ViewModel, main view, service callbacks
 │   ├── AppView.mc          main screen: dashboard or message lines, progress bar
 │   ├── models/
 │   │   ├── services/       API response model (OverallModel)
@@ -23,7 +24,7 @@ pulse-eco/
 │   │   ├── glance/         GlanceView and its model (runs in the glance process)
 │   │   └── settings/       input delegates: main-screen input, settings menu, country/city picker
 │   └── services/           HTTP service + cache, settings in Storage, cities, readings, colors,
-│                           text rendering, error codes, developer logging (DevLog)
+│                           text rendering, error codes, developer logging (DevLog, DevLogUi)
 └── test/                   Run No Evil unit tests ((:test) functions; stripped from app builds)
 ```
 
@@ -37,9 +38,10 @@ On watches with a glance list, the system runs the app in **glance mode**: a sep
 with 32-64 KB that loads only code annotated `(:glance)`. It constructs `App`, calls
 `initialize`, `onStart`, `getGlanceView` and `onStop`, and nothing else. That is why:
 
-- `App` is `(:glance)`, and its `initialize`/`onStart` stay light. The ViewModel, `AppView`,
-  delegates and the first fetch are created in `getInitialView`, which only the full widget calls.
-  A field initializer on `App` would run in the glance process too.
+- `App` is `(:glance)` and small: lifecycle logging, `getGlanceView`, and `getInitialView`, which
+  creates `Widget` (`Widget.mc`). `Widget` owns the ViewModel, `AppView`, the delegates and the
+  service callbacks, so none of that loads in the glance process. Strict lint reports the one
+  reference from `App` to `Widget` as "not available in all function scopes", which is expected.
 - Everything the glance calls is `(:glance)`: `DevLog`, the colors, `parseReading`, the settings
   getters, the cache helpers in `GetOverallService.mc` and `GlanceView.mc` itself. Calling
   non-glance code from the glance crashes with "symbol not found", and only at run time.

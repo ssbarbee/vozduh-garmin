@@ -57,7 +57,7 @@ class DetailsView extends WatchUi.View {
             for (var i = 0; i < layout.items.size(); i++) {
                 layout.items[i].draw(dc);
             }
-            DevLog.items("screen:details", layout.items);
+            DevLogUi.items("screen:details", layout.items);
             DevLog.value("screen:details", "message box", layout.messageBox);
         }
         var textArea = _textArea;

@@ -7,7 +7,7 @@ import Toybox.System;
 //!
 //! Debug builds compile this module. Release builds (`monkeyc -r`) compile the no-op module
 //! below instead. Arguments are still evaluated in release builds, so keep call sites cheap and
-//! put expensive formatting inside this module (see `lines` and `viewModel`).
+//! put expensive formatting inside this module (see `DevLogUi`).
 (:debug, :glance)
 module DevLog {
     function log(tag as String, message as String) as Void {
@@ -23,14 +23,6 @@ module DevLog {
         );
     }
 
-    //! Log the text items a layout draws, one per line.
-    function items(tag as String, items as Array<TextItem>) as Void {
-        log(tag, items.size() + " item(s)");
-        for (var i = 0; i < items.size(); i++) {
-            log(tag, "  " + i + ": " + items[i].toString());
-        }
-    }
-
     //! Log the app's memory use, e.g. to check the glance against its 32-64 KB limit.
     function memory(tag as String) as Void {
         var stats = System.getSystemStats();
@@ -41,52 +33,6 @@ module DevLog {
     function value(tag as String, label as String, v as Object?) as Void {
         log(tag, label + " = " + (v == null ? "null" : v.toString()));
     }
-
-    //! Log the text lines a screen is about to draw, with their colors.
-    function lines(tag as String, items as Array<LineModel>) as Void {
-        log(tag, items.size() + " line(s)");
-        for (var i = 0; i < items.size(); i++) {
-            var line = items[i];
-            var text = "";
-            if (line.prefixText != null) {
-                text += line.prefixText;
-            }
-            if (line.text != null) {
-                text += line.text;
-            }
-            if (line.suffixText != null) {
-                text += line.suffixText;
-            }
-            var color = line.textColor;
-            log(
-                tag,
-                "  " +
-                    i +
-                    ": '" +
-                    text +
-                    "'" +
-                    (color != null ? " color=#" + color.format("%06X") : "")
-            );
-        }
-    }
-
-    //! Log the shared ViewModel state.
-    function viewModel(vm as ViewModel) as Void {
-        var cachedDate = vm.cachedDate;
-        log(
-            "state",
-            "loading=" +
-                vm.loading +
-                " onboarding=" +
-                vm.showOnboarding +
-                " error='" +
-                vm.error +
-                "' hasData=" +
-                (vm.overallModel != null) +
-                " cachedDate=" +
-                (cachedDate != null ? cachedDate.toString() : "null")
-        );
-    }
 }
 
 (:release, :glance)
@@ -95,11 +41,5 @@ module DevLog {
 
     function memory(tag as String) as Void {}
 
-    function items(tag as String, items as Array<TextItem>) as Void {}
-
     function value(tag as String, label as String, v as Object?) as Void {}
-
-    function lines(tag as String, items as Array<LineModel>) as Void {}
-
-    function viewModel(vm as ViewModel) as Void {}
 }
