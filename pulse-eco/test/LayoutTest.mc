@@ -166,6 +166,26 @@ function worstCaseMessages() as Array<LineModel> {
 }
 
 (:test)
+function layout_noReadingsFitsScreen(logger as Test.Logger) as Boolean {
+    var dc = testScreenDc();
+    var values = new OverallValuesModel(null, null, null, null, null, null, null, null);
+    var vm = new ViewModel(false, false, "", new OverallModel("ramnicu-valcea", values), 5);
+    var items = layoutMessages(dc, buildMainLines(vm, "Ramnicu Valcea", false));
+    var problem = checkLayout(dc, items, null);
+    logger.debug("no readings: " + (problem == null ? "ok" : problem) + " rows=" + items.size());
+    Test.assertMessage(problem == null, problem == null ? "" : problem);
+    var drawn = "";
+    for (var i = 0; i < items.size(); i++) {
+        drawn += items[i].text + " ";
+    }
+    Test.assertEqual(
+        "No readings right now Sensors in Ramnicu Valcea aren't reporting. Press Start to retry ",
+        drawn
+    );
+    return true;
+}
+
+(:test)
 function layout_messagesFitScreen(logger as Test.Logger) as Boolean {
     var dc = testScreenDc();
     var items = layoutMessages(dc, worstCaseMessages());

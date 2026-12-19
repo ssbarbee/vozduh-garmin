@@ -1,19 +1,19 @@
 import Toybox.Lang;
 import Toybox.Test;
 
-// Main screen: buildMainLines(viewModel, isTouch) returns its messages, top to bottom; readings go to
-// the dashboard (buildDashboardModel, see LayoutTest.mc).
+// Main screen: buildMainLines(viewModel, cityLabel, isTouch) returns its messages, top to bottom;
+// readings go to the dashboard (buildDashboardModel, see LayoutTest.mc).
 
 (:test)
 function mainScreen_loadingShowsNothing(logger as Test.Logger) as Boolean {
-    var lines = buildMainLines(new ViewModel(true, false, "", null, null), false);
+    var lines = buildMainLines(new ViewModel(true, false, "", null, null), "Skopje", false);
     Test.assertEqual(0, lines.size());
     return true;
 }
 
 (:test)
 function mainScreen_onboardingShowsHint(logger as Test.Logger) as Boolean {
-    var lines = buildMainLines(new ViewModel(false, true, "", null, null), true);
+    var lines = buildMainLines(new ViewModel(false, true, "", null, null), "Skopje", true);
     Test.assertEqual(2, lines.size());
     Test.assertEqual("pulse.eco", lines[0].text);
     Test.assertEqual("Tap to pick a city", lines[1].text);
@@ -24,6 +24,7 @@ function mainScreen_onboardingShowsHint(logger as Test.Logger) as Boolean {
 function mainScreen_errorShowsMessage(logger as Test.Logger) as Boolean {
     var lines = buildMainLines(
         new ViewModel(false, false, "Server: Bad Request", null, null),
+        "Skopje",
         false
     );
     Test.assertEqual(2, lines.size());
@@ -36,7 +37,7 @@ function mainScreen_errorShowsMessage(logger as Test.Logger) as Boolean {
 function mainScreen_readingsGoToTheDashboard(logger as Test.Logger) as Boolean {
     var values = new OverallValuesModel("N/A", "N/A", "46", "76", "7", "66", "984", "57");
     var vm = new ViewModel(false, false, "", new OverallModel("skopje", values), 1797689613);
-    Test.assertEqual(0, buildMainLines(vm, false).size());
+    Test.assertEqual(0, buildMainLines(vm, "Skopje", false).size());
     Test.assert(buildDashboardModel(vm, "Skopje", 1797689613) != null);
     return true;
 }
@@ -56,9 +57,11 @@ function mainScreen_skipsMissingReadings(logger as Test.Logger) as Boolean {
 function mainScreen_saysWhenThereAreNoReadings(logger as Test.Logger) as Boolean {
     var values = new OverallValuesModel("N/A", "N/A", "N/A", "N/A", "N/A", "", "", "");
     var vm = new ViewModel(false, false, "", new OverallModel("skopje", values), 1797689613);
-    var lines = buildMainLines(vm, false);
-    Test.assertEqual("No data right now", lines[0].text);
-    Test.assertEqual("Press Start to retry", lines[1].text);
+    var lines = buildMainLines(vm, "Skopje", false);
+    Test.assertEqual(3, lines.size());
+    Test.assertEqual("No readings right now", lines[0].text);
+    Test.assertEqual("Sensors in Skopje aren't reporting.", lines[1].text);
+    Test.assertEqual("Press Start to retry", lines[2].text);
     return true;
 }
 

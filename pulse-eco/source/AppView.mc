@@ -118,7 +118,7 @@ class AppView extends WatchUi.View {
             cityName(getCitySettingValue()),
             Time.now().value()
         );
-        _lines = buildMainLines(viewModel, isTouchScreen());
+        _lines = buildMainLines(viewModel, cityName(getCitySettingValue()), isTouchScreen());
         DevLogUi.lines("screen:main", _lines);
         if (!viewModel.loading) {
             WatchUi.requestUpdate();
@@ -129,8 +129,13 @@ class AppView extends WatchUi.View {
 //! The main screen's messages (onboarding, errors, no data), top to bottom, each followed by what
 //! Start or a tap does there (mainSelectAction); readings go to the dashboard. Depends only on its
 //! arguments, so tests can call it.
+//! @param cityLabel the city's display name, for the no-readings message
 //! @param isTouch word the hints for a touch screen ("Tap to ...")
-function buildMainLines(viewModel as ViewModel, isTouch as Boolean) as Array<LineModel> {
+function buildMainLines(
+    viewModel as ViewModel,
+    cityLabel as String,
+    isTouch as Boolean
+) as Array<LineModel> {
     var lines = [] as Array<LineModel>;
     if (viewModel.loading) {
         return lines;
@@ -156,7 +161,9 @@ function buildMainLines(viewModel as ViewModel, isTouch as Boolean) as Array<Lin
         ) {
             return lines;
         }
-        lines.add(new LineModel({ :text => "No data right now" }));
+        // A quiet city (`"values": {}`): about a third of pulse.eco's cities at any time.
+        lines.add(new LineModel({ :text => "No readings right now" }));
+        lines.add(new LineModel({ :text => "Sensors in " + cityLabel + " aren't reporting." }));
     }
     lines.add(new LineModel({ :text => startHint(isTouch, "retry"), :textColor => HINT_COLOR }));
     return lines;
