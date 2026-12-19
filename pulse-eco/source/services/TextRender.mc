@@ -12,25 +12,34 @@ function renderText(
             :prefixTextColor as Number?,
             :textColor as Number?,
             :suffixTextColor as Number?,
-            :font as Number?,
+            :font as FontType?,
             :x as Number?,
             :y as Number?,
         }
-) {
-    var dc = params.get(:dc);
-    var x = params.get(:x) != null ? params.get(:x) : dc.getWidth() / 2;
-    var y = params.get(:y) != null ? params.get(:y) : dc.getHeight() / 2;
-    var font = params.get(:font) != null ? params.get(:font) : Graphics.FONT_TINY;
+) as Void {
+    var dc = params.get(:dc) as Dc;
+    var xParam = params.get(:x);
+    var x = xParam != null ? xParam : dc.getWidth() / 2;
+    var yParam = params.get(:y);
+    var y = yParam != null ? yParam : dc.getHeight() / 2;
+    var fontParam = params.get(:font);
+    var font = fontParam != null ? fontParam : Graphics.FONT_TINY;
 
-    var prefixText = params.get(:prefixText) != null ? params.get(:prefixText) : "";
-    var text = params.get(:text) != null ? params.get(:text) : "";
-    var suffixText = params.get(:suffixText) != null ? params.get(:suffixText) : "";
+    var prefixTextParam = params.get(:prefixText);
+    var prefixText = prefixTextParam != null ? prefixTextParam : "";
+    var textParam = params.get(:text);
+    var text = textParam != null ? textParam : "";
+    var suffixTextParam = params.get(:suffixText);
+    var suffixText = suffixTextParam != null ? suffixTextParam : "";
 
+    var prefixTextColorParam = params.get(:prefixTextColor);
     var prefixTextColor =
-        params.get(:prefixTextColor) != null ? params.get(:prefixTextColor) : Graphics.COLOR_WHITE;
-    var textColor = params.get(:textColor) != null ? params.get(:textColor) : Graphics.COLOR_WHITE;
+        prefixTextColorParam != null ? prefixTextColorParam : Graphics.COLOR_WHITE;
+    var textColorParam = params.get(:textColor);
+    var textColor = textColorParam != null ? textColorParam : Graphics.COLOR_WHITE;
+    var suffixTextColorParam = params.get(:suffixTextColor);
     var suffixTextColor =
-        params.get(:suffixTextColor) != null ? params.get(:suffixTextColor) : Graphics.COLOR_WHITE;
+        suffixTextColorParam != null ? suffixTextColorParam : Graphics.COLOR_WHITE;
 
     var prefixTextWidth = dc.getTextWidthInPixels(prefixText, font);
     var textWidth = dc.getTextWidthInPixels(text, font);
