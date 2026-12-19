@@ -7,3 +7,6 @@ prof_*
 .idea
 .DS_Store
 node_modules
+# Connect IQ developer keys
+*.der
+*.pem

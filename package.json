@@ -6,6 +6,7 @@
     "prettier": "3.1.1"
   },
   "scripts": {
+    "prettier:check": "prettier --check './pulse-eco/source/**/*.mc'",
     "prettier:fix": "prettier --write './pulse-eco/source/**/*.mc'"
   }
 }
