@@ -28,11 +28,12 @@ The widget needs a phone connection (Bluetooth) or Wi-Fi to fetch data.
 
 ## Supported devices
 
-111 color watches with Connect IQ API level 3.2.0 or later: Forerunner 55 to 970, fēnix 5 Plus
-to 9, epix, enduro, Venu (all families, including Venu 4 and X1), vivoactive 3 Music to 6,
-Approach S50/S70/S72, D2, Descent Mk2/Mk3/G2, MARQ and the Instinct 3 AMOLED and Crossover AMOLED.
-The full list is in [`pulse-eco/manifest.xml`](pulse-eco/manifest.xml). Monochrome watches
-(Instinct 2/3 Solar/E) aren't supported yet.
+119 watches with Connect IQ API level 3.2.0 or later: Forerunner 55 to 970, fēnix 5 Plus to 9,
+epix, enduro, Venu (all families, including Venu 4 and X1), vivoactive 3 Music to 6, Approach
+S50/S70/S72, D2, Descent Mk2/Mk3/G1/G2, MARQ and every Instinct from the Instinct 2 on. On the
+black-and-white Instincts and Descent G1 the level is spelled out ("Good" to "Hazardous") instead
+of colored, and the layout keeps clear of the subscreen. The full list is in
+[`pulse-eco/manifest.xml`](pulse-eco/manifest.xml).
 
 ## Development
 

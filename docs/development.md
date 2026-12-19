@@ -38,14 +38,14 @@ KEY="$HOME/.garmin/developer_key.der"
 ## npm scripts
 
 `scripts/ciq.sh` wraps the SDK tools. It finds the SDK through `current-sdk.cfg` and the key through
-`$CIQ_DEV_KEY` (default `~/.garmin/developer_key.der`), and it builds for `$CIQ_DEVICE` (default `fr255`).
+`$CIQ_DEV_KEY` (default `~/.garmin/developer_key.der`), and it builds for `$CIQ_DEVICE` (default `fr955`).
 
 | Command | Does |
 | --- | --- |
 | `npm run build` | debug build → `pulse-eco/bin/pulseeco.prg` |
-| `npm run lint` | strict type check + warnings (`CIQ_TYPECHECK=0..3`, default 3); clean today, fails on any error except the 3 expected glance-scope ones from `App` → `Widget` |
+| `npm run lint` | strict type check + warnings (`CIQ_TYPECHECK=0..3`, default 3); clean today, fails on any error not in `LINT_ALLOWED` (the glance-scope errors from `App` → `Widget`; the test bitmap helper on pre-4.0 devices) |
 | `npm test` / `npm test -- <name>` | unit tests in the simulator (starts it if needed); exits non-zero when any test fails |
-| `npm run test:devices` | unit tests on one device per screen size and shape (13 devices, ~10 min); logs in `pulse-eco/bin/test-<device>.log` |
+| `npm run test:devices` | unit tests on one device per screen size and shape (16 devices incl. 3 Instincts, ~13 min); logs in `pulse-eco/bin/test-<device>.log` |
 | `npm run sim` | build, run in the simulator, logs to `pulse-eco/bin/sim.log` |
 | `npm run package` | release `.iq` for every product in the manifest |
 | `npm run prettier:check` / `prettier:fix` | formatting |
@@ -56,11 +56,11 @@ The raw SDK commands below are what these scripts run.
 
 ```sh
 # compile for one device (any product id from manifest.xml)
-monkeyc -f pulse-eco/monkey.jungle -d fr255 -o pulse-eco/bin/pulseeco.prg -y "$KEY" -w
+monkeyc -f pulse-eco/monkey.jungle -d fr955 -o pulse-eco/bin/pulseeco.prg -y "$KEY" -w
 
 # run in the simulator
 connectiq &
-monkeydo pulse-eco/bin/pulseeco.prg fr255
+monkeydo pulse-eco/bin/pulseeco.prg fr955
 ```
 
 To replay onboarding, clear the app's `Application.Storage` data in the simulator
@@ -73,7 +73,7 @@ Debug builds log what every screen shows and why to the simulator console, which
 compile a no-op version of it.
 
 ```sh
-monkeydo pulse-eco/bin/pulseeco.prg fr255 | tee pulse-eco/bin/sim.log
+monkeydo pulse-eco/bin/pulseeco.prg fr955 | tee pulse-eco/bin/sim.log
 ```
 
 ```
@@ -137,7 +137,7 @@ Monkey C has no standalone linter, but the compiler's type checker and warnings 
 with no extra dependencies:
 
 ```sh
-monkeyc -f pulse-eco/monkey.jungle -d fr255 -o pulse-eco/bin/pulseeco.prg -y "$KEY" -l 3 -w
+monkeyc -f pulse-eco/monkey.jungle -d fr955 -o pulse-eco/bin/pulseeco.prg -y "$KEY" -l 3 -w
 ```
 
 `-l` sets the type-check level: `0` off, `1` gradual, `2` informative, `3` strict. Run `monkeyc -h`
@@ -164,10 +164,10 @@ Build with `--unit-test` and run in the simulator. Tests run **only** in the sim
 compiler strips `(:test)` code from non-test builds.
 
 ```sh
-monkeyc -f pulse-eco/monkey.jungle -d fr255 -o pulse-eco/bin/test.prg -y "$KEY" --unit-test
+monkeyc -f pulse-eco/monkey.jungle -d fr955 -o pulse-eco/bin/test.prg -y "$KEY" --unit-test
 connectiq &
-monkeydo pulse-eco/bin/test.prg fr255 -t                                # all tests
-monkeydo pulse-eco/bin/test.prg fr255 -t pm10ColorIsGreenWhenAirIsGood  # one test
+monkeydo pulse-eco/bin/test.prg fr955 -t                                # all tests
+monkeydo pulse-eco/bin/test.prg fr955 -t pm10ColorIsGreenWhenAirIsGood  # one test
 ```
 
 Tests live in `pulse-eco/test/`, which is in `base.sourcePath` in `monkey.jungle`. Name them
@@ -186,19 +186,20 @@ reads the `RESULTS` summary instead.
 
 ## Common changes
 
-- **Add a city:** add `[id, name, country]` to `CITIES` in `pulse-eco/source/services/Cities.mc`,
+- **Add a city:** add `[id, name, country]` to `allCities()` in `pulse-eco/source/services/Cities.mc`,
   where `id` is the pulse.eco subdomain. Check that `https://<id>.pulse.eco/rest/overall` returns
   PM values first; `https://pulse.eco/rest/city` lists every city.
 - **Add a device:** add an `<iq:product id="…"/>` to `pulse-eco/manifest.xml` (or use *Monkey C:
   Edit Products*), then download that device in SDK Manager. Check its API level
   (`connectIQVersion` in `~/Library/Application Support/Garmin/ConnectIQ/Devices/<id>/compiler.json`)
   against the APIs the app uses, and if it has a new screen size, add it to `test-devices` in
-  `scripts/ciq.sh` and run `npm run test:devices`.
+  `scripts/ciq.sh` and run `npm run test:devices`. A 1-bit device (`bitsPerPixel` 1) also needs
+  `<id>.excludeAnnotations = color` in `pulse-eco/monkey.jungle`.
 - **Change a screen:** lay it out in `screens/ScreenLayout.mc` as `TextItem`s and keep a
   `layout_*` test for its worst case, so `npm run test:devices` catches text that leaves the screen.
 - **Use something in the glance:** annotate it `(:glance)` and check memory on fr245 (32 KB): debug
   builds log `memory used=… total=…` under `screen:glance`.
-- **Add an error message:** add the code to `ERROR_CODE_MESSAGES` in
+- **Add an error message:** add the code to the dictionary in `errorCodeMessage`,
   `pulse-eco/source/services/ErrorCodes.mc`.
 
 ## Commits

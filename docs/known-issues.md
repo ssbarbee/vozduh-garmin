@@ -5,10 +5,6 @@ started (2026-12-19) are fixed, each with a unit test; see `git log --grep fix:`
 
 ## Gaps
 
-- **Monochrome watches aren't supported.** The Instinct 2/2S/2X/3 Solar/E/Crossover and
-  Descent G1 have 1-bit displays, where the air-quality colors (dark green, dark red) come out
-  black on black. They need a palette that doesn't rely on color before they go into
-  `manifest.xml`.
 - **Glances on low-memory watches show only what the widget fetched.** fr245, fr55, fenix 6,
   enduro and MARQ (Gen 1) refresh glances in the background: the system starts the glance, draws it
   and stops it before a web request can answer. Their glance shows the last data the widget

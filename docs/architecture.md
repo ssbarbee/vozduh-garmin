@@ -8,7 +8,7 @@ severity, for one of 55 cities. It has a full screen (dashboard, details, settin
 
 ```
 pulse-eco/
-├── manifest.xml            app id, type="widget", entry="App", 111 products, permissions
+├── manifest.xml            app id, type="widget", entry="App", 119 products, permissions
 ├── monkey.jungle           build config; sourcePath = source;test
 ├── resources/              strings, launcher icon, (empty) main layout
 ├── source/
@@ -29,7 +29,7 @@ pulse-eco/
 ```
 
 Every `.mc` file compiles into one global namespace. Free functions and global variables defined
-in one file (for example `getCitySettingValue()` or `ERROR_CODE_MESSAGES`) are used in others
+in one file (for example `getCitySettingValue()` or `errorCodeMessage()`) are used in others
 without imports. Only `Toybox.*` modules need `import`.
 
 ## Two processes: widget and glance
@@ -38,6 +38,10 @@ On watches with a glance list, the system runs the app in **glance mode**: a sep
 with 32-64 KB that loads only code annotated `(:glance)`. It constructs `App`, calls
 `initialize`, `onStart`, `getGlanceView` and `onStop`, and nothing else. That is why:
 
+- Global array and dictionary literals are created at startup in every process, the glance
+  included, whether or not they are annotated. Tables therefore live inside functions
+  (`allCities()`, `errorCodeMessage()`, `levelName()`): the 35-city constant used to take about
+  7 KB of fr245's 28 KB glance, and the glance went from 22 KB to 15.5 KB (debug) without it.
 - `App` is `(:glance)` and small: lifecycle logging, `getGlanceView`, and `getInitialView`, which
   creates `Widget` (`Widget.mc`). `Widget` owns the ViewModel, `AppView`, the delegates and the
   service callbacks, so none of that loads in the glance process. Strict lint reports the one
@@ -81,7 +85,7 @@ sequenceDiagram
                 Svc->>Store: save cachedDate + cachedData for this city
                 Svc-->>App: onSuccess(model, cached=false, now)
             else error
-                Svc-->>App: onError(ERROR_CODE_MESSAGES[code] or fallback)
+                Svc-->>App: onError(errorCodeMessage(code) or fallback)
             end
         end
         App->>View: updateView(viewModel)
@@ -133,6 +137,28 @@ screen. `npm run test:devices` runs them on one device per screen size and shape
   the largest box that fits under it.
 - Text colors go through `readableOnBlack`, which lifts dark scale colors (dark green, dark red,
   navy) to a brightness that reads on black, keeping the hue.
+
+### Black-and-white watches
+
+The Instinct 2/2S/2X/3 Solar/E/Crossover and Descent G1 have 1-bit screens. `monkey.jungle`
+builds them with the `(:mono)` variants of a few functions and every other watch with `(:color)`
+(`base.excludeAnnotations = mono`, and `<device>.excludeAnnotations = color` for each 1-bit
+device; a device line replaces the base value). A new 1-bit device needs its own line there.
+
+- `isMonochrome()` is true there. `displayColor` (used by `TextItem.draw` and the glance) turns
+  every non-black color white, because the device rounds grays and dark level colors to black.
+- No gauges (`hasGauges`). Instead the dashboard adds one centered word for the worse of the two
+  levels (`worseLevelWord`: Good, Moderate, Bad, Very bad, Hazardous); the details pages already
+  say it in words.
+- Their screens are semi-octagons: a square with 45° corner cuts of about 23% of the side
+  (measured on the simulator skins), handled by `isOctagonScreen`, `insideSafeArea`,
+  `safeHalfWidth` and `fitHalfHeight`.
+- Most have a subscreen window in the top-right corner (`WatchUi.getSubscreen()`, API 3.2.7).
+  It hides what the main screen draws under it, so `checkLayout` rejects boxes under it or its
+  ring, `placeStack` and the details title move below it, and message rows beside it either end
+  before it or skip below it. If a message still doesn't fit, `layoutMessages` drops the hint
+  line. The dashboard uses the window: the temperature goes inside it (`subscreenTemperature`)
+  and the city beside it (`placeBesideSubscreen`), with the readings, level word and time below.
 
 ## Screens and input
 
@@ -190,11 +216,11 @@ Renaming a key silently resets that value for existing installs.
   2026-12-19, `/rest/overall` and `/rest/sensor` both answered 200 without credentials, although
   the pulse.eco API docs still say a login is required.
 - `GET https://pulse.eco/rest/city` → every city (55 on 2026-12-19) with names, country and
-  location; all 55 are `CITIES` in `services/Cities.mc`. 35 reported PM data that day; the others
+  location; all 55 are in `allCities()` (`services/Cities.mc`). 35 reported PM data that day; the others
   answer `"values": {}` and get the no-readings screen.
 - `GET https://{city}.pulse.eco/rest/sensor` → the sensor list (not used).
 
-To add a city, add `[id, name, country]` to `CITIES`, where `id` is its subdomain. Never rename an
+To add a city, add `[id, name, country]` to `allCities()`, where `id` is its subdomain. Never rename an
 id: it is what users have stored. Names are ASCII because watch fonts lack most diacritics.
 
 ## Color scale
