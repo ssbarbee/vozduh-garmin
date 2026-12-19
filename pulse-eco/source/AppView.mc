@@ -64,6 +64,11 @@ class AppView extends WatchUi.View {
                 items[i].draw(dc);
             }
             DevLogUi.items("screen:main", items);
+            var inSubscreen = subscreenTemperature(dc, dashboard);
+            if (inSubscreen != null) {
+                inSubscreen.draw(dc);
+                DevLog.log("screen:main", "subscreen: " + inSubscreen.toString());
+            }
             return;
         }
 

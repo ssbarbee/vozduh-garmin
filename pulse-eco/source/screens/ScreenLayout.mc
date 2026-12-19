@@ -4,6 +4,7 @@ import Toybox.Math;
 import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
+import Toybox.WatchUi;
 
 //! Screen layouts as plain boxes, so tests can check them on every device class
 //! (`scripts/ciq.sh test-devices`): a layout tries its largest fonts first and keeps the first
@@ -27,6 +28,27 @@ function readableOnBlack(color as Number) as Number {
     g = (g * 0xc8) / brightest;
     b = (b * 0xc8) / brightest;
     return (r << 16) | (g << 8) | b;
+}
+
+//! True on 1-bit watches (Instinct, Descent G1). monkey.jungle builds those with the (:mono) code.
+(:glance, :color)
+function isMonochrome() as Boolean {
+    return false;
+}
+
+(:glance, :mono)
+function isMonochrome() as Boolean {
+    return true;
+}
+
+//! The color to draw `color` with: as is on color screens. 1-bit screens round every color to black
+//! or white, so grays and dark level colors would vanish on the black background: white instead.
+(:glance)
+function displayColor(color as Number) as Number {
+    if (isMonochrome() && color != Graphics.COLOR_BLACK && color != Graphics.COLOR_TRANSPARENT) {
+        return Graphics.COLOR_WHITE;
+    }
+    return color;
 }
 
 //! One line of text: centered on x, top at y.
@@ -53,7 +75,7 @@ class TextItem {
     }
 
     public function draw(dc as Dc) as Void {
-        dc.setColor(color, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(displayColor(color), Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, font, text, Graphics.TEXT_JUSTIFY_CENTER);
     }
 
@@ -70,13 +92,36 @@ class TextItem {
             "x" +
             height +
             " #" +
-            color.format("%06X")
+            displayColor(color).format("%06X")
         );
     }
 }
 
 function isRoundScreen() as Boolean {
-    return System.getDeviceSettings().screenShape != System.SCREEN_SHAPE_RECTANGLE;
+    return (
+        !isOctagonScreen() &&
+        System.getDeviceSettings().screenShape != System.SCREEN_SHAPE_RECTANGLE
+    );
+}
+
+//! Instinct-style screens: a square with three corners cut at 45 degrees and the subscreen in the
+//! fourth. Only 1-bit watches have them, so only the (:mono) build checks.
+(:color)
+function isOctagonScreen() as Boolean {
+    return false;
+}
+
+(:mono)
+function isOctagonScreen() as Boolean {
+    return System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_SEMI_OCTAGON;
+}
+
+//! The corner cut of an octagon screen, inset included: points with x + y below it (from any
+//! corner) are off the screen. Measured on the simulator skins: about 23% of the side.
+function octagonCut(dc as Dc) as Number {
+    var w = dc.getWidth();
+    var h = dc.getHeight();
+    return ((w < h ? w : h) * 23) / 100 + (screenInset(dc) * 3) / 2;
 }
 
 //! Width of the edge gauges on round screens.
@@ -85,9 +130,71 @@ function gaugePenWidth(dc as Dc) as Number {
     return w < 3 ? 3 : w;
 }
 
-//! How far text stays from the screen edge: clear of the gauges on round screens.
+//! Edge gauges: round color screens only. On 1-bit screens the level words do their job.
+function hasGauges() as Boolean {
+    return isRoundScreen() && !isMonochrome();
+}
+
+//! How far text stays from the screen edge: clear of the gauges where there are any.
 function screenInset(dc as Dc) as Number {
-    return isRoundScreen() ? gaugePenWidth(dc) * 2 + 2 : dc.getWidth() / 30;
+    if (hasGauges()) {
+        return gaugePenWidth(dc) * 2 + 2;
+    }
+    return isOctagonScreen() ? dc.getWidth() / 20 : dc.getWidth() / 30;
+}
+
+//! [x, y, w, h] of the subscreen window (Instinct, Descent G1). It hides whatever the main screen
+//! draws under it, so layouts keep clear of it. null on watches without one.
+function subscreenBox() as Array<Number>? {
+    if (WatchUi has :getSubscreen) {
+        var box = WatchUi.getSubscreen();
+        if (box != null) {
+            var x = box.x;
+            var y = box.y;
+            if (x != null && y != null) {
+                return [x, y, box.width, box.height];
+            }
+        }
+    }
+    return null;
+}
+
+//! The dark ring around the subscreen window, in pixels.
+const SUBSCREEN_MARGIN = 3;
+
+//! True if the box overlaps the subscreen or the ring around it.
+function underSubscreen(
+    sub as Array<Number>?,
+    x as Number,
+    y as Number,
+    w as Number,
+    h as Number
+) as Boolean {
+    if (sub == null) {
+        return false;
+    }
+    return (
+        x < sub[0] + sub[2] + SUBSCREEN_MARGIN &&
+        x + w > sub[0] - SUBSCREEN_MARGIN &&
+        y < sub[1] + sub[3] + SUBSCREEN_MARGIN &&
+        y + h > sub[1] - SUBSCREEN_MARGIN
+    );
+}
+
+//! The highest top for a box spanning [x, x + w] that keeps it below the subscreen, or `y` if it
+//! doesn't reach under the subscreen at that height.
+function belowSubscreen(
+    sub as Array<Number>?,
+    x as Number,
+    y as Number,
+    w as Number,
+    h as Number
+) as Number {
+    if (!underSubscreen(sub, x, y, w, h)) {
+        return y;
+    }
+    var clear = (sub as Array<Number>)[1] + (sub as Array<Number>)[3] + SUBSCREEN_MARGIN;
+    return y > clear ? y : clear;
 }
 
 //! True if the point lies in the area text may use.
@@ -95,6 +202,19 @@ function insideSafeArea(dc as Dc, px as Number, py as Number) as Boolean {
     var w = dc.getWidth();
     var h = dc.getHeight();
     var inset = screenInset(dc);
+    if (isOctagonScreen()) {
+        var c = octagonCut(dc);
+        return (
+            px >= inset &&
+            px <= w - inset &&
+            py >= inset &&
+            py <= h - inset &&
+            px + py >= c &&
+            px + (h - py) >= c &&
+            w - px + (h - py) >= c &&
+            w - px + py >= c
+        );
+    }
     if (!isRoundScreen()) {
         return px >= inset && px <= w - inset && py >= 0 && py <= h;
     }
@@ -108,6 +228,17 @@ function insideSafeArea(dc as Dc, px as Number, py as Number) as Boolean {
 function safeHalfWidth(dc as Dc, y as Number) as Number {
     var w = dc.getWidth();
     var inset = screenInset(dc);
+    if (isOctagonScreen()) {
+        var h = dc.getHeight();
+        if (y < inset || y > h - inset) {
+            return 0;
+        }
+        var c = octagonCut(dc);
+        var left = inset;
+        left = c - y > left ? c - y : left;
+        left = c - (h - y) > left ? c - (h - y) : left;
+        return w / 2 - left > 0 ? w / 2 - left : 0;
+    }
     if (!isRoundScreen()) {
         return w / 2 - inset;
     }
@@ -129,10 +260,14 @@ function boxInside(dc as Dc, x as Number, y as Number, w as Number, h as Number)
 //! null when every item (and the optional [x, y, w, h] box) is inside the safe area and no two
 //! items overlap, else what is wrong.
 function checkLayout(dc as Dc, items as Array<TextItem>, box as Array<Number>?) as String? {
+    var sub = subscreenBox();
     for (var i = 0; i < items.size(); i++) {
         var a = items[i];
         if (!boxInside(dc, a.x - a.width / 2, a.y, a.width, a.height)) {
             return "outside screen: " + a.toString();
+        }
+        if (underSubscreen(sub, a.x - a.width / 2, a.y, a.width, a.height)) {
+            return "under the subscreen: " + a.toString();
         }
         for (var j = i + 1; j < items.size(); j++) {
             var b = items[j];
@@ -152,6 +287,9 @@ function checkLayout(dc as Dc, items as Array<TextItem>, box as Array<Number>?) 
     if (box != null && !boxInside(dc, box[0], box[1], box[2], box[3])) {
         return "message box outside screen: " + box.toString();
     }
+    if (box != null && underSubscreen(sub, box[0], box[1], box[2], box[3])) {
+        return "message box under the subscreen: " + box.toString();
+    }
     return null;
 }
 
@@ -159,6 +297,15 @@ function checkLayout(dc as Dc, items as Array<TextItem>, box as Array<Number>?) 
 //! fits inside the safe area; for rectangles, half the screen height.
 function fitHalfHeight(dc as Dc, width as Number) as Number {
     var h = dc.getHeight();
+    if (isOctagonScreen()) {
+        // The row's left end (w/2 - half) must clear the corner cut: y >= cut - left end.
+        var left = dc.getWidth() / 2 - (width / 2 + 1);
+        var top = octagonCut(dc) - left;
+        var inset = screenInset(dc);
+        top = top < inset ? inset : top;
+        var fromCenter = h / 2 - top - 1;
+        return fromCenter > 0 ? fromCenter : 0;
+    }
     if (!isRoundScreen()) {
         return h / 2;
     }
@@ -180,6 +327,14 @@ function placeStack(dc as Dc, items as Array<TextItem>, height as Number) as Voi
     var y = (dc.getHeight() - height) / 2;
     y = y > bottom ? bottom : y;
     y = y < top ? top : y;
+    // Rows that would reach under the subscreen push the stack down (narrow ones fit beside it).
+    var sub = subscreenBox();
+    for (var i = 0; i < items.size(); i++) {
+        var item = items[i];
+        var left = item.x - item.width / 2;
+        var need = belowSubscreen(sub, left, y + item.y, item.width, item.height) - item.y;
+        y = need > y ? need : y;
+    }
     shiftItems(items, y);
 }
 
@@ -301,13 +456,18 @@ function dashboardItems(
     var gap = compact ? 0 : dc.getHeight() / 50;
     var items = [] as Array<TextItem>;
     var y = 0;
+    // Instinct-style screens: the city goes beside the subscreen and the temperature into it
+    // (subscreenTemperature), so the rest of the stack fits below it.
+    var sub = subscreenBox();
 
     var cityText = compact ? fitText(dc, model.city, small, dc.getWidth() / 2) : model.city;
     var city = new TextItem(dc, cityText, small, Graphics.COLOR_LT_GRAY);
     city.x = cx;
     city.y = y;
-    items.add(city);
-    y += city.height + gap;
+    if (sub == null) {
+        items.add(city);
+        y += city.height + gap;
+    }
 
     // One column per reported pollutant: label above the number.
     var labels = [] as Array<TextItem>;
@@ -355,6 +515,15 @@ function dashboardItems(
     }
     y += labels[0].height + numbers[0].height;
 
+    // 1-bit screens can't show the level colors: the worse of the two levels, in a word.
+    if (isMonochrome()) {
+        var level = new TextItem(dc, worseLevelWord(pm10, pm25), small, Graphics.COLOR_WHITE);
+        level.x = cx;
+        level.y = y;
+        items.add(level);
+        y += level.height;
+    }
+
     if (!compact) {
         var unit = new TextItem(
             dc,
@@ -370,7 +539,7 @@ function dashboardItems(
     y += gap;
 
     var temperatureValue = model.temperature;
-    if (temperatureValue != null) {
+    if (temperatureValue != null && sub == null) {
         var temperature = new TextItem(
             dc,
             temperatureValue + "°C",
@@ -400,13 +569,63 @@ function dashboardItems(
     y += footer.height;
 
     placeStack(dc, items, y);
+    if (sub != null) {
+        placeBesideSubscreen(dc, city, model.city, sub);
+        // The stack starts below the city row (a narrow stack could otherwise rise beside it).
+        var below = city.y + city.height;
+        if (items[0].y < below) {
+            shiftItems(items, below - items[0].y);
+        }
+        items.add(city);
+    }
     return items;
+}
+
+//! Put a row left of the subscreen, vertically centered on it, shortened to the room between the
+//! screen edge and the subscreen's ring.
+function placeBesideSubscreen(
+    dc as Dc,
+    item as TextItem,
+    text as String,
+    sub as Array<Number>
+) as Void {
+    var y = sub[1] + (sub[3] - item.height) / 2;
+    y = y < screenInset(dc) ? screenInset(dc) : y;
+    var upper = safeHalfWidth(dc, y);
+    var lower = safeHalfWidth(dc, y + item.height);
+    var left = dc.getWidth() / 2 - (upper < lower ? upper : lower) + 1;
+    var right = sub[0] - SUBSCREEN_MARGIN - 1;
+    item.text = fitText(dc, text, item.font, right - left);
+    item.width = dc.getTextWidthInPixels(item.text, item.font);
+    item.x = (left + right) / 2;
+    item.y = y;
+}
+
+//! The temperature for the subscreen window ("-20°"), centered in it, in the largest font that
+//! fits; null without a subscreen or a temperature.
+function subscreenTemperature(dc as Dc, model as DashboardModel) as TextItem? {
+    var sub = subscreenBox();
+    var temperature = model.temperature;
+    if (sub == null || temperature == null) {
+        return null;
+    }
+    var fonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
+    var item = new TextItem(dc, temperature + "°", Graphics.FONT_XTINY, Graphics.COLOR_WHITE);
+    for (var i = 0; i < fonts.size(); i++) {
+        item = new TextItem(dc, temperature + "°", fonts[i], Graphics.COLOR_WHITE);
+        if (item.width <= (sub[2] * 3) / 4 && item.height <= sub[3]) {
+            break;
+        }
+    }
+    item.x = sub[0] + sub[2] / 2;
+    item.y = sub[1] + (sub[3] - item.height) / 2;
+    return item;
 }
 
 //! Edge gauges on round screens: PM10 fills up the left edge, PM2.5 the right, in proportion to
 //! the top of their scale and in their level color.
 function drawGauges(dc as Dc, model as DashboardModel) as Void {
-    if (!isRoundScreen()) {
+    if (!hasGauges()) {
         return;
     }
     if (dc has :setAntiAlias) {
@@ -492,6 +711,7 @@ function detailsItems(
     // As high as the title fits, but not above the top tenth of the screen.
     var y = cy - fitHalfHeight(dc, title.width);
     y = y < dc.getHeight() / 10 ? dc.getHeight() / 10 : y;
+    y = belowSubscreen(subscreenBox(), cx - title.width / 2, y, title.width, title.height);
     title.x = cx;
     title.y = y;
     layout.items.add(title);
@@ -555,6 +775,10 @@ function layoutMessages(dc as Dc, lines as Array<LineModel>) as Array<TextItem> 
             return items;
         }
     }
+    // Small Instinct screens: the hint goes first (Start still does what it said).
+    if (lines.size() > 1) {
+        return layoutMessages(dc, lines.slice(0, lines.size() - 1) as Array<LineModel>);
+    }
     return items;
 }
 
@@ -592,6 +816,7 @@ function wrapMessages(
     top as Number
 ) as Array<TextItem> {
     var items = [] as Array<TextItem>;
+    var sub = subscreenBox();
     var y = top;
     for (var k = 0; k < lines.size(); k++) {
         var font = k == 0 ? mainFont : hintFont;
@@ -605,6 +830,16 @@ function wrapMessages(
             var upper = safeHalfWidth(dc, y);
             var lower = safeHalfWidth(dc, y + rowHeight);
             var half = (upper < lower ? upper : lower) - 1;
+            // Beside the subscreen a centered row must end before it; if that leaves too little
+            // room, the row goes below it.
+            if (sub != null && underSubscreen(sub, 0, y, dc.getWidth(), rowHeight)) {
+                var beside = sub[0] - dc.getWidth() / 2 - SUBSCREEN_MARGIN - 1;
+                if (beside < dc.getWidth() / 6) {
+                    y = sub[1] + sub[3] + SUBSCREEN_MARGIN;
+                    continue;
+                }
+                half = half < beside ? half : beside;
+            }
             var parts = takeWords(dc, rest, font, half > 0 ? half * 2 : 1);
             var item = new TextItem(
                 dc,

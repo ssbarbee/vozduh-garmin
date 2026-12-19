@@ -7,6 +7,15 @@ import Toybox.Test;
 // screen shape. `scripts/ciq.sh test-devices` runs them on one device of every size class.
 
 (:test)
+function colors_displayColorKeepsTextVisible(logger as Test.Logger) as Boolean {
+    // On 1-bit screens anything but black draws white (grays would round to black); else as is.
+    Test.assertEqual(isMonochrome() ? Graphics.COLOR_WHITE : 0x555555, displayColor(0x555555));
+    Test.assertEqual(isMonochrome() ? Graphics.COLOR_WHITE : 0x00c800, displayColor(0x00c800));
+    Test.assertEqual(Graphics.COLOR_BLACK, displayColor(Graphics.COLOR_BLACK));
+    return true;
+}
+
+(:test)
 function colors_readableOnBlackBrightensDarkColors(logger as Test.Logger) as Boolean {
     Test.assertEqual(0x00c800, readableOnBlack(0x006400));
     Test.assertEqual(0xc80000, readableOnBlack(0x8b0000));
@@ -76,6 +85,8 @@ function dashboard_noModelWithoutReadings(logger as Test.Logger) as Boolean {
     return true;
 }
 
+//! API 4+ watches only have createBufferedBitmap; older ones only the constructor. Strict lint on
+//! pre-4.0 devices flags the guarded createBufferedBitmap branch; ciq.sh allows that one error.
 function testScreenDc() as Dc {
     var settings = System.getDeviceSettings();
     var options = { :width => settings.screenWidth, :height => settings.screenHeight };
@@ -106,8 +117,11 @@ function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
             numberHeight = items[i].height;
         }
     }
+    var sub = subscreenBox();
     logger.debug(
-        System.getDeviceSettings().partNumber +
+        (isMonochrome() ? "mono " : "") +
+            (sub != null ? "subscreen=" + sub.toString() + " " : "") +
+            System.getDeviceSettings().partNumber +
             " " +
             dc.getWidth() +
             "x" +
@@ -127,6 +141,20 @@ function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
     onePollutant.temperature = null;
     var problem2 = checkLayout(dc, layoutDashboard(dc, onePollutant), null);
     Test.assertMessage(problem2 == null, problem2 == null ? "" : problem2);
+    // The subscreen (Instinct) shows the temperature, inside its window.
+    var inSubscreen = subscreenTemperature(dc, worstCaseDashboard());
+    var box = subscreenBox();
+    Test.assertEqual(box != null, inSubscreen != null);
+    if (box != null && inSubscreen != null) {
+        Test.assertEqual("-20°", inSubscreen.text);
+        Test.assert(inSubscreen.width <= box[2] && inSubscreen.height <= box[3]);
+    }
+    // 1-bit screens say the level in a word.
+    var words = "";
+    for (var i = 0; i < items.size(); i++) {
+        words += items[i].text + " ";
+    }
+    Test.assertEqual(isMonochrome(), words.find("Hazardous") != null);
     // Old data: the footer is the date and time, in amber.
     var stale = worstCaseDashboard();
     stale.stale = true;
@@ -157,6 +185,15 @@ function layout_detailsFitScreen(logger as Test.Logger) as Boolean {
     return true;
 }
 
+//! Every word of the message is drawn, then the hint. Only octagon (Instinct) screens may leave
+//! the hint out to make room.
+function assertMessageDrawn(message as String, hint as String, drawn as String) as Void {
+    if (isOctagonScreen() && drawn.equals(message)) {
+        return;
+    }
+    Test.assertEqual(message + hint, drawn);
+}
+
 //! The longest message the main screen shows, with its hint.
 function worstCaseMessages() as Array<LineModel> {
     return [
@@ -178,7 +215,11 @@ function layout_noReadingsFitsScreen(logger as Test.Logger) as Boolean {
     for (var i = 0; i < items.size(); i++) {
         drawn += items[i].text + " ";
     }
-    Test.assertEqual("No readings from Ramnicu Valcea right now Press Start to retry ", drawn);
+    assertMessageDrawn(
+        "No readings from Ramnicu Valcea right now ",
+        "Press Start to retry ",
+        drawn
+    );
     return true;
 }
 
@@ -205,7 +246,7 @@ function layout_messagesFitScreen(logger as Test.Logger) as Boolean {
     for (var i = 0; i < items.size(); i++) {
         drawn += items[i].text + " ";
     }
-    Test.assertEqual("Server: Resource Moved Permanently Press Start to pick a city ", drawn);
+    assertMessageDrawn("Server: Resource Moved Permanently ", "Press Start to pick a city ", drawn);
     return true;
 }
 

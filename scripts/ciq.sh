@@ -3,7 +3,7 @@
 #
 #   scripts/ciq.sh build   [device]      debug build  -> pulse-eco/bin/pulseeco.prg
 #   scripts/ciq.sh lint    [device]      strict type check + warnings (CIQ_TYPECHECK=0..3, default 3);
-#                                        fails on any error but the 3 expected glance-scope ones
+#                                        fails on any error but the expected ones (LINT_ALLOWED)
 #   scripts/ciq.sh test    [testName]    Run No Evil unit tests in the simulator (all, or one)
 #   scripts/ciq.sh test-devices [dev..]  unit tests (layout fit included) on one device per screen
 #                                        size class; logs -> pulse-eco/bin/test-<device>.log
@@ -25,6 +25,8 @@ fail() { echo "ciq: $*" >&2; exit 1; }
 
 # Strict-lint errors that are expected (see the lint command).
 LINT_ALLOWED="source/App\.mc:[0-9,]+: Value '(Widget|initialize|start)' not available in all function scopes"
+# The layout tests' bitmap helper guards createBufferedBitmap with `has`; pre-4.0 devices flag it.
+LINT_ALLOWED="$LINT_ALLOWED|test/LayoutTest\.mc:[0-9,]+: Value '\\$\.Toybox\.Graphics\.ResourceReference\.get' is not supported for device"
 
 CFG="$HOME/Library/Application Support/Garmin/ConnectIQ/current-sdk.cfg"
 [ -f "$CFG" ] || CFG="$HOME/.Garmin/ConnectIQ/current-sdk.cfg"
@@ -67,7 +69,7 @@ case "$cmd" in
     # strict checking reports as "not available in all function scopes". Anything else fails.
     unexpected="$(grep '^ERROR' "$log" | grep -vE "$LINT_ALLOWED" || true)"
     [ -z "$unexpected" ] || fail "lint: $(printf '%s\n' "$unexpected" | wc -l | tr -d ' ') error(s)"
-    echo "ciq: lint clean (allowed: the App -> Widget glance-scope errors)"
+    echo "ciq: lint clean (only the expected errors, see LINT_ALLOWED)"
     ;;
   test)
     compile "$OUT/test.prg" -d "$DEVICE" -w --unit-test
@@ -85,7 +87,7 @@ case "$cmd" in
     ;;
   test-devices)
     # One device per screen size and shape in the manifest: round 208..466, then rectangles.
-    devices="${*:-fr55 fr255s fr245 fr255 enduro3 fr265s venu3s fr265 fr965 fenix9pro51mm venusq venusq2 venux1}"
+    devices="${*:-fr55 fr255s fr245 fr255 enduro3 fr265s venu3s fr265 fr965 fenix9pro51mm venusq venusq2 venux1 instinct2 instinct2s instincte40mm}"
     failed=""
     for d in $devices; do
       log="$OUT/test-$d.log"

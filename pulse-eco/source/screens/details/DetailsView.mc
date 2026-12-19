@@ -72,41 +72,21 @@ class DetailsView extends WatchUi.View {
 //! The health message for a details page. Depends only on its arguments, so tests can call it.
 //! @param value the parsed reading, or null when the city doesn't report it right now
 function detailsMessage(detailsId as Number, value as Number?) as String {
-    var good = 0;
-    var moderate = 0;
-    var bad = 0;
-    var veryBad = 0;
-    if (detailsId == DETAILS_PM10) {
-        if (value == null) {
-            return "No PM10 reading right now.";
-        }
-        good = PM10_GOOD_AIR_QUALITY_UPPER_BOUND;
-        moderate = PM10_MODERATE_AIR_QUALITY_UPPER_BOUND;
-        bad = PM10_BAD_AIR_QUALITY_UPPER_BOUND;
-        veryBad = PM10_VERY_BAD_AIR_QUALITY_UPPER_BOUND;
-    } else if (detailsId == DETAILS_PM25) {
-        if (value == null) {
-            return "No PM2.5 reading right now.";
-        }
-        good = PM25_GOOD_AIR_QUALITY_UPPER_BOUND;
-        moderate = PM25_MODERATE_AIR_QUALITY_UPPER_BOUND;
-        bad = PM25_BAD_AIR_QUALITY_UPPER_BOUND;
-        veryBad = PM25_VERY_BAD_AIR_QUALITY_UPPER_BOUND;
-    } else {
+    if (detailsId != DETAILS_PM10 && detailsId != DETAILS_PM25) {
         return "Not supported details view.";
     }
-
-    if (value > veryBad) {
-        return "Hazardous air quality! Health warning of emergency conditions: everyone is likely to be affected.";
+    if (value == null) {
+        return detailsId == DETAILS_PM10
+            ? "No PM10 reading right now."
+            : "No PM2.5 reading right now.";
     }
-    if (value > bad) {
-        return "Very bad air quality. Everyone may feel health effects, sensitive groups more seriously.";
-    }
-    if (value > moderate) {
-        return "Bad air quality. Unhealthy for sensitive groups: people with heart or lung disease, older adults and children.";
-    }
-    if (value > good) {
-        return "Moderate air quality. Acceptable, but a moderate health concern for a very small number of people.";
-    }
-    return "Good air quality. Air pollution poses little or no risk.";
+    return (
+        [
+            "Good air quality. Air pollution poses little or no risk.",
+            "Moderate air quality. Acceptable, but a moderate health concern for a very small number of people.",
+            "Bad air quality. Unhealthy for sensitive groups: people with heart or lung disease, older adults and children.",
+            "Very bad air quality. Everyone may feel health effects, sensitive groups more seriously.",
+            "Hazardous air quality! Health warning of emergency conditions: everyone is likely to be affected.",
+        ] as Array<String>
+    )[airQualityLevel(detailsId, value)];
 }

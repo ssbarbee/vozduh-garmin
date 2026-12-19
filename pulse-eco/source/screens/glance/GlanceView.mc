@@ -151,7 +151,7 @@ class PulseGlanceView extends WatchUi.GlanceView {
 
         var message = model.message;
         if (message != null) {
-            dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(displayColor(Graphics.COLOR_LT_GRAY), Graphics.COLOR_TRANSPARENT);
             dc.drawText(0, y, font, message, Graphics.TEXT_JUSTIFY_LEFT);
             DevLog.memory("screen:glance");
             DevLog.log("screen:glance", "'" + title + "' / '" + message + "'");
@@ -190,14 +190,12 @@ class PulseGlanceView extends WatchUi.GlanceView {
         if (value == null) {
             return x;
         }
-        dc.setColor(Graphics.COLOR_LT_GRAY, Graphics.COLOR_TRANSPARENT);
+        dc.setColor(displayColor(Graphics.COLOR_LT_GRAY), Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, font, label, Graphics.TEXT_JUSTIFY_LEFT);
         x += dc.getTextWidthInPixels(label, font);
         var text = value.toString();
-        dc.setColor(
-            isPm10 ? getPollutionPM10ColorValue(value) : getPollutionPM25ColorValue(value),
-            Graphics.COLOR_TRANSPARENT
-        );
+        var color = isPm10 ? getPollutionPM10ColorValue(value) : getPollutionPM25ColorValue(value);
+        dc.setColor(displayColor(readableOnBlack(color)), Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, font, text, Graphics.TEXT_JUSTIFY_LEFT);
         return x + dc.getTextWidthInPixels(text + "  ", font);
     }

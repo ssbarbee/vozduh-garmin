@@ -1,2 +1,14 @@
 project.manifest = manifest.xml
 base.sourcePath = source;test
+
+# 1-bit watches compile the (:mono) code, every other watch the (:color) code (isMonochrome in
+# screens/ScreenLayout.mc). A device line replaces the base value, so each lists only "color".
+base.excludeAnnotations = mono
+descentg1.excludeAnnotations = color
+instinct2.excludeAnnotations = color
+instinct2s.excludeAnnotations = color
+instinct2x.excludeAnnotations = color
+instinct3solar45mm.excludeAnnotations = color
+instinctcrossover.excludeAnnotations = color
+instincte40mm.excludeAnnotations = color
+instincte45mm.excludeAnnotations = color

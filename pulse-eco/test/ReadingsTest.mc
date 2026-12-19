@@ -36,3 +36,25 @@ function readings_detailsPagesOnlyForReportedPollutants(logger as Test.Logger) a
     Test.assertEqual(0, availableDetailsIds(null).size());
     return true;
 }
+
+(:test)
+function readings_levelsFollowTheBounds(logger as Test.Logger) as Boolean {
+    var pm10 = [0, 20, 21, 50, 51, 100, 101, 180, 181, 900];
+    var pm10Levels = [0, 0, 1, 1, 2, 2, 3, 3, 4, 4];
+    for (var i = 0; i < pm10.size(); i++) {
+        Test.assertEqual(pm10Levels[i], airQualityLevel(DETAILS_PM10, pm10[i]));
+    }
+    var pm25 = [10, 11, 35, 36, 60, 61, 110, 111];
+    var pm25Levels = [0, 1, 1, 2, 2, 3, 3, 4];
+    for (var i = 0; i < pm25.size(); i++) {
+        Test.assertEqual(pm25Levels[i], airQualityLevel(DETAILS_PM25, pm25[i]));
+    }
+    Test.assertEqual("Good", levelWord(DETAILS_PM10, 5));
+    Test.assertEqual("Very bad", levelWord(DETAILS_PM25, 100));
+    Test.assertEqual("Hazardous", levelWord(DETAILS_PM10, 888));
+    Test.assertEqual("Bad", worseLevelWord(60, 20));
+    Test.assertEqual("Very bad", worseLevelWord(60, 100));
+    Test.assertEqual("Moderate", worseLevelWord(null, 20));
+    Test.assertEqual("Good", worseLevelWord(5, null));
+    return true;
+}

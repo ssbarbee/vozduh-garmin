@@ -36,3 +36,44 @@ function wrapIndex(index as Number, step as Number, count as Number) as Number {
     }
     return (((index + step) % count) + count) % count;
 }
+
+//! Air-quality level of a reading: 0 good, 1 moderate, 2 bad, 3 very bad, 4 hazardous, by the
+//! PM10_*/PM25_* upper bounds (ColorUtils.mc). A reading on a bound belongs to the lower level.
+function airQualityLevel(detailsId as Number, value as Number) as Number {
+    var bounds =
+        detailsId == DETAILS_PM10
+            ? [
+                  PM10_GOOD_AIR_QUALITY_UPPER_BOUND,
+                  PM10_MODERATE_AIR_QUALITY_UPPER_BOUND,
+                  PM10_BAD_AIR_QUALITY_UPPER_BOUND,
+                  PM10_VERY_BAD_AIR_QUALITY_UPPER_BOUND,
+              ]
+            : [
+                  PM25_GOOD_AIR_QUALITY_UPPER_BOUND,
+                  PM25_MODERATE_AIR_QUALITY_UPPER_BOUND,
+                  PM25_BAD_AIR_QUALITY_UPPER_BOUND,
+                  PM25_VERY_BAD_AIR_QUALITY_UPPER_BOUND,
+              ];
+    var level = 0;
+    while (level < bounds.size() && value > bounds[level]) {
+        level++;
+    }
+    return level;
+}
+
+//! One word per level, for screens that can't show the level colors.
+function levelWord(detailsId as Number, value as Number) as String {
+    return levelName(airQualityLevel(detailsId, value));
+}
+
+//! The level word of the worse of the two readings (either may be missing).
+function worseLevelWord(pm10 as Number?, pm25 as Number?) as String {
+    var level10 = pm10 != null ? airQualityLevel(DETAILS_PM10, pm10) : 0;
+    var level25 = pm25 != null ? airQualityLevel(DETAILS_PM25, pm25) : 0;
+    return levelName(level10 > level25 ? level10 : level25);
+}
+
+//! The word for a level (airQualityLevel).
+function levelName(level as Number) as String {
+    return (["Good", "Moderate", "Bad", "Very bad", "Hazardous"] as Array<String>)[level];
+}
