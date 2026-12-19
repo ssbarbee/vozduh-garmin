@@ -1,0 +1,37 @@
+import Toybox.Lang;
+import Toybox.Test;
+
+// A real /rest/overall payload for Skopje, captured 2026-12-19.
+
+(:test)
+function getOverallService_mapsApiPayload(logger as Test.Logger) as Boolean {
+    var service = new GetOverallService(null, null, null, "skopje");
+    var model = service.mapToOverallModel({
+        "cityName" => "skopje",
+        "values" => {
+            "no2" => "N/A",
+            "o3" => "N/A",
+            "pm25" => "46",
+            "pm10" => "76",
+            "temperature" => "7",
+            "humidity" => "66",
+            "pressure" => "984",
+            "noise_dba" => "57",
+        },
+    });
+    Test.assertEqual("skopje", model.cityName);
+    Test.assertEqual("76", model.values.pm10);
+    Test.assertEqual("46", model.values.pm25);
+    Test.assertEqual("7", model.values.temperature);
+    Test.assertEqual("66", model.values.humidity);
+    Test.assertEqual("984", model.values.pressure);
+    Test.assertEqual("N/A", model.values.no2);
+    return true;
+}
+
+(:test)
+function errorCodes_noConnectionMessage(logger as Test.Logger) as Boolean {
+    Test.assertEqual("Connect WiFi or Bluetooth!", ERROR_CODE_MESSAGES.get(-104));
+    Test.assert(ERROR_CODE_MESSAGES.get(999) == null);
+    return true;
+}
