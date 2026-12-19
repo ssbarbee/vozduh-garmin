@@ -98,7 +98,14 @@ function worstCaseDashboard() as DashboardModel {
 (:test)
 function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
     var dc = testScreenDc();
-    var problem = checkLayout(dc, layoutDashboard(dc, worstCaseDashboard()), null);
+    var items = layoutDashboard(dc, worstCaseDashboard());
+    var problem = checkLayout(dc, items, null);
+    var numberHeight = 0;
+    for (var i = 0; i < items.size(); i++) {
+        if (items[i].text.equals("888")) {
+            numberHeight = items[i].height;
+        }
+    }
     logger.debug(
         System.getDeviceSettings().partNumber +
             " " +
@@ -106,7 +113,12 @@ function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
             "x" +
             dc.getHeight() +
             ": " +
-            (problem == null ? "ok" : problem)
+            (problem == null ? "ok" : problem) +
+            " number=" +
+            numberHeight +
+            "px (largest tried: " +
+            dc.getFontHeight(Graphics.FONT_NUMBER_MEDIUM) +
+            "px)"
     );
     Test.assertMessage(problem == null, problem == null ? "" : problem);
 
