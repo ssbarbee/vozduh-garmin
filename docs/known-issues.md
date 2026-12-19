@@ -30,6 +30,13 @@ Delete each entry when it is fixed, or move it to a GitHub issue.
 8. **`renderText` drops prefix + text with no suffix.** Only three prefix/text/suffix combinations
    are drawn (`services/TextRender.mc:39-61`).
 9. **Typo:** "powerd by" (`AppView.mc:204`).
+10. **The noise key never matches.** The API sends `noise_dba`, but `mapToOverallModel` reads
+    `values["noiseDba"]` (`services/GetOverallService.mc:34`), so noise is always `null`. It isn't
+    shown today.
+11. **"N/A" values aren't handled.** The API sends the string `"N/A"` for missing values: `no2` and
+    `o3` were `"N/A"` for both Skopje and Strumica on 2026-12-19. `AppView` only null-checks, and
+    `"N/A".toNumber()` is `null`, so a city reporting `"N/A"` for pm10, pm25 or temperature would
+    likely crash in the color functions.
 
 ## Gaps
 

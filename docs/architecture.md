@@ -112,8 +112,10 @@ Renaming a key silently resets that value for existing installs.
 ## pulse.eco API
 
 - `GET https://{city}.pulse.eco/rest/overall` → `{ cityName, values: { no2, o3, pm25, pm10,
-  temperature, humidity, pressure, noiseDba } }`. Values arrive as **strings**, and any of them can
-  be missing for a given city. No authentication is used.
+  temperature, humidity, pressure, noise_dba } }`. Values arrive as **strings**. A missing value is
+  `"N/A"` or absent. No authentication is needed: on 2026-12-19, `/rest/overall` and `/rest/sensor`
+  both answered 200 without credentials, although the pulse.eco API docs still say a login is
+  required.
 - `GET https://{city}.pulse.eco/rest/sensor` → the sensor list. It is wired up in
   `GetAllSensorsService` but unused.
 
