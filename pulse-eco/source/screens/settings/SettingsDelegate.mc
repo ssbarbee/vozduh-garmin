@@ -58,6 +58,13 @@ class SettingsDelegate extends WatchUi.BehaviorDelegate {
         self.viewModel.showOnboarding = false;
     }
 
+    //! Start button or tap. In the widget carousel the base view never gets up/down, so this is
+    //! the only way into the details there.
+    public function onSelect() as Boolean {
+        DevLog.log("input", "select");
+        return self.onNextPage();
+    }
+
     //! Open the details pages (only for pollutants the city reports right now)
     //! @return true if handled, false otherwise
     public function onNextPage() as Boolean {
