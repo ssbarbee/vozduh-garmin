@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Connect IQ helper for this repo: build, lint, test, run in the simulator, package.
+#
+#   scripts/ciq.sh build   [device]      debug build  -> pulse-eco/bin/pulseeco.prg
+#   scripts/ciq.sh lint    [device]      strict type check + warnings (CIQ_TYPECHECK=0..3, default 3)
+#   scripts/ciq.sh test    [testName]    Run No Evil unit tests in the simulator (all, or one)
+#   scripts/ciq.sh sim     [device]      build, start the simulator, run; logs -> pulse-eco/bin/sim.log
+#   scripts/ciq.sh package               release .iq for every product -> pulse-eco/bin/pulseeco.iq
+#
+# Environment: CIQ_DEVICE (default fr255), CIQ_DEV_KEY (default ~/.garmin/developer_key.der),
+# CIQ_TYPECHECK (lint level, default 3). The SDK comes from SDK Manager's current-sdk.cfg.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+JUNGLE="$ROOT/pulse-eco/monkey.jungle"
+OUT="$ROOT/pulse-eco/bin"
+DEVICE="${CIQ_DEVICE:-fr255}"
+KEY="${CIQ_DEV_KEY:-$HOME/.garmin/developer_key.der}"
+
+fail() { echo "ciq: $*" >&2; exit 1; }
+
+CFG="$HOME/Library/Application Support/Garmin/ConnectIQ/current-sdk.cfg"
+[ -f "$CFG" ] || CFG="$HOME/.Garmin/ConnectIQ/current-sdk.cfg"
+[ -f "$CFG" ] || fail "Connect IQ SDK not found: install one in SDK Manager and set it as current"
+SDK="$(tr -d '\n' < "$CFG")"
+BIN="${SDK%/}/bin"
+[ -x "$BIN/monkeyc" ] || fail "monkeyc not found in $BIN"
+[ -f "$KEY" ] || fail "developer key not found: $KEY (set CIQ_DEV_KEY; see docs/development.md)"
+
+mkdir -p "$OUT"
+
+compile() { # compile <output> [extra monkeyc args...]
+  local output="$1"; shift
+  "$BIN/monkeyc" -f "$JUNGLE" -o "$output" -y "$KEY" "$@"
+}
+
+simulator_running() {
+  pgrep -f "ConnectIQ.app/Contents/MacOS/simulator" >/dev/null 2>&1 || pgrep -f "$BIN/simulator" >/dev/null 2>&1
+}
+
+ensure_simulator() {
+  if ! simulator_running; then
+    echo "ciq: starting the simulator"
+    "$BIN/connectiq"
+    sleep 5
+  fi
+}
+
+cmd="${1:-}"
+[ $# -gt 0 ] && shift
+
+case "$cmd" in
+  build)
+    compile "$OUT/pulseeco.prg" -d "${1:-$DEVICE}" -w
+    ;;
+  lint)
+    compile "$OUT/lint.prg" -d "${1:-$DEVICE}" -l "${CIQ_TYPECHECK:-3}" -w
+    ;;
+  test)
+    compile "$OUT/test.prg" -d "$DEVICE" -w --unit-test
+    ensure_simulator
+    log="$OUT/test.log"
+    if [ -n "${1:-}" ]; then
+      "$BIN/monkeydo" "$OUT/test.prg" "$DEVICE" -t "$1" | tee "$log"
+    else
+      "$BIN/monkeydo" "$OUT/test.prg" "$DEVICE" -t | tee "$log"
+    fi
+    # monkeydo exits 0 even when tests fail: judge by the RESULTS summary.
+    grep -q '^RESULTS' "$log" || fail "no test RESULTS in output (did the simulator start?)"
+    if grep -qE '^FAILED' "$log"; then
+      fail "tests failed"
+    fi
+    ;;
+  sim)
+    compile "$OUT/pulseeco.prg" -d "${1:-$DEVICE}" -w
+    ensure_simulator
+    echo "ciq: running in the simulator, logs -> $OUT/sim.log (Ctrl-C to stop)"
+    "$BIN/monkeydo" "$OUT/pulseeco.prg" "${1:-$DEVICE}" | tee "$OUT/sim.log"
+    ;;
+  package)
+    compile "$OUT/pulseeco.iq" -e -r -w
+    ;;
+  *)
+    sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
+    [ -z "$cmd" ] || exit 1
+    ;;
+esac

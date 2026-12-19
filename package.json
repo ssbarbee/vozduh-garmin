@@ -6,7 +6,12 @@
     "prettier": "3.10.2"
   },
   "scripts": {
-    "prettier:check": "prettier --check './pulse-eco/source/**/*.mc'",
-    "prettier:fix": "prettier --write './pulse-eco/source/**/*.mc'"
+    "build": "scripts/ciq.sh build",
+    "lint": "scripts/ciq.sh lint",
+    "test": "scripts/ciq.sh test",
+    "sim": "scripts/ciq.sh sim",
+    "package": "scripts/ciq.sh package",
+    "prettier:check": "prettier --check './pulse-eco/{source,test}/**/*.mc'",
+    "prettier:fix": "prettier --write './pulse-eco/{source,test}/**/*.mc'"
   }
 }
