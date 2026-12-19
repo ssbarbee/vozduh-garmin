@@ -122,7 +122,7 @@ class DetailsView extends WatchUi.View {
                         "draw pm25=" +
                             overallModel.pm25 +
                             " color=#" +
-                            getPollutionPM10ColorValue(pm25Number).format("%06X")
+                            getPollutionPM25ColorValue(pm25Number).format("%06X")
                     );
 
                     renderText({
@@ -130,7 +130,7 @@ class DetailsView extends WatchUi.View {
                         :prefixText => "pm25: ",
                         :text => overallModel.pm25,
                         :suffixText => " μg/m3",
-                        :textColor => getPollutionPM10ColorValue(pm25Number),
+                        :textColor => getPollutionPM25ColorValue(pm25Number),
                         :font => font,
                         :y => dc.getHeight() / 5,
                     });

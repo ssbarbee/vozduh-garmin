@@ -110,7 +110,7 @@ function getPollutionPM25ColorValue(value as Number) {
         },
     ];
 
-    return getColorValue(SEGMENTS, 0, 200, value);
+    return getColorValue(SEGMENTS, 0, PM25_MAX_UPPER_BOUND, value);
 }
 
 function getTemperatureColorValue(value as Number) {
