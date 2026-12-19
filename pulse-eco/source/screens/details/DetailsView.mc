@@ -63,6 +63,10 @@ class DetailsView extends WatchUi.View {
     function onLayout(dc as Dc) as Void {
         if (viewModel.overallModel != null) {
             var message = self.getMessage();
+            DevLog.log(
+                "screen:details",
+                "layout id=" + self.detailsId + " message='" + message + "'"
+            );
             _textArea = new WatchUi.TextArea({
                 :text => message.toString(),
                 :color => Graphics.COLOR_WHITE,
@@ -78,7 +82,9 @@ class DetailsView extends WatchUi.View {
     // Called when this View is brought to the foreground. Restore
     // the state of this View and prepare it to be shown. This includes
     // loading resources into memory.
-    function onShow() as Void {}
+    function onShow() as Void {
+        DevLog.log("screen:details", "show id=" + self.detailsId);
+    }
 
     function onUpdate(dc as Dc) as Void {
         View.onUpdate(dc);
@@ -89,6 +95,13 @@ class DetailsView extends WatchUi.View {
                 var font = Graphics.FONT_XTINY;
                 if (detailsId == 0 and overallModel.pm10 != null) {
                     var pm10Number = overallModel.pm10.toNumber();
+                    DevLog.log(
+                        "screen:details",
+                        "draw pm10=" +
+                            overallModel.pm10 +
+                            " color=#" +
+                            getPollutionPM10ColorValue(pm10Number).format("%06X")
+                    );
 
                     renderText({
                         :dc => dc,
@@ -104,6 +117,13 @@ class DetailsView extends WatchUi.View {
                 }
                 if (detailsId == 1 and overallModel.pm25 != null) {
                     var pm25Number = overallModel.pm25.toNumber();
+                    DevLog.log(
+                        "screen:details",
+                        "draw pm25=" +
+                            overallModel.pm25 +
+                            " color=#" +
+                            getPollutionPM10ColorValue(pm25Number).format("%06X")
+                    );
 
                     renderText({
                         :dc => dc,

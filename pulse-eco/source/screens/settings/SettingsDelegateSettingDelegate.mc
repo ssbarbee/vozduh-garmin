@@ -30,8 +30,8 @@ class SettingsDelegateSettingDelegate extends WatchUi.Menu2InputDelegate {
     //! @param item The selected menu item
     public function onSelect(item as MenuItem) as Void {
         var id = item.getId() as String;
+        DevLog.log("input", "settings select id=" + id);
         if (id.equals("done")) {
-            System.println("onSelect done");
             self.onBack();
             WatchUi.requestUpdate();
             return;
@@ -62,15 +62,18 @@ class SettingsDelegateSettingDelegate extends WatchUi.Menu2InputDelegate {
             checkMenu.addItem(menuItem);
             // add check against storage for initial selection
         }
+        DevLog.value("screen:menu", "push city menu, checked", selectedCity);
         WatchUi.pushView(checkMenu, new $.Menu2SampleSubMenuDelegate(), WatchUi.SLIDE_UP);
     }
 
     //! Handle the back key being pressed
     public function onBack() as Void {
         var isOnboarded = getOnboardedValue();
-        System.println("onBack isOnboarded: " + isOnboarded);
+        DevLog.log("input", "settings back onboarded=" + isOnboarded);
+        DevLog.value("input", "settings back, selectedCity", selectedCity);
         if (!isOnboarded) {
             if (selectedCity == null) {
+                DevLog.log("screen:menu", "toast: Select a city!");
                 WatchUi.showToast("Select a city!", null);
                 return;
             }
@@ -111,6 +114,7 @@ class Menu2SampleSubMenuDelegate extends WatchUi.Menu2InputDelegate {
             cityItems[i].setChecked(item.getId().equals(cityItems[i].getId()));
         }
         selectedCity = item.getId();
+        DevLog.value("input", "city picked", selectedCity);
         WatchUi.requestUpdate();
     }
 

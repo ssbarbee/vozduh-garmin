@@ -27,6 +27,7 @@ class App extends Application.AppBase {
         // var getAllSensorsService = new GetAllSensorsService(method(:handleOnGetAllSensorsSuccess), method(:handleOnGetAllSensorsError));
         // getAllSensorsService.makeRequest();
         var isOnboarded = getOnboardedValue();
+        DevLog.log("app", "start onboarded=" + isOnboarded + " city=" + getCitySettingValue());
         if (isOnboarded) {
             self.fetchOverallData();
         } else {
@@ -37,6 +38,7 @@ class App extends Application.AppBase {
     }
 
     function fetchOverallData() {
+        DevLog.log("app", "fetch overall data");
         var getOverallService = new GetOverallService(
             method(:handleOnGetOverallSuccess),
             method(:handleOnGetOverallError),
@@ -54,6 +56,7 @@ class App extends Application.AppBase {
 
     // onStop() is called when your application is exiting
     function onStop(state as Dictionary?) as Void {
+        DevLog.log("app", "stop");
         // Position.enableLocationEvents(Position.LOCATION_DISABLE, method(:onPosition));
     }
 
@@ -83,6 +86,7 @@ class App extends Application.AppBase {
         cached as Boolean,
         cachedDate as Number
     ) {
+        DevLog.log("app", "overall success cached=" + cached + " cachedDate=" + cachedDate);
         if (cached == false) {
             self._view.hideProgressBar();
         }
@@ -95,11 +99,12 @@ class App extends Application.AppBase {
     }
 
     function handleOnGetOverallLoading() {
-        System.println("handleOnGetOverallLoading");
+        DevLog.log("app", "overall loading");
         self._view.showProgressBar();
     }
 
     function handleOnGetOverallError(errorMessage as String) {
+        DevLog.log("app", "overall error: " + errorMessage);
         self.viewModel.loading = false;
         self.viewModel.showOnboarding = false;
         self.viewModel.error = errorMessage;
@@ -109,6 +114,7 @@ class App extends Application.AppBase {
     }
 
     function updateUi() {
+        DevLog.viewModel(self.viewModel);
         _view.updateView(self.viewModel);
     }
 }

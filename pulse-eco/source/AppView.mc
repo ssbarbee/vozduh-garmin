@@ -18,6 +18,7 @@ class AppView extends WatchUi.View {
     // Load your resources here
     function onLayout(dc as Dc) as Void {
         setLayout(Rez.Layouts.MainLayout(dc));
+        DevLog.log("screen:main", "layout " + dc.getWidth() + "x" + dc.getHeight());
     }
 
     // Called when this View is brought to the foreground. Restore
@@ -25,8 +26,11 @@ class AppView extends WatchUi.View {
     // loading resources into memory.
     function onShow() as Void {
         var isOnboarded = getOnboardedValue();
-        System.println("onShow isOnboarded: " + isOnboarded);
         var refreshOverall = getRefreshOverall();
+        DevLog.log(
+            "screen:main",
+            "show onboarded=" + isOnboarded + " refreshOverall=" + refreshOverall
+        );
         if (isOnboarded and refreshOverall) {
             self._queuedProgressBar = true;
             setRefreshOverall(false);
@@ -77,7 +81,7 @@ class AppView extends WatchUi.View {
     function onHide() as Void {}
 
     function hideProgressBar() as Void {
-        System.println("hideProgressBar");
+        DevLog.log("progress", "hide, open=" + (_progressBar != null));
         _queuedProgressBar = false;
         if (_progressBar != null) {
             _progressBar = null;
@@ -87,11 +91,11 @@ class AppView extends WatchUi.View {
 
     function showProgressBar() as Void {
         _queuedProgressBar = true;
-        System.println("_queuedProgressBar=true");
+        DevLog.log("progress", "queued");
     }
 
     function _showProgressBar() as Void {
-        System.println("_showProgressBar");
+        DevLog.log("progress", "push Fetching...");
         _progressBar = new WatchUi.ProgressBar("Fetching...", null);
         WatchUi.pushView(_progressBar, null, WatchUi.SLIDE_DOWN);
     }
@@ -213,5 +217,6 @@ class AppView extends WatchUi.View {
             }
             WatchUi.requestUpdate();
         }
+        DevLog.lines("screen:main", _lines);
     }
 }

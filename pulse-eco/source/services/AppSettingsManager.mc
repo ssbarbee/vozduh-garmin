@@ -31,13 +31,16 @@ function getRefreshOverall() {
 }
 
 function setCityValue(value as String) {
+    DevLog.log("storage", "AppSettings.city = " + value);
     Storage.setValue("AppSettings.city", value);
 }
 
 function setOnboardedValue(value as Boolean) {
+    DevLog.log("storage", "AppSettings.onboarded = " + value);
     Storage.setValue("AppSettings.onboarded", value);
 }
 
 function setRefreshOverall(value as Boolean) {
+    DevLog.log("storage", "AppSettings.refreshOverall = " + value);
     Storage.setValue("AppSettings.refreshOverall", value);
 }

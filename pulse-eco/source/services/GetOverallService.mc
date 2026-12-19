@@ -38,7 +38,8 @@ class GetOverallService {
 
     function onReceive(responseCode as Number, data as Dictionary?) as Void {
         var timestampNow = Time.now().value();
-        // System.println("onReceive");
+        DevLog.log("http", "response " + responseCode + " city=" + self.city);
+        DevLog.value("http", "body", data);
         if (responseCode == 200 and data != null) {
             Storage.setValue(self._CACHED_DATE_KEY + "." + self.city, timestampNow);
             Storage.setValue(self._CACHED_DATA_KEY + "." + self.city, data);
@@ -48,6 +49,7 @@ class GetOverallService {
             var message = ERROR_CODE_MESSAGES.get(responseCode);
             var errorMessage =
                 message != null ? message : "Oops! Somethings wrong! " + responseCode;
+            DevLog.log("http", "error -> '" + errorMessage + "'");
             self.onError.invoke(errorMessage);
         }
     }
@@ -59,6 +61,10 @@ class GetOverallService {
         if (cachedDate != null) {
             if (timestampNow - cachedDate >= self._CACHE_DURATION_SECONDS) {
                 // expired cache
+                DevLog.log(
+                    "cache",
+                    "expired " + self.city + " age=" + (timestampNow - cachedDate) + "s"
+                );
                 Storage.deleteValue(self._CACHED_DATE_KEY + "." + self.city);
                 Storage.deleteValue(self._CACHED_DATA_KEY + "." + self.city);
             } else {
@@ -66,11 +72,13 @@ class GetOverallService {
             }
         }
         if (cachedData != null) {
+            DevLog.log("cache", "hit " + self.city + " age=" + (timestampNow - cachedDate) + "s");
             var overallModel = self.mapToOverallModel(cachedData);
             self.onSuccess.invoke(overallModel, true, cachedDate);
             return;
         }
 
+        DevLog.log("cache", "miss " + self.city);
         self.onLoading.invoke();
         var url = "https://" + self.city + ".pulse.eco/rest/overall";
         var options = {
@@ -79,7 +87,7 @@ class GetOverallService {
         };
 
         // Make the request
-        System.println("Making webrequest against: " + url);
+        DevLog.log("http", "GET " + url);
         Communications.makeWebRequest(url, null, options, method(:onReceive));
     }
 }

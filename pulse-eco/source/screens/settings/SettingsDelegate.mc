@@ -22,6 +22,7 @@ class SettingsDelegate extends WatchUi.BehaviorDelegate {
     //! Handle the menu event
     //! @return true if handled, false otherwise
     public function onMenu() as Boolean {
+        DevLog.log("input", "menu -> push Fine-Tune menu");
         // Generate a new Menu with a drawable Title
         var menu = new WatchUi.Menu2({
             :title => new MenuTitle({
@@ -41,6 +42,7 @@ class SettingsDelegate extends WatchUi.BehaviorDelegate {
     }
 
     public function onOnboardingFinish() {
+        DevLog.log("app", "onboarding finished");
         self.viewModel.showOnboarding = false;
     }
 
@@ -48,10 +50,11 @@ class SettingsDelegate extends WatchUi.BehaviorDelegate {
     //! @return true if handled, false otherwise
     public function onNextPage() as Boolean {
         if (self.viewModel.overallModel == null) {
+            DevLog.log("input", "page change ignored: no data");
             return true;
         }
 
-        System.println("Next page event");
+        DevLog.log("input", "next page -> push details id=0");
         var view = new DetailsView(0, self.viewModel);
         WatchUi.pushView(view, new DetailsDelegate(self.viewModel), WatchUi.SLIDE_UP);
         return true;
@@ -73,10 +76,11 @@ class DetailsDelegate extends WatchUi.BehaviorDelegate {
     //! @return true if handled, false otherwise
     public function onNextPage() as Boolean {
         if (self.viewModel.overallModel == null) {
+            DevLog.log("input", "page change ignored: no data");
             return true;
         }
-        System.println("Next page event");
         var nextDetailsId = (self.detailsId + 1) % 2;
+        DevLog.log("input", "next page -> details id=" + nextDetailsId);
         var view = new DetailsView(nextDetailsId, self.viewModel);
         self.detailsId = nextDetailsId;
         WatchUi.switchToView(view, self, WatchUi.SLIDE_IMMEDIATE);
@@ -87,10 +91,11 @@ class DetailsDelegate extends WatchUi.BehaviorDelegate {
     //! @return true if handled, false otherwise
     public function onPreviousPage() as Boolean {
         if (self.viewModel.overallModel == null) {
+            DevLog.log("input", "page change ignored: no data");
             return true;
         }
-        System.println("Previous page event");
         var nextDetailsId = (self.detailsId - 1) % 2;
+        DevLog.log("input", "previous page -> details id=" + nextDetailsId);
         var view = new DetailsView(nextDetailsId, self.viewModel);
         self.detailsId = nextDetailsId;
         WatchUi.switchToView(view, self, WatchUi.SLIDE_IMMEDIATE);
