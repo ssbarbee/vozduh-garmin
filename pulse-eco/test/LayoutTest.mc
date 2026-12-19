@@ -45,7 +45,7 @@ function testScreenDc() as Dc {
     var settings = System.getDeviceSettings();
     var options = { :width => settings.screenWidth, :height => settings.screenHeight };
     if (Graphics has :createBufferedBitmap) {
-        return Graphics.createBufferedBitmap(options).get().getDc();
+        return (Graphics.createBufferedBitmap(options).get() as Graphics.BufferedBitmap).getDc();
     }
     return (new Graphics.BufferedBitmap(options)).getDc();
 }

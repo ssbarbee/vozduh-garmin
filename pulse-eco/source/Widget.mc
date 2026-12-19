@@ -36,7 +36,7 @@ class Widget {
         getOverallService.makeRequest(force);
     }
 
-    function showOnboarding() {
+    function showOnboarding() as Void {
         var vm = self.viewModel;
         if (vm == null) {
             return;
@@ -51,7 +51,7 @@ class Widget {
         overallModel as OverallModel,
         cached as Boolean,
         cachedDate as Number
-    ) {
+    ) as Void {
         DevLog.log("app", "overall success cached=" + cached + " cachedDate=" + cachedDate);
         var vm = self.viewModel;
         if (vm == null) {
@@ -69,7 +69,7 @@ class Widget {
         self.updateUi();
     }
 
-    function handleOnGetOverallLoading() {
+    function handleOnGetOverallLoading() as Void {
         DevLog.log("app", "overall loading");
         var view = self._view;
         if (view != null) {
@@ -77,7 +77,7 @@ class Widget {
         }
     }
 
-    function handleOnGetOverallError(errorMessage as String) {
+    function handleOnGetOverallError(errorMessage as String) as Void {
         var vm = self.viewModel;
         if (vm == null) {
             return;
@@ -94,7 +94,7 @@ class Widget {
         self.updateUi();
     }
 
-    function updateUi() {
+    function updateUi() as Void {
         var vm = self.viewModel;
         if (vm == null) {
             return;
