@@ -504,3 +504,128 @@ function detailsItems(
     layout.messageBox = [cx - halfWidth, y, halfWidth * 2, bottom - y];
     return layout;
 }
+
+// --- Messages (main screen without readings) ------------------------------------------------
+
+//! Hints under a message ("Tap to retry").
+const HINT_COLOR = 0xaaaaaa;
+//! The cyan of the pulse.eco logo.
+const BRAND_COLOR = 0x21add0;
+
+//! The main screen's messages (buildMainLines) as centered, word-wrapped rows: the first message
+//! in the larger font of a pair, the rest (hints) in the smaller one. On round screens each row
+//! wraps at the circle's width at that height.
+function layoutMessages(dc as Dc, lines as Array<LineModel>) as Array<TextItem> {
+    var fonts =
+        [
+            [Graphics.FONT_SMALL, Graphics.FONT_TINY],
+            [Graphics.FONT_TINY, Graphics.FONT_XTINY],
+            [Graphics.FONT_XTINY, Graphics.FONT_XTINY],
+        ] as Array<Array<Graphics.FontType> >;
+    var items = [] as Array<TextItem>;
+    for (var i = 0; i < fonts.size(); i++) {
+        items = messageItems(dc, lines, fonts[i][0], fonts[i][1]);
+        if (checkLayout(dc, items, null) == null) {
+            return items;
+        }
+    }
+    return items;
+}
+
+//! Wrap the messages for a stack centered on the screen. The row widths depend on where the
+//! stack sits, which depends on its height, so wrap again until the height settles.
+function messageItems(
+    dc as Dc,
+    lines as Array<LineModel>,
+    mainFont as Graphics.FontType,
+    hintFont as Graphics.FontType
+) as Array<TextItem> {
+    var height = 0;
+    var items = [] as Array<TextItem>;
+    for (var pass = 0; pass < 4; pass++) {
+        var top = (dc.getHeight() - height) / 2;
+        items = wrapMessages(dc, lines, mainFont, hintFont, top);
+        if (items.size() == 0) {
+            return items;
+        }
+        var last = items[items.size() - 1];
+        var newHeight = last.y + last.height - top;
+        if (newHeight == height) {
+            break;
+        }
+        height = newHeight;
+    }
+    return items;
+}
+
+function wrapMessages(
+    dc as Dc,
+    lines as Array<LineModel>,
+    mainFont as Graphics.FontType,
+    hintFont as Graphics.FontType,
+    top as Number
+) as Array<TextItem> {
+    var items = [] as Array<TextItem>;
+    var y = top;
+    for (var k = 0; k < lines.size(); k++) {
+        var font = k == 0 ? mainFont : hintFont;
+        var color = lines[k].textColor;
+        var rest = lines[k].text;
+        if (k > 0) {
+            y += dc.getFontHeight(hintFont) / 3;
+        }
+        while (rest != null && rest.length() > 0) {
+            var rowHeight = dc.getFontHeight(font);
+            var upper = safeHalfWidth(dc, y);
+            var lower = safeHalfWidth(dc, y + rowHeight);
+            var half = (upper < lower ? upper : lower) - 1;
+            var parts = takeWords(dc, rest, font, half > 0 ? half * 2 : 1);
+            var item = new TextItem(
+                dc,
+                parts[0],
+                font,
+                color != null ? color : Graphics.COLOR_WHITE
+            );
+            item.x = dc.getWidth() / 2;
+            item.y = y;
+            items.add(item);
+            y += rowHeight;
+            rest = parts[1];
+        }
+    }
+    return items;
+}
+
+//! [row, rest]: the most whole words from the start of text that fit maxWidth, and what is left.
+//! A first word wider than maxWidth is shortened (fitText) rather than split.
+function takeWords(
+    dc as Dc,
+    text as String,
+    font as Graphics.FontType,
+    maxWidth as Number
+) as Array<String> {
+    var n = text.length();
+    if (dc.getTextWidthInPixels(text, font) <= maxWidth) {
+        return [text, ""];
+    }
+    var chars = text.toCharArray();
+    var cut = -1;
+    // The first word always goes on the row; each later word only while the row still fits.
+    for (var i = 0; i < n; i++) {
+        if (chars[i] != ' ') {
+            continue;
+        }
+        if (cut >= 0 && dc.getTextWidthInPixels(text.substring(0, i) as String, font) > maxWidth) {
+            break;
+        }
+        cut = i;
+    }
+    if (cut < 0) {
+        return [fitText(dc, text, font, maxWidth), ""];
+    }
+    var row = text.substring(0, cut) as String;
+    if (dc.getTextWidthInPixels(row, font) > maxWidth) {
+        row = fitText(dc, row, font, maxWidth);
+    }
+    return [row, text.substring(cut + 1, n) as String];
+}

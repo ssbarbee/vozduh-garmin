@@ -104,6 +104,55 @@ function layout_detailsFitScreen(logger as Test.Logger) as Boolean {
     return true;
 }
 
+//! The longest message the main screen shows, with its hint.
+function worstCaseMessages() as Array<LineModel> {
+    return [
+        new LineModel({ :text => "Server: Resource Moved Permanently" }),
+        new LineModel({ :text => "Press Start to pick a city", :textColor => HINT_COLOR }),
+    ];
+}
+
+(:test)
+function layout_messagesFitScreen(logger as Test.Logger) as Boolean {
+    var dc = testScreenDc();
+    var items = layoutMessages(dc, worstCaseMessages());
+    var problem = checkLayout(dc, items, null);
+    logger.debug(
+        "messages " +
+            dc.getWidth() +
+            "x" +
+            dc.getHeight() +
+            ": " +
+            (problem == null ? "ok" : problem) +
+            " rows=" +
+            items.size() +
+            " first=" +
+            (items.size() > 0 ? items[0].toString() : "-")
+    );
+    Test.assertMessage(problem == null, problem == null ? "" : problem);
+    // Nothing shortened: every word of every message is drawn.
+    var drawn = "";
+    for (var i = 0; i < items.size(); i++) {
+        drawn += items[i].text + " ";
+    }
+    Test.assertEqual("Server: Resource Moved Permanently Press Start to pick a city ", drawn);
+    return true;
+}
+
+(:test)
+function layout_wrapsWholeWords(logger as Test.Logger) as Boolean {
+    var dc = testScreenDc();
+    var font = Graphics.FONT_XTINY;
+    var width = dc.getTextWidthInPixels("Press Start", font);
+    var parts = takeWords(dc, "Press Start to retry", font, width);
+    Test.assertEqual("Press Start", parts[0]);
+    Test.assertEqual("to retry", parts[1]);
+    parts = takeWords(dc, "Unbreakable", font, 1);
+    Test.assertEqual("", parts[1]);
+    Test.assertEqual(0, layoutMessages(dc, [] as Array<LineModel>).size());
+    return true;
+}
+
 (:test)
 function layout_screensDrawWithoutErrors(logger as Test.Logger) as Boolean {
     var dc = testScreenDc();
@@ -116,6 +165,10 @@ function layout_screensDrawWithoutErrors(logger as Test.Logger) as Boolean {
     var details = layoutDetails(dc, DETAILS_PM10, 75);
     for (var i = 0; i < details.items.size(); i++) {
         details.items[i].draw(dc);
+    }
+    var messages = layoutMessages(dc, worstCaseMessages());
+    for (var i = 0; i < messages.size(); i++) {
+        messages[i].draw(dc);
     }
     var values = new OverallValuesModel("N/A", "N/A", "46", "76", "7", "66", "984", "57");
     var vm = new ViewModel(false, false, "", new OverallModel("skopje", values), 1797689613);
