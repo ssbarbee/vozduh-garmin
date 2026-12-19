@@ -46,3 +46,14 @@ function errorCodes_noConnectionMessage(logger as Test.Logger) as Boolean {
     Test.assert(ERROR_CODE_MESSAGES.get(999) == null);
     return true;
 }
+
+(:test)
+function overallCache_freshForFifteenMinutes(logger as Test.Logger) as Boolean {
+    Test.assert(!isCacheFresh(null, 1000));
+    Test.assert(isCacheFresh(1000, 1000));
+    Test.assert(isCacheFresh(1000, 1000 + 15 * 60 - 1));
+    Test.assert(!isCacheFresh(1000, 1000 + 15 * 60));
+    // A cache date in the future (clock moved back) is not trusted.
+    Test.assert(!isCacheFresh(2000, 1000));
+    return true;
+}

@@ -3,6 +3,9 @@ import Toybox.WatchUi;
 import Toybox.Lang;
 import Toybox.Time;
 
+//! Set by the menu's Refresh item: the next refresh skips the cache.
+var refreshForced as Boolean = false;
+
 class AppView extends WatchUi.View {
     private var _lines as Array<LineModel> = [];
     private var _progressBar as WatchUi.ProgressBar?;
@@ -32,9 +35,11 @@ class AppView extends WatchUi.View {
             "show onboarded=" + isOnboarded + " refreshOverall=" + refreshOverall
         );
         if (isOnboarded and refreshOverall) {
-            self._queuedProgressBar = true;
             setRefreshOverall(false);
-            self.refreshOverall.invoke();
+            var force = refreshForced;
+            refreshForced = false;
+            // A fetch queues the progress bar through onLoading; a cache hit doesn't.
+            self.refreshOverall.invoke(force);
         }
         if (self._queuedProgressBar) {
             self._showProgressBar();

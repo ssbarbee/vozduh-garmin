@@ -29,7 +29,7 @@ class App extends Application.AppBase {
         var isOnboarded = getOnboardedValue();
         DevLog.log("app", "start onboarded=" + isOnboarded + " city=" + getCitySettingValue());
         if (isOnboarded) {
-            self.fetchOverallData();
+            self.fetchOverallData(false);
         } else {
             self.showOnboarding();
         }
@@ -37,15 +37,16 @@ class App extends Application.AppBase {
         // Position.enableLocationEvents(Position.LOCATION_CONTINUOUS, method(:onPosition));
     }
 
-    function fetchOverallData() {
-        DevLog.log("app", "fetch overall data");
+    //! @param force skip the cache (menu: Refresh)
+    function fetchOverallData(force as Boolean) as Void {
+        DevLog.log("app", "fetch overall data force=" + force);
         var getOverallService = new GetOverallService(
             method(:handleOnGetOverallSuccess),
             method(:handleOnGetOverallError),
             method(:handleOnGetOverallLoading),
             getCitySettingValue()
         );
-        getOverallService.makeRequest();
+        getOverallService.makeRequest(force);
     }
 
     // function onPosition(info as Position.Info) as Void {
@@ -87,9 +88,7 @@ class App extends Application.AppBase {
         cachedDate as Number
     ) {
         DevLog.log("app", "overall success cached=" + cached + " cachedDate=" + cachedDate);
-        if (cached == false) {
-            self._view.hideProgressBar();
-        }
+        self._view.hideProgressBar();
         self.viewModel.loading = false;
         self.viewModel.showOnboarding = false;
         self.viewModel.error = "";

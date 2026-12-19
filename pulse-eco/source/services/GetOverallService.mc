@@ -4,6 +4,18 @@ import Toybox.Lang;
 import Toybox.Time;
 import Toybox.Application.Storage;
 
+//! How long a city's /rest/overall response is reused before the next fetch.
+const OVERALL_CACHE_SECONDS = 15 * 60;
+
+//! True while a response cached at `cachedDate` is young enough to reuse at `now` (epoch seconds).
+function isCacheFresh(cachedDate as Number?, now as Number) as Boolean {
+    if (cachedDate == null) {
+        return false;
+    }
+    var age = now - cachedDate;
+    return age >= 0 && age < OVERALL_CACHE_SECONDS;
+}
+
 class GetOverallService {
     public var onSuccess as Method;
     public var onError as Method;
@@ -11,8 +23,6 @@ class GetOverallService {
     public var city as String;
     private var _CACHED_DATE_KEY = "GetOverallService.cachedDate";
     private var _CACHED_DATA_KEY = "GetOverallService.cachedData";
-    // private var _CACHE_DURATION_SECONDS = 60 * 15; // 15 Minutes
-    private var _CACHE_DURATION_SECONDS = 1; // 15 Minutes
 
     public function initialize(onSuccess, onError, onLoading, city) {
         self.onSuccess = onSuccess as Method;
@@ -54,31 +64,29 @@ class GetOverallService {
         }
     }
 
-    function makeRequest() as Void {
+    //! Report the cached response if it is fresh, otherwise fetch. A stale response stays in
+    //! Storage until a new one replaces it.
+    //! @param force fetch even when the cache is fresh
+    function makeRequest(force as Boolean) as Void {
         var timestampNow = Time.now().value();
-        var cachedDate = Storage.getValue(self._CACHED_DATE_KEY + "." + self.city);
-        var cachedData = null;
-        if (cachedDate != null) {
-            if (timestampNow - cachedDate >= self._CACHE_DURATION_SECONDS) {
-                // expired cache
+        var cachedDate = Storage.getValue(self._CACHED_DATE_KEY + "." + self.city) as Number?;
+        if (!force && isCacheFresh(cachedDate, timestampNow)) {
+            var cachedData = Storage.getValue(self._CACHED_DATA_KEY + "." + self.city);
+            if (cachedData != null) {
                 DevLog.log(
                     "cache",
-                    "expired " + self.city + " age=" + (timestampNow - cachedDate) + "s"
+                    "hit " + self.city + " age=" + (timestampNow - cachedDate) + "s"
                 );
-                Storage.deleteValue(self._CACHED_DATE_KEY + "." + self.city);
-                Storage.deleteValue(self._CACHED_DATA_KEY + "." + self.city);
-            } else {
-                cachedData = Storage.getValue(self._CACHED_DATA_KEY + "." + self.city);
+                self.onSuccess.invoke(
+                    self.mapToOverallModel(cachedData as Dictionary),
+                    true,
+                    cachedDate
+                );
+                return;
             }
         }
-        if (cachedData != null) {
-            DevLog.log("cache", "hit " + self.city + " age=" + (timestampNow - cachedDate) + "s");
-            var overallModel = self.mapToOverallModel(cachedData);
-            self.onSuccess.invoke(overallModel, true, cachedDate);
-            return;
-        }
 
-        DevLog.log("cache", "miss " + self.city);
+        DevLog.log("cache", (force ? "forced refresh " : "miss ") + self.city);
         self.onLoading.invoke();
         var url = "https://" + self.city + ".pulse.eco/rest/overall";
         var options = {
@@ -86,7 +94,6 @@ class GetOverallService {
             :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON,
         };
 
-        // Make the request
         DevLog.log("http", "GET " + url);
         Communications.makeWebRequest(url, null, options, method(:onReceive));
     }

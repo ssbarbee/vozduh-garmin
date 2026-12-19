@@ -76,6 +76,13 @@ class SettingsDelegateSettingDelegate extends WatchUi.Menu2InputDelegate {
     public function onSelect(item as MenuItem) as Void {
         var id = item.getId() as String;
         DevLog.log("input", "settings select id=" + id);
+        if (id.equals("refresh")) {
+            DevLog.log("input", "refresh requested");
+            refreshForced = true;
+            setRefreshOverall(true);
+            self.onBack();
+            return;
+        }
         if (id.equals("done")) {
             self.onBack();
             WatchUi.requestUpdate();

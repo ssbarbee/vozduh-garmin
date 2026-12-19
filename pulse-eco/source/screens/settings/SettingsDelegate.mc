@@ -40,6 +40,9 @@ class SettingsDelegate extends WatchUi.BehaviorDelegate {
                 null
             )
         );
+        if (current != null) {
+            menu.addItem(new WatchUi.MenuItem("Refresh", "Fetch new data", "refresh", null));
+        }
         menu.addItem(new WatchUi.MenuItem("Done", null, "done", null));
         WatchUi.pushView(
             menu,
