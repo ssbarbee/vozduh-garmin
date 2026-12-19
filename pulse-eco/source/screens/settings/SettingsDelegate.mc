@@ -46,59 +46,64 @@ class SettingsDelegate extends WatchUi.BehaviorDelegate {
         self.viewModel.showOnboarding = false;
     }
 
-    //! Handle going to the next view
+    //! Open the details pages (only for pollutants the city reports right now)
     //! @return true if handled, false otherwise
     public function onNextPage() as Boolean {
-        if (self.viewModel.overallModel == null) {
-            DevLog.log("input", "page change ignored: no data");
+        var ids = detailsIdsFor(self.viewModel);
+        if (ids.size() == 0) {
+            DevLog.log("input", "next page ignored: no readings");
             return true;
         }
-
-        DevLog.log("input", "next page -> push details id=0");
-        var view = new DetailsView(0, self.viewModel);
-        WatchUi.pushView(view, new DetailsDelegate(self.viewModel), WatchUi.SLIDE_UP);
+        DevLog.log("input", "next page -> push details id=" + ids[0]);
+        WatchUi.pushView(
+            new DetailsView(ids[0], self.viewModel),
+            new DetailsDelegate(self.viewModel),
+            WatchUi.SLIDE_UP
+        );
         return true;
     }
 }
 
-//! This delegate is for the main page of our application that pushes the menu
-//! when the onMenu() behavior is received.
+//! The details pages that have data for the current ViewModel.
+function detailsIdsFor(viewModel as ViewModel) as Array<Number> {
+    var overall = viewModel.overallModel;
+    return availableDetailsIds(overall == null ? null : overall.values);
+}
+
+//! Pages through the details views (DETAILS_PM10, DETAILS_PM25) with wrap-around.
 class DetailsDelegate extends WatchUi.BehaviorDelegate {
-    private var detailsId = 0;
+    private var index as Number = 0;
     private var viewModel as ViewModel;
-    //! Constructor
+
     public function initialize(viewModel as ViewModel) {
         self.viewModel = viewModel;
         BehaviorDelegate.initialize();
     }
 
-    //! Handle going to the next view
-    //! @return true if handled, false otherwise
     public function onNextPage() as Boolean {
-        if (self.viewModel.overallModel == null) {
-            DevLog.log("input", "page change ignored: no data");
-            return true;
-        }
-        var nextDetailsId = (self.detailsId + 1) % 2;
-        DevLog.log("input", "next page -> details id=" + nextDetailsId);
-        var view = new DetailsView(nextDetailsId, self.viewModel);
-        self.detailsId = nextDetailsId;
-        WatchUi.switchToView(view, self, WatchUi.SLIDE_IMMEDIATE);
-        return true;
+        return self.page(1);
     }
 
-    //! Handle going to the previous view
-    //! @return true if handled, false otherwise
     public function onPreviousPage() as Boolean {
-        if (self.viewModel.overallModel == null) {
-            DevLog.log("input", "page change ignored: no data");
+        return self.page(-1);
+    }
+
+    private function page(step as Number) as Boolean {
+        var ids = detailsIdsFor(self.viewModel);
+        if (ids.size() < 2) {
+            DevLog.log("input", "page change ignored: " + ids.size() + " details page(s)");
             return true;
         }
-        var nextDetailsId = (self.detailsId - 1) % 2;
-        DevLog.log("input", "previous page -> details id=" + nextDetailsId);
-        var view = new DetailsView(nextDetailsId, self.viewModel);
-        self.detailsId = nextDetailsId;
-        WatchUi.switchToView(view, self, WatchUi.SLIDE_IMMEDIATE);
+        self.index = wrapIndex(self.index, step, ids.size());
+        DevLog.log(
+            "input",
+            (step > 0 ? "next" : "previous") + " page -> details id=" + ids[self.index]
+        );
+        WatchUi.switchToView(
+            new DetailsView(ids[self.index], self.viewModel),
+            self,
+            WatchUi.SLIDE_IMMEDIATE
+        );
         return true;
     }
 }
