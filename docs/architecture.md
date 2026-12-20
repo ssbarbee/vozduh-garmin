@@ -312,7 +312,7 @@ it, so the menu reads "Skopje", "Skopje - Aerodrom", ...; the main screen and th
 the area's own name ("Karposh"), where room is short (`placeLabel`).
 
 `requestPlace` sends a city to `/rest/overall` and an area to `AreaRequest`, which reads its
-sensors one after another (`/rest/dataRaw`, the last 40 minutes), takes each one's latest PM10,
+sensors one after another (`/rest/dataRaw`, the last 30 minutes), takes each one's latest PM10,
 PM2.5 and temperature, and hands the rounded averages on as an `/rest/overall`-shaped response,
 so the cache, the screens and the glance treat areas like cities. A sensor with nothing recent
 adds nothing; with no recent value at all the area gets the no-readings screen. A connection
@@ -320,6 +320,15 @@ error at the first sensor ends the fetch with that error. `makeWebRequest`'s doc
 types leave JSON arrays out; they arrive as `Array` in the simulator, and the callback checks
 for one. The glance fetches an area only with `GLANCE_AREA_MEMORY` (20 KB) free; otherwise it
 shows what the widget fetched.
+
+Memory: a sensor's whole response (every type it measures, up to 3.5 KB of JSON) takes about
+8 KB parsed, and the previous one is still held while the next request starts. The 64 KB
+widgets (fr245, fenix 6, Instinct 2 and about 90 other products) have only about 11 KB free in a
+release build, so with less than `AREA_SPLIT_MEMORY` (24 KB) free an area asks for one type at
+a time (`type=pm10`, ~350 bytes) from its two best sensors: 6 small requests instead of 4 large
+ones. Release fr245 and fenix 6 peak at 53 KB of 61 KB that way (57.8 KB before, near a crash).
+Debug builds on those watches don't fit at all (59 KB used at start): check their memory with a
+release build and a temporary `System.println` of `getSystemStats()`.
 
 To add a city, add `[id, name, country]` to `allCities()`, where `id` is its subdomain. Never rename an
 id: it is what users have stored. Names are ASCII because watch fonts lack most diacritics. The
