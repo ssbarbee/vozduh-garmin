@@ -100,8 +100,9 @@ class Widget {
         if (cached != null && cachedDate != null) {
             DevLog.log("app", "showing cached data from " + cachedDate + " instead");
             self.handleOnGetOverallSuccess(cached, true, cachedDate);
-            if (WatchUi has :showToast) {
-                WatchUi.showToast(errorToast(code), null);
+            var view = self._view;
+            if (view != null) {
+                view.showToastLater(errorToast(code));
             }
             return;
         }

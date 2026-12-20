@@ -16,6 +16,8 @@ class AppView extends WatchUi.View {
     private var _items as Array<TextItem>? = null;
     //! The temperature inside an Instinct's subscreen window, laid out with _items.
     private var _inSubscreen as TextItem? = null;
+    //! A toast waiting for the next draw (showToastLater).
+    private var _toast as String? = null;
     private var refreshOverall as Method;
 
     function initialize(refreshOverall as Method) {
@@ -66,6 +68,22 @@ class AppView extends WatchUi.View {
         var inSubscreen = _inSubscreen;
         if (inSubscreen != null) {
             inSubscreen.draw(dc);
+        }
+        var toast = _toast;
+        if (toast != null && WatchUi has :showToast) {
+            _toast = null;
+            WatchUi.showToast(toast, null);
+        }
+    }
+
+    //! Show a toast once this screen has drawn: with no phone the request fails at once, inside
+    //! getInitialView, before any view is up. Not on 1-bit watches: the Instinct Crossover crashes
+    //! drawing any toast, with or without an icon ("Invalid Resource Specified"), and their
+    //! footer already says the readings are old.
+    public function showToastLater(text as String) as Void {
+        if (WatchUi has :showToast && !isMonochrome()) {
+            _toast = text;
+            WatchUi.requestUpdate();
         }
     }
 
