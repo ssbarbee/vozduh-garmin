@@ -125,9 +125,10 @@ something to show. When a fetch fails, `Widget.handleOnGetOverallError` shows th
 waits for the main view's next draw (`AppView.showToastLater`): with no phone the request fails
 at once, inside `getInitialView`, before any view is up. 1-bit watches get none: the Instinct
 Crossover crashes drawing any toast, with or without an icon. The
-dashboard marks data older than the cache period (`DashboardModel.stale`): its footer becomes
-"old 22:49" in amber, or "old 28 Sep" when it isn't from today (`dataTimeLabel`), so the word
-says it as well as the color. Only a city with
+dashboard marks data older than the cache period (`DashboardModel.stale`): its footer says
+"Outdated data" in amber (`STALE_TEXT`), so the words say it as well as the color, and the title
+keeps the time it is from ("Skopje 22:49", or "Skopje 28 Sep" when it isn't from today,
+`dataTimeLabel`). Only a city with
 nothing cached shows the error.
 
 ### Loading
@@ -151,19 +152,24 @@ Screens are laid out as `TextItem` boxes (`screens/ScreenLayout.mc`) before anyt
 arrangement that `checkLayout` accepts: every box inside the safe area and no two overlapping. The
 safe area is the circle minus the gauge ring on round screens, and the screen minus a margin on
 rectangles. Stacks are placed as near the center as their top and bottom rows allow
-(`placeStack`). Screens of 208 px get a compact dashboard: the city shortened if needed, only the
-time at the bottom.
+(`placeStack`). Screens of 208 px get a compact dashboard, with no gaps between rows.
 
 Because the layouts are plain data, unit tests check them: `layout_*` tests build the worst case
 (three-digit readings, the longest city name) on a buffered bitmap the size of the simulated
 screen. `npm run test:devices` runs them on one device per screen size and shape.
 
-- **Main screen (dashboard):** city; PM10 and PM2.5 in columns, large and colored by level; the
-  worse of the two levels in a word, in its color ("Bad"); temperature in white; "pulse.eco
-  HH:MM". The unit is on the details title, not here. On round screens, edge gauges fill up the left edge (PM10)
-  and the right edge (PM2.5) in proportion to their scale's top (`drawGauges`).
-- **Details:** "PM2.5 (µg/m3)", the reading, then the health message word-wrapped under it
-  (`layoutDetails`, rows from `wrapMessages`). The largest message font that shows every word
+- **Main screen (dashboard):** city and time ("Skopje 09:58", the city cut short to fit its row,
+  never the time); PM10 and PM2.5 in columns, large and colored by level; the worse of the two
+  levels in a word, in its color ("Bad"); temperature in white; a footer only for the state of
+  the data ("updating...", "Outdated data"), its row kept when empty so nothing moves when a
+  response lands. pulse.eco publishes no data license and asks for no on-screen credit; it is
+  credited in the Store listing and the README. The unit is on the details title, not here. On
+  round screens, edge gauges fill up the left edge (PM10) and the right edge (PM2.5) in
+  proportion to their scale's top (`drawGauges`).
+- **Details:** "PM2.5 (µg/m3)", the reading, then the health message word-wrapped under it: the
+  level, then what it means for exercise outside (after the EPA's AQI activity guidance for
+  particle pollution and the EEA's European Air Quality Index advice) (`layoutDetails`, rows
+  from `wrapMessages`). The largest message font that shows every word
   wins, and the reading shrinks first. Screens under 240 px may show only the first sentence, the
   level ("Bad air quality."); `layout_detailsShowTheWholeMessage` checks every level on every
   test device, and fails if a 240 px or larger screen needs `FONT_XTINY`. Messages stay under ~50
@@ -325,7 +331,7 @@ Rules behind it (December 2026 review):
   palette had 7.1 between good green and moderate orange for protanopes, and 0 between its top
   two levels.
 - **Not by color alone (WCAG 1.4.1):** the dashboard names the level in a word, the details
-  message starts with it, and old data says "old". 1-bit watches rely on those words only.
+  message starts with it, and old data says "Outdated data". 1-bit watches rely on those words only.
 - **Fixed colors, not gradients:** a gradient adds no information, and on MIP screens its
   in-between colors snap to unrelated ones (an olive `#AAAA00` at 25 °C).
 - **Temperature is white:** it isn't a health level, and green-to-red temperatures read like

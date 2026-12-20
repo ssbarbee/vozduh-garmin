@@ -20,14 +20,14 @@ pulse.eco.
   along the edge of round screens. The colors are chosen for contrast on black and for color
   blindness (`docs/architecture.md`).
 - A glance with the city's PM10 and PM2.5 for the glance list on newer watches.
-- Details screens for PM10 and PM2.5 with a short health message.
+- Details screens for PM10 and PM2.5: the level and whether to exercise outside.
 - The 20 North Macedonian pulse.eco cities, Skopje first, then A-Z. A city whose sensors are
   quiet says so instead of showing readings. (pulse.eco also covers cities in 14 other
   countries; a later version may add them.)
 - Data is cached per city for 15 minutes; **Refresh** in the menu fetches new data. The screen
   shows when the data was fetched.
-- Offline or on a server error it keeps showing the last readings, marked "old" with their
-  time in amber; with
+- Offline or on a server error it keeps showing the last readings, marked "Outdated data" in
+  amber, with their time in the title; with
   nothing saved yet it says what went wrong, and Start or a tap retries.
 
 ## Usage

@@ -25,7 +25,7 @@ the first upload: it can't change later without a new listing.
 > - Big PM10 and PM2.5 numbers, colored by level, with the level spelled out (Good, Moderate,
 >   Bad, Very bad, Hazardous), and the temperature.
 > - A glance with both readings and when they're from.
-> - Details for PM10 and PM2.5 with a short health note.
+> - Details for PM10 and PM2.5: the level and whether to exercise outside.
 > - 20 cities across North Macedonia: Skopje, Bitola, Kumanovo, Ohrid, Tetovo, Shtip, Strumica,
 >   Veles and more. Pick one in the menu.
 > - Colors are chosen for high contrast on black and stay distinct with color blindness; the
@@ -33,7 +33,7 @@ the first upload: it can't change later without a new listing.
 > - Works on 119 watches, including black-and-white Instincts.
 >
 > Needs the Garmin Connect app on a paired phone (or Wi-Fi) to fetch data. Readings are cached
-> for 15 minutes; offline, the last readings stay on screen, marked "old".
+> for 15 minutes; offline, the last readings stay on screen, marked "Outdated data".
 >
 > Data comes from pulse.eco, a crowdsourced network of sensors, as published: its accuracy isn't
 > guaranteed, and some cities have no live readings at times. eco.vozduh is an independent app, not
