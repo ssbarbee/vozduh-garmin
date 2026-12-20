@@ -558,22 +558,38 @@ function layoutDashboard(dc as Dc, model as DashboardModel) as Array<TextItem> {
         Graphics.FONT_SMALL,
     ];
     var items = [] as Array<TextItem>;
-    // After the number fonts, compact (no gaps, shorter city and footer), then compact with the
-    // temperature in the labels' font (the Instinct Crossover, its rows split by the hands).
-    for (var i = 0; i <= numberFonts.size() + 1; i++) {
-        var compact = i >= numberFonts.size();
-        items = dashboardItems(
-            dc,
-            model,
-            compact ? Graphics.FONT_SMALL : numberFonts[i],
-            i < 2
+    // After the number fonts, compact (no gaps), then compact with the temperature in the labels'
+    // font (the Instinct Crossover, its rows split by the hands). Each first with the whole title,
+    // then with the city cut short, before a smaller font. Fonts are chosen with the footer row,
+    // so they stay when "updating..." turns into fresh data; fresh data then drops the empty row
+    // and the stack re-centers, which gives the title more room.
+    var fresh = !model.updating && !model.stale;
+    for (var i = 0; i < 2 * (numberFonts.size() + 2); i++) {
+        var f = i / 2;
+        var compact = f >= numberFonts.size();
+        var numberFont = compact ? Graphics.FONT_SMALL : numberFonts[f];
+        var temperatureFont =
+            f < 2
                 ? Graphics.FONT_SMALL
-                : i <= numberFonts.size()
+                : f <= numberFonts.size()
                   ? Graphics.FONT_TINY
-                  : Graphics.FONT_XTINY,
-            compact
-        );
+                  : Graphics.FONT_XTINY;
+        items = dashboardItems(dc, model, numberFont, temperatureFont, compact, i % 2 == 1, true);
         if (checkLayout(dc, items) == null) {
+            for (var c = 0; fresh && c < 2; c++) {
+                var lean = dashboardItems(
+                    dc,
+                    model,
+                    numberFont,
+                    temperatureFont,
+                    compact,
+                    c == 1,
+                    false
+                );
+                if (checkLayout(dc, lean) == null) {
+                    return lean;
+                }
+            }
             return items;
         }
     }
@@ -585,7 +601,9 @@ function dashboardItems(
     model as DashboardModel,
     numberFont as Graphics.FontType,
     temperatureFont as Graphics.FontType,
-    compact as Boolean
+    compact as Boolean,
+    cutTitle as Boolean,
+    footerRow as Boolean
 ) as Array<TextItem> {
     var small = Graphics.FONT_XTINY;
     var cx = dc.getWidth() / 2;
@@ -597,12 +615,14 @@ function dashboardItems(
     var sub = subscreenBox();
 
     // The title says where and when, like the glance: "Skopje 09:58" ("Skopje 28 Sep" for an
-    // earlier day). It is placed as if it were short and then fitted to its row, the city cut
-    // short and never the time, so a long name never costs the numbers a font size.
+    // earlier day). With cutTitle it is placed as if it were short and then fitted to its row,
+    // the city cut short and never the time, so a long name never costs the numbers a font size.
     var suffix = model.time.length() > 0 ? " " + dayOrTime(model.time) : "";
     var city = new TextItem(dc, model.city + suffix, small, Graphics.COLOR_LT_GRAY);
     var shortest = dc.getTextWidthInPixels("Abc." + suffix, small);
-    city.width = city.width < shortest ? city.width : shortest;
+    if (cutTitle && city.width > shortest) {
+        city.width = shortest;
+    }
     city.x = cx;
     city.y = y;
     if (sub == null) {
@@ -675,8 +695,8 @@ function dashboardItems(
 
     // The bottom row only tells the state of the data: "updating..." while a fetch runs, and on
     // old data (a failed fetch) "Outdated data" in amber, so it doesn't pass for current. Fresh
-    // data leaves it empty. Its row is always laid out, as wide as its widest text, so the numbers
-    // don't move or change font when the response lands.
+    // data has none (footerRow false). Laid out as wide as its widest text, so the numbers keep
+    // their font when the response lands (layoutDashboard).
     var footerText = model.updating ? "updating..." : model.stale ? STALE_TEXT : "";
     var footer = new TextItem(
         dc,
@@ -691,17 +711,21 @@ function dashboardItems(
     }
     footer.x = cx;
     footer.y = y;
-    items.add(footer);
-    y += footer.height;
+    if (footerRow) {
+        items.add(footer);
+        y += footer.height;
+    } else {
+        y -= gap;
+    }
 
     placeStack(dc, items, y);
-    if (sub == null) {
+    if (sub == null && cutTitle) {
         var upper = safeHalfWidth(dc, city.y);
         var lower = safeHalfWidth(dc, city.y + city.height);
         var room = 2 * (upper < lower ? upper : lower) - 2;
         city.text = shortenToFit(dc, small, model.city, suffix, room);
         city.width = dc.getTextWidthInPixels(city.text, small);
-    } else {
+    } else if (sub != null) {
         placeBesideSubscreen(dc, city, model.city, suffix, sub);
         // The stack starts below the city row (a narrow stack could otherwise rise beside it).
         var below = city.y + city.height;

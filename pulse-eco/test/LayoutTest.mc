@@ -112,22 +112,27 @@ function dashboard_titleHasTheTimeAndTheFooterIsEmpty(logger as Test.Logger) as 
     var dc = testScreenDc();
     var model = worstCaseDashboard();
     model.city = "Skopje";
+    model.pm10 = 45;
+    model.pm25 = 30;
     model.time = "09:58";
     var items = layoutDashboard(dc, model);
-    var title = findItem(items, "Skopje");
+    var title = findItem(items, " 09:58");
     Test.assertMessage(title != null, "no title");
     if (title != null) {
-        Test.assertEqual("Skopje 09:58", title.text);
+        // The whole name where it fits; beside an Instinct's subscreen it may be cut.
+        Test.assertEqual(0, title.text.find("Sk"));
+        if (subscreenBox() == null) {
+            Test.assertEqual("Skopje 09:58", title.text);
+        }
     }
     Test.assert(findItem(items, "pulse.eco") == null);
-    Test.assert(findItem(items, "09:58") == title);
     // A long name is cut short, never the time.
     model.city = "Makedonski Brod Makedonski Brod";
     var long = layoutDashboard(dc, model);
-    var cut = findItem(long, "Mak");
+    var cut = findItem(long, " 09:58");
     Test.assertMessage(cut != null, "no long title");
     if (cut != null) {
-        Test.assert(cut.text.find(" 09:58") != null);
+        Test.assertEqual(0, cut.text.find("M"));
     }
     var problem = checkLayout(dc, long);
     Test.assertMessage(problem == null, problem == null ? "" : problem);
@@ -155,17 +160,23 @@ function dashboard_updatingKeepsReadings(logger as Test.Logger) as Boolean {
         Test.assertEqual(Graphics.COLOR_LT_GRAY, footer.color);
         var problem = checkLayout(dc, items);
         Test.assertMessage(problem == null, problem == null ? "" : problem);
-        // When the response lands, nothing moves: same fonts, same places.
+        // When the response lands, the numbers keep their font (the empty footer row goes, and the
+        // stack re-centers).
         vm.loading = false;
         vm.cachedDate = 1797689613 + 3600;
         var fresh = buildDashboardModel(vm, "Skopje", 1797689613 + 3600);
         if (fresh != null) {
             var after = layoutDashboard(dc, fresh);
-            Test.assertEqual(items.size(), after.size());
-            for (var i = 0; i < items.size(); i++) {
-                Test.assertEqual(items[i].y, after[i].y);
-                Test.assertEqual(items[i].font, after[i].font);
+            Test.assertEqual(items.size() - 1, after.size());
+            Test.assert(findItem(after, "updating") == null);
+            var before = findItem(items, "76");
+            var landed = findItem(after, "76");
+            Test.assert(before != null && landed != null);
+            if (before != null && landed != null) {
+                Test.assertEqual(before.font, landed.font);
             }
+            var problem2 = checkLayout(dc, after);
+            Test.assertMessage(problem2 == null, problem2 == null ? "" : problem2);
         }
     }
     return true;
