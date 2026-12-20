@@ -43,7 +43,7 @@ the first upload: it can't change later without a new listing.
 > the last readings on the watch. To fetch readings it requests that city's averages from
 > pulse.eco through your phone; pulse.eco sees that request like any web visit.
 >
-> Support and source code: https://github.com/ssbarbee/pulse-eco-garmin-widget/issues
+> Support and source code: https://github.com/ssbarbee/eco-vozduh-garmin/issues
 
 Check the city list line against `allCities()` (`pulse-eco/source/services/Cities.mc`) before
 pasting, if cities changed since.

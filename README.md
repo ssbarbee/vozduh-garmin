@@ -50,7 +50,7 @@ are no accounts, analytics or ads.
 
 ## Support
 
-Report problems and ideas in [GitHub issues](https://github.com/ssbarbee/pulse-eco-garmin-widget/issues).
+Report problems and ideas in [GitHub issues](https://github.com/ssbarbee/eco-vozduh-garmin/issues).
 Readings come from pulse.eco's crowdsourced sensors as published; their accuracy isn't
 guaranteed. Health notes are for information only, not medical advice.
 

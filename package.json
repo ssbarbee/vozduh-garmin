@@ -1,6 +1,6 @@
 {
   "version": "0.0.0",
-  "name": "pulse-eco-garmin-widget",
+  "name": "eco-vozduh-garmin",
   "devDependencies": {
     "@markw65/prettier-plugin-monkeyc": "1.0.70",
     "prettier": "3.10.2"
