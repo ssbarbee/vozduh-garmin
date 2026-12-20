@@ -786,10 +786,19 @@ function layoutMessages(dc as Dc, lines as Array<LineModel>) as Array<TextItem> 
             [Graphics.FONT_TINY, Graphics.FONT_XTINY],
             [Graphics.FONT_XTINY, Graphics.FONT_XTINY],
         ] as Array<Array<Graphics.FontType> >;
+    // A layout must show every word whole: takeWords shortens a word wider than its row ("Ra."
+    // on a round screen's narrow top row), and a smaller font is better than that.
+    var whole = "";
+    for (var k = 0; k < lines.size(); k++) {
+        var text = lines[k].text;
+        if (text != null && text.length() > 0) {
+            whole += (whole.length() > 0 ? " " : "") + text;
+        }
+    }
     var items = [] as Array<TextItem>;
     for (var i = 0; i < fonts.size(); i++) {
         items = messageItems(dc, lines, fonts[i][0], fonts[i][1]);
-        if (checkLayout(dc, items) == null) {
+        if (checkLayout(dc, items) == null && joinRows(items, 0).equals(whole)) {
             return items;
         }
     }

@@ -326,6 +326,7 @@ function layout_noReadingsFitsScreen(logger as Test.Logger) as Boolean {
     for (var i = 0; i < items.size(); i++) {
         drawn += items[i].text + " ";
     }
+    logger.debug("drawn: '" + drawn + "'");
     assertMessageDrawn("Ramnicu Valcea ", "No readings right now ", "Press Start to retry ", drawn);
     return true;
 }
