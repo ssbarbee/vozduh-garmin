@@ -2,6 +2,12 @@ import Toybox.Application;
 import Toybox.Lang;
 import Toybox.WatchUi;
 
+//! The app's name, as on the onboarding screen and the glance. Keep it equal
+//! to AppName in resources/strings/strings.xml (app_nameMatchesResource checks). pulse.eco is the
+//! data source, credited in the footer, not the app's name: the app isn't affiliated with it.
+(:glance)
+const APP_NAME = "eco.vozduh";
+
 //! (:glance) because the glance process starts this class too: it runs initialize, onStart,
 //! getGlanceView and onStop there and loads only (:glance) code. Keep this class small (its code
 //! counts against the glance's 32-64 KB); the full widget lives in Widget.

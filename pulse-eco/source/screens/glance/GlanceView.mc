@@ -37,7 +37,7 @@ function buildGlanceModel(
 ) as GlanceModel {
     var model = new GlanceModel();
     if (!onboarded) {
-        model.title = "PULSE.ECO";
+        model.title = APP_NAME.toUpper();
         model.message = "Open to pick a city";
         return model;
     }

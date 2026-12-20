@@ -1,5 +1,6 @@
 import Toybox.Lang;
 import Toybox.Test;
+import Toybox.WatchUi;
 
 // Main screen: buildMainLines(viewModel, cityLabel, isTouch) returns its messages, top to bottom;
 // readings go to the dashboard (buildDashboardModel, see LayoutTest.mc).
@@ -17,7 +18,7 @@ function mainScreen_loadingSaysFetching(logger as Test.Logger) as Boolean {
 function mainScreen_onboardingShowsHint(logger as Test.Logger) as Boolean {
     var lines = buildMainLines(new ViewModel(false, true, "", null, null), "Skopje", true);
     Test.assertEqual(2, lines.size());
-    Test.assertEqual("pulse.eco", lines[0].text);
+    Test.assertEqual("eco.vozduh", lines[0].text);
     Test.assertEqual("Tap to pick a city", lines[1].text);
     return true;
 }
@@ -101,5 +102,12 @@ function details_firstSentenceIsTheLevel(logger as Test.Logger) as Boolean {
     Test.assertEqual("Bad air quality.", firstSentence(detailsMessage(DETAILS_PM10, 75)));
     Test.assertEqual("Hazardous air quality!", firstSentence(detailsMessage(DETAILS_PM25, 500)));
     Test.assertEqual("No PM10 reading right now.", firstSentence("No PM10 reading right now."));
+    return true;
+}
+
+(:test)
+function app_nameMatchesResource(logger as Test.Logger) as Boolean {
+    // APP_NAME (screens) and AppName (the watch's app list, the Store) must not drift apart.
+    Test.assertEqual(WatchUi.loadResource(Rez.Strings.AppName) as String, APP_NAME);
     return true;
 }

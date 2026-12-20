@@ -101,7 +101,7 @@ function buildMainLines(
         return lines;
     }
     if (viewModel.showOnboarding) {
-        lines.add(new LineModel({ :text => "pulse.eco", :textColor => BRAND_COLOR }));
+        lines.add(new LineModel({ :text => APP_NAME, :textColor => BRAND_COLOR }));
         lines.add(
             new LineModel({ :text => startHint(isTouch, "pick a city"), :textColor => HINT_COLOR })
         );

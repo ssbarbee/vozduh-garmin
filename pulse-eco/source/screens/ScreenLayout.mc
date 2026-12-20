@@ -773,8 +773,8 @@ function detailsItems(
 const HINT_COLOR = 0xaaaaaa;
 //! The footer time of old data.
 const STALE_COLOR = 0xffaa00;
-//! The cyan of the pulse.eco logo.
-const BRAND_COLOR = 0x21add0;
+//! The app's color: the mint of its icon (and of level "Good", which never shares its screen).
+const BRAND_COLOR = 0x00ffaa;
 
 //! The main screen's messages (buildMainLines) as centered, word-wrapped rows: the first message
 //! in the larger font of a pair, the rest (hints) in the smaller one. On round screens each row

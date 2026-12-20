@@ -13,6 +13,7 @@
     "sim": "scripts/ciq.sh sim",
     "package": "scripts/ciq.sh package",
     "color-audit": "python3 -I scripts/color-audit.py",
+    "icon": "python3 -I scripts/make-icon.py",
     "prettier:check": "prettier --check './pulse-eco/{source,test}/**/*.mc'",
     "prettier:fix": "prettier --write './pulse-eco/{source,test}/**/*.mc'"
   }
