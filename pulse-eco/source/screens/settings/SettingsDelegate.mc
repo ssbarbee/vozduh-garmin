@@ -24,11 +24,11 @@ class SettingsDelegate extends WatchUi.BehaviorDelegate {
     //! Handle the menu event
     //! @return true if handled, false otherwise
     public function onMenu() as Boolean {
-        DevLog.log("input", "menu -> push Fine-Tune menu");
+        DevLog.log("input", "menu -> push settings menu");
         // Generate a new Menu with a drawable Title
         var menu = new WatchUi.Menu2({
             :title => new MenuTitle({
-                :title => "Fine-Tune",
+                :title => "Settings",
             }),
         });
 
