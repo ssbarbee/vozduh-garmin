@@ -11,7 +11,7 @@ started (2026-12-19) are fixed, each with a unit test; see `git log --grep fix:`
   fetched, or "No data yet". A background service (`Toybox.Background`, temporal events) would
   keep it current, at the cost of a new permission.
 - **The simulator can't be driven from scripts.** Unit tests cover models, layouts and menu
-  builders, but the menu flow (tap City, pick a country, pick a city) and paging are checked by
+  builders, but the menu flow (tap City, pick a city) and paging are checked by
   hand.
 - **Unused data:** `no2`, `o3`, `humidity`, `pressure` and `noiseDba` are parsed but not shown.
 

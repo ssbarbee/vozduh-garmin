@@ -1,8 +1,8 @@
 # Architecture
 
-The app is a Garmin Connect IQ **widget** written in Monkey C. It reads the city-wide averages from
+The app, **eco.vozduh**, is a Garmin Connect IQ **widget** written in Monkey C. It reads the city-wide averages from
 the [pulse.eco](https://pulse.eco) REST API and shows PM10, PM2.5 and temperature, color-coded by
-severity, for one of 54 cities. It has a full screen (dashboard, details, settings) and a glance.
+severity, for one of the 20 North Macedonian cities. It has a full screen (dashboard, details, settings) and a glance.
 
 ## Source layout
 
@@ -10,7 +10,7 @@ severity, for one of 54 cities. It has a full screen (dashboard, details, settin
 pulse-eco/
 ├── manifest.xml            app id, type="widget", entry="App", 119 products, permissions
 ├── monkey.jungle           build config; sourcePath = source;test
-├── resources/              strings, launcher icon, (empty) main layout
+├── resources/              strings (AppName), launcher icon (drawn by scripts/make-icon.py)
 ├── source/
 │   ├── App.mc              AppBase (glance-safe): lifecycle, getGlanceView, creates Widget
 │   ├── Widget.mc           the full widget: ViewModel, main view, service callbacks
@@ -179,8 +179,9 @@ device; a device line replaces the base value). A new 1-bit device needs its own
 ```mermaid
 flowchart LR
     Main[AppView<br/>SettingsDelegate] -- Menu --> Menu[Menu2: City / Refresh / Done<br/>SettingsDelegateSettingDelegate]
-    Menu -- City --> Country[Menu2: countries<br/>CountryMenuDelegate]
-    Country -- country --> City[CheckboxMenu: its cities<br/>CityMenuDelegate]
+    Menu -- City --> City[CheckboxMenu: cities<br/>CityMenuDelegate]
+    Menu -. City, several countries .-> Country[Menu2: countries<br/>CountryMenuDelegate]
+    Country -. country .-> City
     City -- pick --> Menu
     Menu -- Done / back --> Main
     Main -- Start, tap: first run --> Menu
@@ -199,8 +200,9 @@ flowchart LR
   nothing on "Fetching <city>..." (see [Loading](#loading)).
 - **Details** page only through pollutants the city reports right now (`availableDetailsIds`) and
   wrap both ways.
-- **City selection:** picking a city sets the global `selectedCity`, relabels the City item and
-  closes the city and country lists. Leaving the settings menu (`onBack` or Done) saves it,
+- **City selection:** City opens the city list (the country list is skipped while the table
+  has one country). Picking a city sets the global `selectedCity`, relabels the City item and
+  closes the lists. Leaving the settings menu (`onBack` or Done) saves it,
   together with its display name (shown on the main screen and the glance), and sets the
   in-memory refresh flag (`setRefreshOverall`). On first run it also sets `AppSettings.onboarded`.
   The refetch happens later, in `AppView.onShow`, which checks that flag. The settings code never
@@ -233,17 +235,19 @@ an older one-shot flag, is no longer read or written: the flag now lives in memo
   `"N/A"` or absent, and a dormant city returns `"values": {}`. No authentication is needed: on
   2026-12-19, `/rest/overall` and `/rest/sensor` both answered 200 without credentials, although
   the pulse.eco API docs still say a login is required.
-- `GET https://pulse.eco/rest/city` → every city (55 on 2026-12-19) with names, country and
-  location. `allCities()` (`services/Cities.mc`) has 54: it leaves out `kocani`, a second Kochani
-  site with one sensor that reported PM2.5 equal to PM10, next to `kochani` with the MOEPP
-  station (both are "Kochani" in this list). 34 reported PM data that day; the others answer
-  `"values": {}` and get the no-readings screen.
+- `GET https://pulse.eco/rest/city` → every city (55 in 15 countries on 2026-12-19) with names,
+  country and location. `allCities()` (`services/Cities.mc`) has the 20 North Macedonian ones:
+  eco.vozduh is Macedonia only. It leaves out `kocani`, a second Kochani site with one sensor
+  that reported PM2.5 equal to PM10, next to `kochani` with the MOEPP station (both are
+  "Kochani" in the API). The other 34 cities are in `Cities.mc` at commit d36c6cb. Quiet cities
+  answer `"values": {}` and get the no-readings screen.
 - `GET https://{city}.pulse.eco/rest/sensor` → the sensor list (not used).
 
 To add a city, add `[id, name, country]` to `allCities()`, where `id` is its subdomain. Never rename an
 id: it is what users have stored. Names are ASCII because watch fonts lack most diacritics. The
-menus keep the table's order: North Macedonia first (most users are Macedonian), then the other
-countries A-Z; in each country the capital first, if pulse.eco has it, then A-Z
+menus keep the table's order: the capital first, then A-Z. A row from another country brings
+the country list back by itself; North Macedonia stays first, then the other countries A-Z; in
+each country the capital first, if pulse.eco has it, then A-Z
 (`cities_orderMacedoniaThenCapitalsThenAlphabetical` holds the capitals). The city list shows
 names only.
 

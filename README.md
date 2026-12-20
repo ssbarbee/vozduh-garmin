@@ -1,7 +1,9 @@
-# Garmin Widget for Pulse.eco – Pollution Level
+# eco.vozduh – air quality in North Macedonia on Garmin watches
 
-A Garmin Connect IQ widget that shows live air quality from [pulse.eco](https://pulse.eco), a
-crowdsourcing platform for environmental data such as air pollution, humidity, temperature and noise.
+eco.vozduh is a Garmin Connect IQ widget that shows live air quality from
+[pulse.eco](https://pulse.eco), a crowdsourcing platform for environmental data such as air
+pollution, humidity, temperature and noise. It is an independent app, not affiliated with
+pulse.eco.
 
 ## Features
 
@@ -11,8 +13,9 @@ crowdsourcing platform for environmental data such as air pollution, humidity, t
   blindness (`docs/architecture.md`).
 - A glance with the city's PM10 and PM2.5 for the glance list on newer watches.
 - Details screens for PM10 and PM2.5 with a short health message.
-- 54 pulse.eco cities in 15 countries, picked by country, then city. North Macedonia comes
-  first, and each country lists its capital first. A city whose sensors are quiet says so instead of showing readings.
+- The 20 North Macedonian pulse.eco cities, Skopje first, then A-Z. A city whose sensors are
+  quiet says so instead of showing readings. (pulse.eco also covers cities in 14 other
+  countries; a later version may add them.)
 - Data is cached per city for 15 minutes; **Refresh** in the menu fetches new data. The screen
   shows when the data was fetched.
 - Offline or on a server error it keeps showing the last readings, marked "old" with their
@@ -23,7 +26,7 @@ crowdsourcing platform for environmental data such as air pollution, humidity, t
 
 1. Open the widget. On first launch, press **Start** or tap (or hold the Menu button) to open
    the settings.
-2. Choose **City**, then a country and a city, and go back to **Done**.
+2. Choose **City**, then a city, and go back to **Done**.
 3. Press **Start** or tap (or scroll down, when opened from the glance list) for the PM10 / PM2.5
    details; up and down switch between them. After an error, Start or a tap retries.
 
@@ -37,6 +40,19 @@ S50/S70/S72, D2, Descent Mk2/Mk3/G1/G2, MARQ and every Instinct from the Instinc
 black-and-white Instincts and Descent G1 the level word stands alone, without color, and the
 layout keeps clear of the subscreen. The full list is in
 [`pulse-eco/manifest.xml`](pulse-eco/manifest.xml).
+
+## Privacy
+
+eco.vozduh collects no personal data and uses no location. It saves the chosen city and the last
+readings on the watch. To fetch readings it requests `https://<city>.pulse.eco/rest/overall`
+through the phone's Garmin Connect app; pulse.eco sees that request like any web visit. There
+are no accounts, analytics or ads.
+
+## Support
+
+Report problems and ideas in [GitHub issues](https://github.com/ssbarbee/pulse-eco-garmin-widget/issues).
+Readings come from pulse.eco's crowdsourced sensors as published; their accuracy isn't
+guaranteed. Health notes are for information only, not medical advice.
 
 ## Development
 
@@ -53,6 +69,7 @@ npm test               # unit tests; npm run test:devices runs them on every scr
   formatting, type checking, unit tests
 - [docs/architecture.md](docs/architecture.md): how the app is put together
 - [docs/known-issues.md](docs/known-issues.md): known bugs and gaps
+- [store/listing.md](store/listing.md): the Connect IQ Store listing and upload steps
 
 Format code with `npm ci && npm run prettier:fix`. Commits follow conventional commits
 (`feat:`, `fix:`, `docs:`, …).

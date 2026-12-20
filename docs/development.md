@@ -46,6 +46,7 @@ KEY="$HOME/.garmin/developer_key.der"
 | `npm run lint` | strict type check + warnings (`CIQ_TYPECHECK=0..3`, default 3); clean today, fails on any error not in `LINT_ALLOWED` (the glance-scope errors from `App` → `Widget`; the test bitmap helper on pre-4.0 devices) |
 | `npm test` / `npm test -- <name>` | unit tests in the simulator (starts it if needed); exits non-zero when any test fails |
 | `npm run test:devices` | unit tests on one device per screen size and shape (16 devices incl. 3 Instincts, ~13 min); logs in `pulse-eco/bin/test-<device>.log` |
+| `npm run icon` | redraws the launcher icon and the Store's 500x500 icon (`store/icon-500.png`) from `scripts/make-icon.py` (Python 3, no packages) |
 | `npm run color-audit` | contrast on black and color-blind distances of the level colors, as a 64-color MIP screen shows them (Python 3, no packages); fails under 4.5:1 or a distance of 10 |
 | `npm run sim` | build, run in the simulator, logs to `pulse-eco/bin/sim.log` |
 | `npm run package` | release `.iq` for every product in the manifest |
@@ -117,6 +118,8 @@ monkeyc -f pulse-eco/monkey.jungle -o pulse-eco/bin/pulseeco.iq -y "$KEY" -e -r
 ```
 
 `-e` exports an `.iq` with a build for every product in the manifest. `-r` strips debug code.
+`npm run package` does the same. The listing text, icon and upload steps are in
+[store/listing.md](../store/listing.md).
 
 ## Formatting
 
