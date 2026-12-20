@@ -3,7 +3,6 @@ import Toybox.Communications;
 import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Time;
-import Toybox.Time.Gregorian;
 import Toybox.WatchUi;
 
 //! The glance runs in its own small process (32-64 KB) that loads only (:glance) code. It shows the
@@ -17,7 +16,8 @@ class GlanceModel {
     public var message as String? = null;
     public var pm10 as Number? = null;
     public var pm25 as Number? = null;
-    //! HH:MM of the cached data
+    //! When the cached data is from: HH:MM today, else the day ("17 Dec"), so days-old readings
+    //! don't pass for today's.
     public var time as String? = null;
 
     public function initialize() {}
@@ -26,12 +26,14 @@ class GlanceModel {
 //! Depends only on its arguments, so tests can call it.
 //! @param cityLabel the city's display name
 //! @param data a cached /rest/overall response, or null
+//! @param now epoch seconds, to tell today's data from older
 (:glance)
 function buildGlanceModel(
     onboarded as Boolean,
     cityLabel as String,
     data as Dictionary?,
-    cachedDate as Number?
+    cachedDate as Number?,
+    now as Number
 ) as GlanceModel {
     var model = new GlanceModel();
     if (!onboarded) {
@@ -53,8 +55,7 @@ function buildGlanceModel(
         model.message = "No data right now";
     }
     if (cachedDate != null) {
-        var info = Gregorian.info(new Time.Moment(cachedDate), Time.FORMAT_SHORT);
-        model.time = info.hour.format("%02d") + ":" + info.min.format("%02d");
+        model.time = dayOrTime(dataTimeLabel(cachedDate, now));
     }
     return model;
 }
@@ -84,7 +85,8 @@ function storedGlanceModel() as GlanceModel {
         getOnboardedValue(),
         getCityNameSettingValue(),
         Storage.getValue(overallCacheDataKey(city)) as Dictionary?,
-        Storage.getValue(overallCacheDateKey(city)) as Number?
+        Storage.getValue(overallCacheDateKey(city)) as Number?,
+        Time.now().value()
     );
 }
 

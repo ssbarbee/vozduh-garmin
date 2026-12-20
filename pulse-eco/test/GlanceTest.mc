@@ -1,11 +1,11 @@
 import Toybox.Lang;
 import Toybox.Test;
 
-// buildGlanceModel(onboarded, cityLabel, cachedData, cachedDate) is what the glance draws.
+// buildGlanceModel(onboarded, cityLabel, cachedData, cachedDate, now) is what the glance draws.
 
 (:test)
 function glance_beforeOnboardingAsksToPickACity(logger as Test.Logger) as Boolean {
-    var model = buildGlanceModel(false, "skopje", null, null);
+    var model = buildGlanceModel(false, "skopje", null, null, 1797690797);
     Test.assertEqual("PULSE.ECO", model.title);
     Test.assertEqual("Open to pick a city", model.message);
     return true;
@@ -13,7 +13,7 @@ function glance_beforeOnboardingAsksToPickACity(logger as Test.Logger) as Boolea
 
 (:test)
 function glance_withoutCacheSaysNoDataYet(logger as Test.Logger) as Boolean {
-    var model = buildGlanceModel(true, "Star Dojran", null, null);
+    var model = buildGlanceModel(true, "Star Dojran", null, null, 1797690797);
     Test.assertEqual("STAR DOJRAN", model.title);
     Test.assertEqual("No data yet", model.message);
     return true;
@@ -22,7 +22,7 @@ function glance_withoutCacheSaysNoDataYet(logger as Test.Logger) as Boolean {
 (:test)
 function glance_showsCachedReadings(logger as Test.Logger) as Boolean {
     var data = { "cityName" => "skopje", "values" => { "pm10" => "71", "pm25" => "44" } };
-    var model = buildGlanceModel(true, "Skopje", data, 1797690797);
+    var model = buildGlanceModel(true, "Skopje", data, 1797690797, 1797690797 + 600);
     Test.assertEqual("SKOPJE", model.title);
     Test.assert(model.message == null);
     Test.assertEqual(71, model.pm10);
@@ -32,9 +32,25 @@ function glance_showsCachedReadings(logger as Test.Logger) as Boolean {
 }
 
 (:test)
+function glance_olderDataShowsItsDay(logger as Test.Logger) as Boolean {
+    var data = { "cityName" => "skopje", "values" => { "pm10" => "71" } };
+    var model = buildGlanceModel(true, "Skopje", data, 1797690797, 1797690797 + 3 * 86400);
+    var time = model.time;
+    Test.assert(time != null);
+    if (time != null) {
+        // "17 Dec", not a bare "16:29" that reads as today.
+        Test.assert(time.find(":") == null);
+        Test.assert(time.find(" ") != null);
+    }
+    Test.assertEqual("28 Sep", dayOrTime("28 Sep 23:59"));
+    Test.assertEqual("23:59", dayOrTime("23:59"));
+    return true;
+}
+
+(:test)
 function glance_withoutReadingsSaysSo(logger as Test.Logger) as Boolean {
     var data = { "cityName" => "gostivar", "values" => { "pm10" => "N/A" } };
-    var model = buildGlanceModel(true, "Gostivar", data, 1797690797);
+    var model = buildGlanceModel(true, "Gostivar", data, 1797690797, 1797690797);
     Test.assertEqual("No data right now", model.message);
     Test.assert(model.pm10 == null && model.pm25 == null);
     return true;

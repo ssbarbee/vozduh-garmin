@@ -401,6 +401,7 @@ function buildDashboardModel(
 }
 
 //! "HH:MM" for data from today, "D Mon HH:MM" for older data (local time).
+(:glance)
 function dataTimeLabel(date as Number, now as Number) as String {
     var info = Gregorian.info(new Time.Moment(date), Time.FORMAT_MEDIUM);
     var today = Gregorian.info(new Time.Moment(now), Time.FORMAT_MEDIUM);
@@ -409,6 +410,16 @@ function dataTimeLabel(date as Number, now as Number) as String {
         return time;
     }
     return info.day + " " + info.month + " " + time;
+}
+
+//! "28 Sep" from a dated label ("28 Sep 23:59"); a time from today ("23:59") stays. Where the day
+//! matters more than the minute and room is short: the stale footer and the glance.
+(:glance)
+function dayOrTime(label as String) as String {
+    if (label.find(" ") != null && label.length() > 6) {
+        return label.substring(0, label.length() - 6) as String;
+    }
+    return label;
 }
 
 //! The main screen's text, largest fonts that fit. Very small screens get a compact version:
@@ -528,13 +539,8 @@ function dashboardItems(
         footerText = model.time;
     }
     // Old data (a failed fetch) says so in words and in amber, so it doesn't pass for current.
-    // From an earlier day ("28 Sep 23:59") the date is what matters, and the time is dropped.
     if (model.stale && model.time.length() > 0) {
-        var time = model.time;
-        if (time.find(" ") != null && time.length() > 6) {
-            time = time.substring(0, time.length() - 6) as String;
-        }
-        footerText = "old " + time;
+        footerText = "old " + dayOrTime(model.time);
     }
     if (model.updating) {
         footerText = "updating...";
