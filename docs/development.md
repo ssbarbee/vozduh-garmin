@@ -42,7 +42,7 @@ KEY="$HOME/.garmin/developer_key.der"
 
 | Command | Does |
 | --- | --- |
-| `npm run build` | debug build → `pulse-eco/bin/pulseeco.prg` |
+| `npm run build` | debug build → `pulse-eco/bin/ecovozduh.prg` |
 | `npm run lint` | strict type check + warnings (`CIQ_TYPECHECK=0..3`, default 3); clean today, fails on any error not in `LINT_ALLOWED` (the glance-scope errors from `App` → `Widget`; the test bitmap helper on pre-4.0 devices) |
 | `npm test` / `npm test -- <name>` | unit tests in the simulator (starts it if needed); exits non-zero when any test fails |
 | `npm run test:devices` | unit tests on one device per screen size and shape (18 devices incl. 3 Instincts and both Instinct Crossovers, ~15 min); logs in `pulse-eco/bin/test-<device>.log` |
@@ -58,11 +58,11 @@ The raw SDK commands below are what these scripts run.
 
 ```sh
 # compile for one device (any product id from manifest.xml)
-monkeyc -f pulse-eco/monkey.jungle -d fr955 -o pulse-eco/bin/pulseeco.prg -y "$KEY" -w
+monkeyc -f pulse-eco/monkey.jungle -d fr955 -o pulse-eco/bin/ecovozduh.prg -y "$KEY" -w
 
 # run in the simulator
 connectiq &
-monkeydo pulse-eco/bin/pulseeco.prg fr955
+monkeydo pulse-eco/bin/ecovozduh.prg fr955
 ```
 
 To replay onboarding, clear the app's `Application.Storage` data in the simulator
@@ -75,7 +75,7 @@ Debug builds log what every screen shows and why to the simulator console, which
 compile a no-op version of it.
 
 ```sh
-monkeydo pulse-eco/bin/pulseeco.prg fr955 | tee pulse-eco/bin/sim.log
+monkeydo pulse-eco/bin/ecovozduh.prg fr955 | tee pulse-eco/bin/sim.log
 ```
 
 ```
@@ -107,14 +107,14 @@ literally.
 
 1. Build for the watch's product id (as above).
 2. Connect the watch over USB; it mounts as a drive.
-3. Copy `pulse-eco/bin/pulseeco.prg` into `GARMIN/APPS/` on the watch and disconnect.
+3. Copy `pulse-eco/bin/ecovozduh.prg` into `GARMIN/APPS/` on the watch and disconnect.
 
 With VS Code, *Monkey C: Build for Device* in the command palette does the same.
 
 ### Store package
 
 ```sh
-monkeyc -f pulse-eco/monkey.jungle -o pulse-eco/bin/pulseeco.iq -y "$KEY" -e -r
+monkeyc -f pulse-eco/monkey.jungle -o pulse-eco/bin/ecovozduh.iq -y "$KEY" -e -r
 ```
 
 `-e` exports an `.iq` with a build for every product in the manifest. `-r` strips debug code.
@@ -142,7 +142,7 @@ Monkey C has no standalone linter, but the compiler's type checker and warnings 
 with no extra dependencies:
 
 ```sh
-monkeyc -f pulse-eco/monkey.jungle -d fr955 -o pulse-eco/bin/pulseeco.prg -y "$KEY" -l 3 -w
+monkeyc -f pulse-eco/monkey.jungle -d fr955 -o pulse-eco/bin/ecovozduh.prg -y "$KEY" -l 3 -w
 ```
 
 `-l` sets the type-check level: `0` off, `1` gradual, `2` informative, `3` strict. Run `monkeyc -h`
