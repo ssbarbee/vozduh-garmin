@@ -3,11 +3,11 @@ import Toybox.Test;
 import Toybox.WatchUi;
 
 (:test)
-function cities_listHasEveryPulseEcoCity(logger as Test.Logger) as Boolean {
-    Test.assertEqual(54, allCities().size());
+function cities_listIsNorthMacedonia(logger as Test.Logger) as Boolean {
+    // eco.vozduh is Macedonia only: one country, so City opens the city list directly.
+    Test.assertEqual(20, allCities().size());
+    Test.assertEqual(1, cityCountries().size());
     Test.assertEqual("North Macedonia", cityCountries()[0]);
-    Test.assertEqual(15, cityCountries().size());
-    Test.assertEqual("USA", cityCountries()[14]);
     return true;
 }
 
@@ -28,8 +28,8 @@ function cities_namesAndCountries(logger as Test.Logger) as Boolean {
     Test.assertEqual("Skopje", cityName("skopje"));
     Test.assertEqual("Star Dojran", cityName("stardojran"));
     Test.assertEqual("North Macedonia", cityCountry("strumica"));
-    Test.assertEqual("Romania", cityCountry("cluj-napoca"));
     // Unknown ids (a city dropped from the list after a user picked it) still read well.
+    Test.assertEqual("Sofia", cityName("sofia"));
     Test.assertEqual("Atlantis", cityName("atlantis"));
     Test.assert(cityCountry("atlantis") == null);
     Test.assertEqual("", cityName(null));
@@ -38,35 +38,34 @@ function cities_namesAndCountries(logger as Test.Logger) as Boolean {
 
 (:test)
 function cities_inCountryKeepListOrder(logger as Test.Logger) as Boolean {
-    var swiss = citiesInCountry("Switzerland");
-    Test.assertEqual(7, swiss.size());
-    Test.assertEqual("bern", swiss[0]);
-    Test.assertEqual("zurich", swiss[6]);
+    var macedonia = citiesInCountry("North Macedonia");
+    Test.assertEqual(20, macedonia.size());
+    Test.assertEqual("skopje", macedonia[0]);
+    Test.assertEqual("veles", macedonia[19]);
     Test.assertEqual(0, citiesInCountry("Atlantis").size());
     return true;
 }
 
 (:test)
 function cityMenu_countriesShowCurrentCityAndFocusIt(logger as Test.Logger) as Boolean {
-    var menu = buildCountryMenu("cluj-napoca");
-    var romania = menu.findItemById("Romania");
-    Test.assert(romania >= 0);
-    Test.assertEqual("Cluj-Napoca", menu.getItem(romania).getSubLabel());
-    Test.assertEqual("1 city", menu.getItem(menu.findItemById("Serbia")).getSubLabel());
-    Test.assertEqual("20 cities", menu.getItem(0).getSubLabel());
+    // Skipped while there is one country; kept for versions with more.
+    var menu = buildCountryMenu("strumica");
+    Test.assertEqual(0, menu.findItemById("North Macedonia"));
+    Test.assertEqual("Strumica", menu.getItem(0).getSubLabel());
+    Test.assertEqual("20 cities", buildCountryMenu(null).getItem(0).getSubLabel());
     return true;
 }
 
 (:test)
 function cityMenu_citiesOfCountryWithCurrentChecked(logger as Test.Logger) as Boolean {
-    var menu = buildCityMenu("Switzerland", "chur");
-    var chur = menu.findItemById("chur");
-    Test.assertEqual(1, chur);
-    Test.assertEqual("Chur", menu.getItem(chur).getLabel());
-    Test.assert(menu.getItem(chur).getSubLabel() == null);
-    Test.assert((menu.getItem(chur) as WatchUi.CheckboxMenuItem).isChecked());
+    var menu = buildCityMenu("North Macedonia", "bitola");
+    var bitola = menu.findItemById("bitola");
+    Test.assertEqual(1, bitola);
+    Test.assertEqual("Bitola", menu.getItem(bitola).getLabel());
+    Test.assert(menu.getItem(bitola).getSubLabel() == null);
+    Test.assert((menu.getItem(bitola) as WatchUi.CheckboxMenuItem).isChecked());
     Test.assert(!(menu.getItem(0) as WatchUi.CheckboxMenuItem).isChecked());
-    Test.assert(menu.findItemById("skopje") == -1);
+    Test.assert(menu.findItemById("sofia") == -1);
     return true;
 }
 
@@ -85,21 +84,8 @@ function alphabeticallyBefore(a as String, b as String) as Boolean {
 
 (:test)
 function cities_orderMacedoniaThenCapitalsThenAlphabetical(logger as Test.Logger) as Boolean {
-    // Capitals pulse.eco has; the other countries list their cities A-Z only.
-    var capitals =
-        ({
-            "North Macedonia" => "skopje",
-            "Albania" => "tirana",
-            "Bulgaria" => "sofia",
-            "Croatia" => "zagreb",
-            "Cyprus" => "nicosia",
-            "Denmark" => "copenhagen",
-            "Germany" => "berlin",
-            "Moldova" => "chisinau",
-            "Netherlands" => "amsterdam",
-            "Romania" => "bucharest",
-            "Switzerland" => "bern",
-        }) as Dictionary<String, String>;
+    // Capitals pulse.eco has (add them back with their countries); others list cities A-Z only.
+    var capitals = ({ "North Macedonia" => "skopje" }) as Dictionary<String, String>;
     var countries = cityCountries();
     Test.assertEqual("North Macedonia", countries[0]);
     for (var i = 2; i < countries.size(); i++) {

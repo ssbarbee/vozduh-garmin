@@ -90,6 +90,17 @@ class SettingsDelegateSettingDelegate extends WatchUi.Menu2InputDelegate {
         }
 
         if (id.equals("city")) {
+            var countries = cityCountries();
+            if (countries.size() == 1) {
+                // One country (this version: North Macedonia): its cities right away.
+                DevLog.value("screen:menu", "push city menu, current", currentCityChoice());
+                WatchUi.pushView(
+                    buildCityMenu(countries[0], currentCityChoice()),
+                    new CityMenuDelegate(item, 1),
+                    WatchUi.SLIDE_LEFT
+                );
+                return;
+            }
             DevLog.value("screen:menu", "push country menu, current", currentCityChoice());
             WatchUi.pushView(
                 buildCountryMenu(currentCityChoice()),
@@ -151,7 +162,7 @@ class CountryMenuDelegate extends WatchUi.Menu2InputDelegate {
         DevLog.log("input", "country picked " + country);
         WatchUi.pushView(
             buildCityMenu(country, currentCityChoice()),
-            new CityMenuDelegate(_cityItem),
+            new CityMenuDelegate(_cityItem, 2),
             WatchUi.SLIDE_LEFT
         );
     }
@@ -164,18 +175,23 @@ class CountryMenuDelegate extends WatchUi.Menu2InputDelegate {
 //! City list: picking a city returns straight to the settings menu.
 class CityMenuDelegate extends WatchUi.Menu2InputDelegate {
     private var _cityItem as WatchUi.MenuItem;
+    //! Lists to close on a pick: 2 when opened from the country list, 1 when it was skipped.
+    private var _lists as Number;
 
-    public function initialize(cityItem as WatchUi.MenuItem) {
+    public function initialize(cityItem as WatchUi.MenuItem, lists as Number) {
         Menu2InputDelegate.initialize();
         _cityItem = cityItem;
+        _lists = lists;
     }
 
     public function onSelect(item as MenuItem) as Void {
         selectedCity = item.getId() as String;
         DevLog.value("input", "city picked", selectedCity);
         _cityItem.setSubLabel(cityName(selectedCity));
-        // Close the city and country lists.
-        WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        // Close the city list, and the country list when there was one.
+        if (_lists == 2) {
+            WatchUi.popView(WatchUi.SLIDE_IMMEDIATE);
+        }
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }
 

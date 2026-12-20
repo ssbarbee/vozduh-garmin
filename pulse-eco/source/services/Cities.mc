@@ -1,13 +1,14 @@
 import Toybox.Lang;
 
-//! Every pulse.eco city at https://pulse.eco/rest/city on 2026-12-19 but one: 54, 20 of them with
-//! no PM data that day (the main screen says so). Left out: "kocani", a second Kochani site with a
-//! single sensor that reported PM2.5 equal to PM10; "kochani" has the MOEPP station. Entries are
-//! [id, name, country]. The id is the
-//! pulse.eco subdomain ({id}.pulse.eco) and the value stored in AppSettings.city, so never rename
-//! one. The menus keep this order: North Macedonia first (most users are Macedonian), then the
-//! other countries A-Z; in each country its capital first, if pulse.eco has it, then A-Z. Names are
-//! ASCII because watch fonts lack most diacritics.
+//! The 20 North Macedonian cities of https://pulse.eco/rest/city on 2026-12-19, minus "kocani", a
+//! second Kochani site with a single sensor that reported PM2.5 equal to PM10 ("kochani" has the
+//! MOEPP station). This version (eco.vozduh) is Macedonia only; the other 34 cities in 14 countries
+//! are in git history (this file at commit d36c6cb) and come back by adding their rows: the
+//! country column and the country menu stay for that (the menu is skipped while there is one
+//! country). Entries are [id, name, country]. The id is the pulse.eco subdomain ({id}.pulse.eco)
+//! and the value stored in AppSettings.city, so never rename one. Order: the capital first, then
+//! A-Z (with more countries: North Macedonia first, then the others A-Z). Names are ASCII because
+//! watch fonts lack most diacritics.
 //! Built on first use and kept: a global array constant would be created at startup in the glance
 //! process too, where the cities cost about 4 KB of fr245's 28 KB.
 var cachedCities as Array<Array<String> >? = null;
@@ -37,40 +38,6 @@ function allCities() as Array<Array<String> > {
                 ["strumica", "Strumica", "North Macedonia"],
                 ["tetovo", "Tetovo", "North Macedonia"],
                 ["veles", "Veles", "North Macedonia"],
-                ["tirana", "Tirana", "Albania"],
-                ["sofia", "Sofia", "Bulgaria"],
-                ["yambol", "Yambol", "Bulgaria"],
-                ["zagreb", "Zagreb", "Croatia"],
-                ["nicosia", "Nicosia", "Cyprus"],
-                ["copenhagen", "Copenhagen", "Denmark"],
-                ["berlin", "Berlin", "Germany"],
-                ["magdeburg", "Magdeburg", "Germany"],
-                ["syros", "Syros", "Greece"],
-                ["thessaloniki", "Thessaloniki", "Greece"],
-                ["cork", "Cork", "Ireland"],
-                ["chisinau", "Chisinau", "Moldova"],
-                ["amsterdam", "Amsterdam", "Netherlands"],
-                ["delft", "Delft", "Netherlands"],
-                ["bucharest", "Bucharest", "Romania"],
-                ["brasov", "Brasov", "Romania"],
-                ["cluj-napoca", "Cluj-Napoca", "Romania"],
-                ["codlea", "Codlea", "Romania"],
-                ["iasi", "Iasi", "Romania"],
-                ["oradea", "Oradea", "Romania"],
-                ["ramnicu-valcea", "Ramnicu Valcea", "Romania"],
-                ["roman", "Roman", "Romania"],
-                ["sacele", "Sacele", "Romania"],
-                ["targumures", "Targu Mures", "Romania"],
-                ["nis", "Nis", "Serbia"],
-                ["bern", "Bern", "Switzerland"],
-                ["chur", "Chur", "Switzerland"],
-                ["grenchen", "Grenchen", "Switzerland"],
-                ["lausanne", "Lausanne", "Switzerland"],
-                ["luzern", "Luzern", "Switzerland"],
-                ["zuchwil", "Zuchwil", "Switzerland"],
-                ["zurich", "Zurich", "Switzerland"],
-                ["grand-rapids", "Grand Rapids", "USA"],
-                ["portland", "Portland", "USA"],
             ] as Array<Array<String> >;
         cachedCities = cities;
     }
