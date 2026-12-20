@@ -54,6 +54,11 @@ with 32-64 KB that loads only code annotated `(:glance)`. It constructs `App`, c
 
 The glance shows the cached readings of the selected city, with the time they are from, or the
 day ("17 Dec") when they aren't from today, so days-old readings don't pass for current ones.
+`fitGlance` fits both lines once per model: glances run from 110 px wide (Instinct Crossover),
+and on round screens the circle cuts the title row's right end (the simulator draws the glance
+at the top), so the title gets 90% of the width there and cuts the city short ("STAR DOJR.
+08:10"), never the time; the readings row narrows its gap, then shrinks its font
+("PM10 189 PM2.5 187" in FONT_XTINY on fr955).
 The glance model is built from Storage when the glance appears and after its fetch, not on
 every draw. When the cache is stale it fetches,
 at most once per cache period (`shouldGlanceFetch`). Watches with little memory (fr245, fr55,
@@ -88,7 +93,7 @@ sequenceDiagram
                 Svc->>Store: save cachedDate + cachedData for this city
                 Svc-->>App: onSuccess(model, cached=false, now)
             else error
-                Svc-->>App: onError(errorCodeMessage(code) or fallback)
+                Svc-->>App: onError(code)
             end
         end
         App->>View: updateView(viewModel)
@@ -100,14 +105,16 @@ sequenceDiagram
 one of two things:
 
 - a `DashboardModel` (`buildDashboardModel`) when there is at least one PM reading, or
-- messages (`buildMainLines`: onboarding, error, "No readings from <city> right now" for a quiet city), each
-  with a hint for
+- messages (`buildMainLines`): onboarding, or the city's name over an error
+  (`errorCodeMessage`) or "No readings right now" for a quiet city, each with a hint for
   Start/tap ("Tap to retry" on touch screens, "Press Start to retry" otherwise), laid out by
-  `layoutMessages`: word-wrapped to the circle's width at each row, fonts shrinking until it fits.
+  `layoutMessages`: word-wrapped to the circle's width at each row, no lone last word, fonts
+  shrinking until it fits; Instinct screens drop the hint, then the city, before the message.
 
 A stale cache entry stays in Storage until a new response replaces it, so the glance always has
 something to show. When a fetch fails, `Widget.handleOnGetOverallError` shows that last response
-(`loadOverallCache`) instead of the error, plus a toast with the error on API 3.4+ watches. The
+(`loadOverallCache`) instead of the error, plus a short toast on API 3.4+ watches ("Offline" or
+"Update failed", `errorToast`: toasts cut off at about 17 characters). The
 dashboard marks data older than the cache period (`DashboardModel.stale`): its footer becomes
 "old 22:49" in amber, or "old 28 Sep" when it isn't from today (`dataTimeLabel`), so the word
 says it as well as the color. Only a city with
@@ -302,6 +309,8 @@ and the [MIP palette](https://forums.garmin.com/developer/connect-iq/f/discussio
 
 ## Error handling
 
-`services/ErrorCodes.mc` maps HTTP status codes and Connect IQ communication codes to short
-messages. For example, `-104` means the watch has no phone or Wi-Fi link. Codes not in the map
-show `Something went wrong (<code>)`.
+`services/ErrorCodes.mc` maps HTTP status codes and Connect IQ communication codes to short,
+plain messages shown under the city's name: `-104` (no phone or Wi-Fi link) is "No phone
+connection", timeouts "Connection timed out", 5xx "pulse.eco is down (502)", a body that isn't
+JSON "pulse.eco sent bad data". Other negative codes show `Connection failed (<code>)`, anything
+else `Something went wrong (<code>)`. `errorToast` is the short toast over cached readings.

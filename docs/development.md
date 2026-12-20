@@ -206,8 +206,9 @@ reads the `RESULTS` summary instead.
   `layout_*` test for its worst case, so `npm run test:devices` catches text that leaves the screen.
 - **Use something in the glance:** annotate it `(:glance)` and check memory on fr245 (32 KB): debug
   builds log `memory used=… total=…` under `screen:glance`.
-- **Add an error message:** add the code to the dictionary in `errorCodeMessage`,
-  `pulse-eco/source/services/ErrorCodes.mc`.
+- **Add an error message:** add the code to `errorCodeMessage` in
+  `pulse-eco/source/services/ErrorCodes.mc` (plain words, short: it wraps under the city name),
+  and a case to `errorCodes_plainMessages`.
 
 ## Commits
 
