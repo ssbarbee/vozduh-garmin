@@ -6,7 +6,7 @@ import Toybox.WatchUi;
 //! to AppName in resources/strings/strings.xml (app_nameMatchesResource checks). pulse.eco is the
 //! data source, credited in the Store listing, not the app's name: the app isn't affiliated with it.
 (:glance)
-const APP_NAME = "vozduh.eco";
+const APP_NAME = "Vozduh";
 
 //! (:glance) because the glance process starts this class too: it runs initialize, onStart,
 //! getGlanceView and onStop there and loads only (:glance) code. Keep this class small (its code

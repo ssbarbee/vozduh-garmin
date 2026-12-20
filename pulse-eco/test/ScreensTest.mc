@@ -18,7 +18,7 @@ function mainScreen_loadingSaysFetching(logger as Test.Logger) as Boolean {
 function mainScreen_onboardingShowsHint(logger as Test.Logger) as Boolean {
     var lines = buildMainLines(new ViewModel(false, true, "", null, null), "Skopje", true);
     Test.assertEqual(2, lines.size());
-    Test.assertEqual("vozduh.eco", lines[0].text);
+    Test.assertEqual("Vozduh", lines[0].text);
     Test.assertEqual("Tap to pick a city", lines[1].text);
     return true;
 }

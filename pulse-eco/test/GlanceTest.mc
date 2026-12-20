@@ -7,7 +7,7 @@ import Toybox.Test;
 (:test)
 function glance_beforeOnboardingAsksToPickACity(logger as Test.Logger) as Boolean {
     var model = buildGlanceModel(false, "skopje", null, null, 1797690797);
-    Test.assertEqual("VOZDUH.ECO", model.title);
+    Test.assertEqual("VOZDUH", model.title);
     Test.assertEqual("Open to pick a city", model.message);
     return true;
 }
