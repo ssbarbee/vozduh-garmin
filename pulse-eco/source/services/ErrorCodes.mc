@@ -1,8 +1,8 @@
 import Toybox.Lang;
 
-//! What the error screen says, under the city's name, for an HTTP status or a Connect IQ comms
-//! code (Communications.*, negative). 200 means a response that wasn't the expected JSON object.
-//! Plain words, no exclamation marks; the code only where it helps a bug report.
+//! What the error screen says for an HTTP status or a Connect IQ comms code (Communications.*,
+//! negative). 200 means a response that wasn't the expected JSON object. Plain words, no
+//! exclamation marks; the code only where it helps a bug report.
 function errorCodeMessage(code as Number) as String {
     // BLE_CONNECTION_UNAVAILABLE: the watch has no link to the phone (or Wi-Fi) right now.
     if (code == -104) {

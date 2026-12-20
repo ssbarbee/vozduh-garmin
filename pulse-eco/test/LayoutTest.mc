@@ -305,10 +305,9 @@ function assertMessageDrawn(
     Test.assertEqual(header + message + hint, drawn);
 }
 
-//! The longest error the main screen shows, under a long city name, with the longest hint.
+//! The longest error the main screen shows, with the longest hint.
 function worstCaseMessages() as Array<LineModel> {
     return [
-        new LineModel({ :text => "Ramnicu Valcea", :textColor => HINT_COLOR, :header => true }),
         new LineModel({ :text => "pulse.eco is busy, try later" }),
         new LineModel({ :text => "Press Start to pick a city", :textColor => HINT_COLOR }),
     ];
@@ -354,12 +353,7 @@ function layout_messagesFitScreen(logger as Test.Logger) as Boolean {
     for (var i = 0; i < items.size(); i++) {
         drawn += items[i].text + " ";
     }
-    assertMessageDrawn(
-        "Ramnicu Valcea ",
-        "pulse.eco is busy, try later ",
-        "Press Start to pick a city ",
-        drawn
-    );
+    assertMessageDrawn("", "pulse.eco is busy, try later ", "Press Start to pick a city ", drawn);
     return true;
 }
 
@@ -376,6 +370,11 @@ function layout_wrapsWholeWords(logger as Test.Logger) as Boolean {
     parts = takeWords(dc, "No readings right now", font, width);
     Test.assertEqual("No readings", parts[0]);
     Test.assertEqual("right now", parts[1]);
+    // ...but not when that leaves this row the shorter one.
+    width = dc.getTextWidthInPixels("No phone connectio", font);
+    parts = takeWords(dc, "No phone connection", font, width);
+    Test.assertEqual("No phone", parts[0]);
+    Test.assertEqual("connection", parts[1]);
     parts = takeWords(dc, "Unbreakable", font, 1);
     Test.assertEqual("", parts[1]);
     Test.assertEqual(0, layoutMessages(dc, [] as Array<LineModel>).size());

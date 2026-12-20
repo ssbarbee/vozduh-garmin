@@ -108,8 +108,11 @@ function buildMainLines(
         return lines;
     }
 
-    var message = viewModel.error;
-    if (message.length() == 0) {
+    var error = viewModel.error;
+    if (error.length() > 0) {
+        // Connection and server errors aren't about the city: no name over them.
+        lines.add(new LineModel({ :text => error }));
+    } else {
         // Readings are drawn by the dashboard (ScreenLayout.mc); only say when there are none.
         var overall = viewModel.overallModel;
         var values = overall == null ? null : overall.values;
@@ -119,12 +122,11 @@ function buildMainLines(
         ) {
             return lines;
         }
-        // A quiet city (`"values": {}`): about a third of pulse.eco's cities at any time.
-        message = "No readings right now";
+        // A quiet city (`"values": {}`, about a third of pulse.eco's cities at any time): this
+        // one is about the city, so its name goes on top, as on the dashboard.
+        lines.add(new LineModel({ :text => cityLabel, :textColor => HINT_COLOR, :header => true }));
+        lines.add(new LineModel({ :text => "No readings right now" }));
     }
-    // The city on top, as on the dashboard: which city failed, or has nothing to show.
-    lines.add(new LineModel({ :text => cityLabel, :textColor => HINT_COLOR, :header => true }));
-    lines.add(new LineModel({ :text => message }));
     lines.add(new LineModel({ :text => startHint(isTouch, "retry"), :textColor => HINT_COLOR }));
     return lines;
 }

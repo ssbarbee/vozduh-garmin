@@ -907,13 +907,13 @@ function takeWords(
         cut = i;
     }
     // No lone last word ("No readings right / now"): the row's last word goes down with it when
-    // the two fit a row.
-    if (
-        before >= 0 &&
-        (text.substring(cut + 1, n) as String).find(" ") == null &&
-        dc.getTextWidthInPixels(text.substring(before + 1, n) as String, font) <= maxWidth
-    ) {
-        cut = before;
+    // the two fit a row and this row stays the wider one ("No / phone connection" is worse).
+    if (before >= 0 && (text.substring(cut + 1, n) as String).find(" ") == null) {
+        var down = dc.getTextWidthInPixels(text.substring(before + 1, n) as String, font);
+        var stays = dc.getTextWidthInPixels(text.substring(0, before) as String, font);
+        if (down <= maxWidth && stays >= down) {
+            cut = before;
+        }
     }
     if (cut < 0) {
         return [fitText(dc, text, font, maxWidth), ""];
