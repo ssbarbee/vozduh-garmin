@@ -86,12 +86,13 @@ class Widget {
         self.updateUi();
     }
 
-    function handleOnGetOverallError(errorMessage as String) as Void {
+    function handleOnGetOverallError(code as Number) as Void {
         var vm = self.viewModel;
         if (vm == null) {
             return;
         }
-        DevLog.log("app", "overall error: " + errorMessage);
+        var errorMessage = errorCodeMessage(code);
+        DevLog.log("app", "overall error " + code + ": " + errorMessage);
         // Offline or a server hiccup: the last readings (their time shows how old) beat an error.
         var city = getCitySettingValue();
         var cached = loadOverallCache(city);
@@ -100,7 +101,7 @@ class Widget {
             DevLog.log("app", "showing cached data from " + cachedDate + " instead");
             self.handleOnGetOverallSuccess(cached, true, cachedDate);
             if (WatchUi has :showToast) {
-                WatchUi.showToast(errorMessage, null);
+                WatchUi.showToast(errorToast(code), null);
             }
             return;
         }

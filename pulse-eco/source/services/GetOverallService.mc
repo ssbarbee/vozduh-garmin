@@ -66,6 +66,7 @@ function loadOverallCache(city as String) as OverallModel? {
 
 class GetOverallService {
     public var onSuccess as Method;
+    //! onError(code as Number): an HTTP status or a Connect IQ comms code (errorCodeMessage).
     public var onError as Method;
     public var onLoading as Method;
     public var city as String;
@@ -102,15 +103,12 @@ class GetOverallService {
             }
             self.onSuccess.invoke(overallModel, false, timestampNow);
         } else {
-            var message = errorCodeMessage(responseCode);
-            var errorMessage =
-                message != null ? message : "Something went wrong (" + responseCode + ")";
-            DevLog.log("http", "error -> '" + errorMessage + "'");
+            DevLog.log("http", "error -> '" + errorCodeMessage(responseCode) + "'");
             if (!current) {
                 DevLog.log("http", "dropped: the city is now " + getCitySettingValue());
                 return;
             }
-            self.onError.invoke(errorMessage);
+            self.onError.invoke(responseCode);
         }
     }
 

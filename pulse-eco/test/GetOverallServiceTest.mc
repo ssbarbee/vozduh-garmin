@@ -50,9 +50,23 @@ function getOverallService_responseWithoutValuesHasNoReadings(logger as Test.Log
 }
 
 (:test)
-function errorCodes_noConnectionMessage(logger as Test.Logger) as Boolean {
-    Test.assertEqual("Connect WiFi or Bluetooth!", errorCodeMessage(-104));
-    Test.assert(errorCodeMessage(999) == null);
+function errorCodes_plainMessages(logger as Test.Logger) as Boolean {
+    Test.assertEqual("No phone connection", errorCodeMessage(-104));
+    Test.assertEqual("Connection timed out", errorCodeMessage(-300));
+    Test.assertEqual("pulse.eco sent bad data", errorCodeMessage(-400));
+    Test.assertEqual("pulse.eco sent bad data", errorCodeMessage(200));
+    Test.assertEqual("City not found on pulse.eco", errorCodeMessage(404));
+    Test.assertEqual("pulse.eco is down (502)", errorCodeMessage(502));
+    Test.assertEqual("pulse.eco error (403)", errorCodeMessage(403));
+    Test.assertEqual("Connection failed (-101)", errorCodeMessage(-101));
+    Test.assertEqual("Something went wrong (0)", errorCodeMessage(0));
+    return true;
+}
+
+(:test)
+function errorCodes_toastsFitAToast(logger as Test.Logger) as Boolean {
+    Test.assertEqual("Offline", errorToast(-104));
+    Test.assertEqual("Update failed", errorToast(500));
     return true;
 }
 
