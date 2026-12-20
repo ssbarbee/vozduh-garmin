@@ -596,8 +596,13 @@ function dashboardItems(
     // (subscreenTemperature), so the rest of the stack fits below it.
     var sub = subscreenBox();
 
-    var cityText = compact ? fitText(dc, model.city, small, dc.getWidth() / 2) : model.city;
-    var city = new TextItem(dc, cityText, small, Graphics.COLOR_LT_GRAY);
+    // The title says where and when, like the glance: "Skopje 09:58" ("Skopje 28 Sep" for an
+    // earlier day). It is placed as if it were short and then fitted to its row, the city cut
+    // short and never the time, so a long name never costs the numbers a font size.
+    var suffix = model.time.length() > 0 ? " " + dayOrTime(model.time) : "";
+    var city = new TextItem(dc, model.city + suffix, small, Graphics.COLOR_LT_GRAY);
+    var shortest = dc.getTextWidthInPixels("Abc." + suffix, small);
+    city.width = city.width < shortest ? city.width : shortest;
     city.x = cx;
     city.y = y;
     if (sub == null) {
@@ -668,26 +673,18 @@ function dashboardItems(
         y += temperature.height + gap;
     }
 
-    var footerText = model.time.length() > 0 ? "pulse.eco " + model.time : "pulse.eco";
-    if (compact && model.time.length() > 0) {
-        footerText = model.time;
-    }
-    // Old data (a failed fetch) says so in words and in amber, so it doesn't pass for current.
-    if (model.stale && model.time.length() > 0) {
-        footerText = "old " + dayOrTime(model.time);
-    }
-    if (model.updating) {
-        footerText = "updating...";
-    }
+    // The bottom row only tells the state of the data: "updating..." while a fetch runs, and on
+    // old data (a failed fetch) "Outdated data" in amber, so it doesn't pass for current. Fresh
+    // data leaves it empty. Its row is always laid out, as wide as its widest text, so the numbers
+    // don't move or change font when the response lands.
+    var footerText = model.updating ? "updating..." : model.stale ? STALE_TEXT : "";
     var footer = new TextItem(
         dc,
         footerText,
         small,
         model.stale && !model.updating ? STALE_COLOR : Graphics.COLOR_LT_GRAY
     );
-    // Lay out for the widest footer this screen shows ("updating..." becomes "pulse.eco 23:12" when
-    // the response lands), so the numbers don't move or change font as the text changes.
-    var reserve = [compact ? "00:00" : "pulse.eco 00:00", "updating..."];
+    var reserve = ["updating...", STALE_TEXT];
     for (var i = 0; i < reserve.size(); i++) {
         var width = dc.getTextWidthInPixels(reserve[i], small);
         footer.width = width > footer.width ? width : footer.width;
@@ -698,8 +695,14 @@ function dashboardItems(
     y += footer.height;
 
     placeStack(dc, items, y);
-    if (sub != null) {
-        placeBesideSubscreen(dc, city, model.city, sub);
+    if (sub == null) {
+        var upper = safeHalfWidth(dc, city.y);
+        var lower = safeHalfWidth(dc, city.y + city.height);
+        var room = 2 * (upper < lower ? upper : lower) - 2;
+        city.text = shortenToFit(dc, small, model.city, suffix, room);
+        city.width = dc.getTextWidthInPixels(city.text, small);
+    } else {
+        placeBesideSubscreen(dc, city, model.city, suffix, sub);
         // The stack starts below the city row (a narrow stack could otherwise rise beside it).
         var below = city.y + city.height;
         if (items[0].y < below) {
@@ -710,12 +713,13 @@ function dashboardItems(
     return items;
 }
 
-//! Put a row left of the subscreen, vertically centered on it, shortened to the room between the
-//! screen edge and the subscreen's ring.
+//! Put a row left of the subscreen, vertically centered on it: name + suffix, the name shortened to
+//! the room between the screen edge and the subscreen's ring.
 function placeBesideSubscreen(
     dc as Dc,
     item as TextItem,
-    text as String,
+    name as String,
+    suffix as String,
     sub as Array<Number>
 ) as Void {
     var y = sub[1] + (sub[3] - item.height) / 2;
@@ -724,7 +728,7 @@ function placeBesideSubscreen(
     var lower = safeHalfWidth(dc, y + item.height);
     var left = dc.getWidth() / 2 - (upper < lower ? upper : lower) + 1;
     var right = sub[0] - SUBSCREEN_MARGIN - 1;
-    item.text = fitText(dc, text, item.font, right - left);
+    item.text = shortenToFit(dc, item.font, name, suffix, right - left);
     item.width = dc.getTextWidthInPixels(item.text, item.font);
     item.x = (left + right) / 2;
     item.y = y;
@@ -903,7 +907,8 @@ function detailsItems(
 
 //! Hints under a message ("Tap to retry").
 const HINT_COLOR = 0xaaaaaa;
-//! The footer time of old data.
+//! The footer of old data (a failed fetch): the words, and their color.
+const STALE_TEXT = "Outdated data";
 const STALE_COLOR = 0xffaa00;
 //! The app's color: the mint of its icon (and of level "Good", which never shares its screen).
 const BRAND_COLOR = 0x00ffaa;

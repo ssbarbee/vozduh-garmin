@@ -97,6 +97,43 @@ function worstCaseDashboard() as DashboardModel {
     return model;
 }
 
+//! The first item whose text contains part, or null.
+function findItem(items as Array<TextItem>, part as String) as TextItem? {
+    for (var i = 0; i < items.size(); i++) {
+        if (items[i].text.find(part) != null) {
+            return items[i];
+        }
+    }
+    return null;
+}
+
+(:test)
+function dashboard_titleHasTheTimeAndTheFooterIsEmpty(logger as Test.Logger) as Boolean {
+    var dc = testScreenDc();
+    var model = worstCaseDashboard();
+    model.city = "Skopje";
+    model.time = "09:58";
+    var items = layoutDashboard(dc, model);
+    var title = findItem(items, "Skopje");
+    Test.assertMessage(title != null, "no title");
+    if (title != null) {
+        Test.assertEqual("Skopje 09:58", title.text);
+    }
+    Test.assert(findItem(items, "pulse.eco") == null);
+    Test.assert(findItem(items, "09:58") == title);
+    // A long name is cut short, never the time.
+    model.city = "Makedonski Brod Makedonski Brod";
+    var long = layoutDashboard(dc, model);
+    var cut = findItem(long, "Mak");
+    Test.assertMessage(cut != null, "no long title");
+    if (cut != null) {
+        Test.assert(cut.text.find(" 09:58") != null);
+    }
+    var problem = checkLayout(dc, long);
+    Test.assertMessage(problem == null, problem == null ? "" : problem);
+    return true;
+}
+
 (:test)
 function dashboard_updatingKeepsReadings(logger as Test.Logger) as Boolean {
     var values = new OverallValuesModel("N/A", "N/A", "46", "76", "7", "66", "984", "57");
@@ -188,32 +225,26 @@ function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
     if (level != null) {
         Test.assertEqual(levelColor(4), level.color);
     }
-    // Old data says so: "old" and, from an earlier day, the date, in amber.
+    // Old data says so in words, in amber, and the title says when it is from: the date if it
+    // is from an earlier day, else the time.
     var stale = worstCaseDashboard();
     stale.stale = true;
     stale.time = "28 Sep 23:59";
     var staleItems = layoutDashboard(dc, stale);
     var problem3 = checkLayout(dc, staleItems);
     Test.assertMessage(problem3 == null, problem3 == null ? "" : "stale: " + problem3);
-    var footer = null as TextItem?;
-    for (var i = 0; i < staleItems.size(); i++) {
-        if (staleItems[i].text.find("28 Sep") != null) {
-            footer = staleItems[i];
-        }
-    }
+    Test.assertMessage(findItem(staleItems, " 28 Sep") != null, "no date in the title");
+    var footer = findItem(staleItems, STALE_TEXT);
     Test.assertMessage(footer != null, "no stale footer");
     if (footer != null) {
-        Test.assertEqual("old 28 Sep", footer.text);
+        Test.assertEqual(STALE_TEXT, footer.text);
         Test.assertEqual(STALE_COLOR, footer.color);
     }
-    // Same day: "old" and the time.
+    // Same day: the time in the title.
     stale.time = "23:59";
     var today = layoutDashboard(dc, stale);
-    var sameDay = false;
-    for (var i = 0; i < today.size(); i++) {
-        sameDay = sameDay || today[i].text.equals("old 23:59");
-    }
-    Test.assert(sameDay);
+    Test.assert(findItem(today, " 23:59") != null);
+    Test.assert(findItem(today, STALE_TEXT) != null);
     var problem4 = checkLayout(dc, today);
     Test.assertMessage(problem4 == null, problem4 == null ? "" : "stale today: " + problem4);
     return true;
