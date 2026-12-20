@@ -45,7 +45,7 @@ KEY="$HOME/.garmin/developer_key.der"
 | `npm run build` | debug build → `pulse-eco/bin/pulseeco.prg` |
 | `npm run lint` | strict type check + warnings (`CIQ_TYPECHECK=0..3`, default 3); clean today, fails on any error not in `LINT_ALLOWED` (the glance-scope errors from `App` → `Widget`; the test bitmap helper on pre-4.0 devices) |
 | `npm test` / `npm test -- <name>` | unit tests in the simulator (starts it if needed); exits non-zero when any test fails |
-| `npm run test:devices` | unit tests on one device per screen size and shape (16 devices incl. 3 Instincts, ~13 min); logs in `pulse-eco/bin/test-<device>.log` |
+| `npm run test:devices` | unit tests on one device per screen size and shape (18 devices incl. 3 Instincts and both Instinct Crossovers, ~15 min); logs in `pulse-eco/bin/test-<device>.log` |
 | `npm run icon` | redraws the launcher icon and the Store's 500x500 icon (`store/icon-500.png`) from `scripts/make-icon.py` (Python 3, no packages) |
 | `npm run color-audit` | contrast on black and color-blind distances of the level colors, as a 64-color MIP screen shows them (Python 3, no packages); fails under 4.5:1 or a distance of 10 |
 | `npm run sim` | build, run in the simulator, logs to `pulse-eco/bin/sim.log` |
@@ -201,7 +201,8 @@ reads the `RESULTS` summary instead.
   (`connectIQVersion` in `~/Library/Application Support/Garmin/ConnectIQ/Devices/<id>/compiler.json`)
   against the APIs the app uses, and if it has a new screen size, add it to `test-devices` in
   `scripts/ciq.sh` and run `npm run test:devices`. A 1-bit device (`bitsPerPixel` 1) also needs
-  `<id>.excludeAnnotations = color` in `pulse-eco/monkey.jungle`.
+  `<id>.excludeAnnotations = color;hands` in `pulse-eco/monkey.jungle`; one with physical hands
+  (`analogHands` in its `simulator.json`) builds `(:hands)` instead (`...;nohands`).
 - **Change a screen:** lay it out in `screens/ScreenLayout.mc` as `TextItem`s and keep a
   `layout_*` test for its worst case, so `npm run test:devices` catches text that leaves the screen.
 - **Use something in the glance:** annotate it `(:glance)` and check memory on fr245 (32 KB): debug

@@ -110,12 +110,15 @@ one of two things:
   each with a hint for
   Start/tap ("Tap to retry" on touch screens, "Press Start to retry" otherwise), laid out by
   `layoutMessages`: word-wrapped to the circle's width at each row, no lone last word, fonts
-  shrinking until it fits; Instinct screens drop the hint, then the city, before the message.
+  shrinking until it fits with every word whole; Instinct screens drop the hint, then the city, before the message.
 
 A stale cache entry stays in Storage until a new response replaces it, so the glance always has
 something to show. When a fetch fails, `Widget.handleOnGetOverallError` shows that last response
-(`loadOverallCache`) instead of the error, plus a short toast on API 3.4+ watches ("Offline" or
-"Update failed", `errorToast`: toasts cut off at about 17 characters). The
+(`loadOverallCache`) instead of the error, plus a short toast on API 3.4+ color watches
+("Offline" or "Update failed", `errorToast`: toasts cut off at about 17 characters). The toast
+waits for the main view's next draw (`AppView.showToastLater`): with no phone the request fails
+at once, inside `getInitialView`, before any view is up. 1-bit watches get none: the Instinct
+Crossover crashes drawing any toast, with or without an icon. The
 dashboard marks data older than the cache period (`DashboardModel.stale`): its footer becomes
 "old 22:49" in amber, or "old 28 Sep" when it isn't from today (`dataTimeLabel`), so the word
 says it as well as the color. Only a city with
@@ -165,8 +168,9 @@ screen. `npm run test:devices` runs them on one device per screen size and shape
 
 The Instinct 2/2S/2X/3 Solar/E/Crossover and Descent G1 have 1-bit screens. `monkey.jungle`
 builds them with the `(:mono)` variants of a few functions and every other watch with `(:color)`
-(`base.excludeAnnotations = mono`, and `<device>.excludeAnnotations = color` for each 1-bit
-device; a device line replaces the base value). A new 1-bit device needs its own line there.
+(`base.excludeAnnotations = mono;hands`, and `<device>.excludeAnnotations = color;hands` for each
+1-bit device; a device line replaces the base value, so it repeats the `hands` exclusion). A new
+1-bit device needs its own line there.
 
 - `isMonochrome()` is true there. `displayColor` (used by `TextItem.draw` and the glance) turns
   every non-black color white, because the device rounds grays and dark level colors to black.
@@ -181,6 +185,28 @@ device; a device line replaces the base value). A new 1-bit device needs its own
   before it or skip below it. If a message still doesn't fit, `layoutMessages` drops the hint
   line. The dashboard uses the window: the temperature goes inside it (`subscreenTemperature`)
   and the city beside it (`placeBesideSubscreen`), with the readings, level word and time below.
+
+### Instinct Crossover hands
+
+Both Instinct Crossovers (1-bit and AMOLED) have physical watch hands over the screen. Apps can't
+hide them, only move them: the main and details views hold them at 9:15 when they show
+(`parkHands`, `View.setClockHandPosition`, API 3.3), so they lie across the middle of the screen
+with the round hub at the center. `monkey.jungle` builds the two with the `(:hands)` variants
+(`<device>.excludeAnnotations = ...;nohands`, every other watch excludes `hands`).
+
+- `handsShape` gives the hub's radius and the hands' half width, from the simulator's device
+  files plus a margin: 22/12 px on the 176 px Crossover, 24/17 on the 390 px AMOLED.
+  `underHands` and `handsClearance` turn that into the strip a box must stay out of: the hands'
+  width beside the hub, the hub's height over it. `checkLayout` rejects boxes under the hands.
+- `placeStack` splits the dashboard around them (`splitAroundHands`): the rows above some row
+  end just above the hands, the rest start just below; of the splits that fit, the one that
+  moves the rows least. A lone pollutant column keeps the left column's place, beside the hub,
+  and the last fallback sets the temperature in the labels' font: the 176 px screen has 160 px
+  of rows minus a 46 px strip.
+- Messages split the same way (`messagesAroundHands`): the message above, the hint below,
+  else fewer lines above. Details rows that would land under the hands move below them
+  (`wrapLines`).
+- The glance sits above the hands; it needs nothing.
 
 ## Screens and input
 
