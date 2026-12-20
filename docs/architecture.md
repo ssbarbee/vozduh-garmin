@@ -58,7 +58,13 @@ day ("17 Dec") when they aren't from today, so days-old readings don't pass for 
 and on round screens the circle cuts the title row's right end (the simulator draws the glance
 at the top), so the title gets 90% of the width there and cuts the city short ("STAR DOJR.
 08:10"), never the time; the readings row narrows its gap, then shrinks its font
-("PM10 189 PM2.5 187" in FONT_XTINY on fr955).
+("PM10 189 PM2.5 187" in FONT_XTINY on fr955). On the Instincts with a subscreen and the
+Descent G1, the subscreen window covers the right end of both rows (Instinct 2: from 104 of
+164 px), so both get only the width left of it (`glanceClearWidth`, from
+`WatchUi.getSubscreen()`; the glance's own position isn't exposed, so it is taken as centered,
+with a margin). There the readings need 155 px even in the smallest font, so the row falls back
+to a compact form, "PM 189/187" (PM10 first, as on the dashboard), and messages to a short one
+("Pick a city", "No data now").
 The glance model is built from Storage when the glance appears and after its fetch, not on
 every draw. When the cache is stale it fetches,
 at most once per cache period (`shouldGlanceFetch`). Watches with little memory (fr245, fr55,
