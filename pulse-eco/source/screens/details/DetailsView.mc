@@ -28,6 +28,7 @@ class DetailsView extends WatchUi.View {
     }
 
     function onShow() as Void {
+        parkHands(self);
         DevLog.log("screen:details", "show id=" + detailsId);
     }
 

@@ -197,6 +197,127 @@ function belowSubscreen(
     return y > clear ? y : clear;
 }
 
+// --- Analog hands (Instinct Crossover) ------------------------------------------------------
+
+//! [hub radius, half the hands' width] of the physical hands parked at 9:15 (parkHands), margin
+//! included: they lie across the middle of the screen, a round hub at the center. null on watches
+//! without hands. monkey.jungle builds the two Instinct Crossovers with the (:hands) code.
+(:nohands)
+function handsShape(dc as Dc) as Array<Number>? {
+    return null;
+}
+
+(:hands)
+function handsShape(dc as Dc) as Array<Number>? {
+    // The simulator's device files: hub 20 px, hands 10 px each side of their axis on the
+    // 176 px Crossover; 21 and 14 on the 390 px AMOLED.
+    return dc.getWidth() < 300 ? [22, 12] : [24, 17];
+}
+
+//! Hold the hands at 9:15, the strip layouts keep clear (handsShape), whatever the watch would do
+//! with them on an app's screen.
+(:nohands)
+function parkHands(view as WatchUi.View) as Void {}
+
+(:hands)
+function parkHands(view as WatchUi.View) as Void {
+    if (view has :setClockHandPosition) {
+        var parked = view.setClockHandPosition({
+            :clockState => WatchUi.ANALOG_CLOCK_STATE_HOLDING,
+            :hour => 270,
+            :minute => 90,
+        });
+        DevLog.log("screen", "hands parked=" + parked);
+    }
+}
+
+//! [top, bottom] of the strip the hands cover above and below a box spanning [x, x + w]: the
+//! hands' width, and over the hub's width the hub.
+function handsClearance(
+    dc as Dc,
+    hands as Array<Number>,
+    x as Number,
+    w as Number
+) as Array<Number> {
+    var cx = dc.getWidth() / 2;
+    var cy = dc.getHeight() / 2;
+    var dx = x > cx ? x - cx : x + w < cx ? cx - (x + w) : 0;
+    var reach = hands[1];
+    if (dx < hands[0]) {
+        var hub = Math.sqrt(hands[0] * hands[0] - dx * dx).toNumber() + 1;
+        reach = hub > reach ? hub : reach;
+    }
+    return [cy - reach, cy + reach];
+}
+
+//! True if the box reaches under the hands.
+function underHands(dc as Dc, x as Number, y as Number, w as Number, h as Number) as Boolean {
+    var hands = handsShape(dc);
+    if (hands == null) {
+        return false;
+    }
+    var strip = handsClearance(dc, hands, x, w);
+    return y < strip[1] && y + h > strip[0];
+}
+
+//! Under the hands, split a placed stack: the rows above some row end just above the hands, the
+//! rest start just below them. Of the splits that fit (checkLayout), keeps the one that moves the
+//! rows least; with none, leaves the stack as it was (checkLayout then rejects it).
+function splitAroundHands(dc as Dc, items as Array<TextItem>) as Void {
+    var hands = handsShape(dc);
+    var n = items.size();
+    if (hands == null || n == 0) {
+        return;
+    }
+    var start = [] as Array<Number>;
+    var strips = [] as Array<Array<Number> >;
+    var touches = false;
+    for (var i = 0; i < n; i++) {
+        var item = items[i];
+        var strip = handsClearance(dc, hands, item.x - item.width / 2, item.width);
+        start.add(item.y);
+        strips.add(strip);
+        touches = touches || (item.y < strip[1] && item.y + item.height > strip[0]);
+    }
+    if (!touches) {
+        return;
+    }
+    var best = null as Array<Number>?;
+    var bestCost = 0;
+    // Split before each row's top, or after the last row (all above).
+    for (var s = 0; s <= n; s++) {
+        var split = s < n ? start[s] : dc.getHeight() * 2;
+        var up = dc.getHeight();
+        var down = -dc.getHeight();
+        var above = 0;
+        for (var i = 0; i < n; i++) {
+            if (start[i] < split) {
+                var room = strips[i][0] - (start[i] + items[i].height);
+                up = room < up ? room : up;
+                above++;
+            } else {
+                var need = strips[i][1] - start[i];
+                down = need > down ? need : down;
+            }
+        }
+        var cost = (up < 0 ? -up : up) * above + (down < 0 ? -down : down) * (n - above);
+        if (best != null && cost >= bestCost) {
+            continue;
+        }
+        for (var i = 0; i < n; i++) {
+            items[i].y = start[i] + (start[i] < split ? up : down);
+        }
+        if (checkLayout(dc, items) == null) {
+            best = [split, up, down];
+            bestCost = cost;
+        }
+    }
+    for (var i = 0; i < n; i++) {
+        var shift = best == null ? 0 : start[i] < best[0] ? best[1] : best[2];
+        items[i].y = start[i] + shift;
+    }
+}
+
 //! True if the point lies in the area text may use.
 function insideSafeArea(dc as Dc, px as Number, py as Number) as Boolean {
     var w = dc.getWidth();
@@ -257,8 +378,8 @@ function boxInside(dc as Dc, x as Number, y as Number, w as Number, h as Number)
     );
 }
 
-//! null when every item is inside the safe area, clear of the subscreen, and no two items overlap,
-//! else what is wrong (in words with the item in debug builds).
+//! null when every item is inside the safe area, clear of the subscreen and the hands, and no two
+//! items overlap, else what is wrong (in words with the item in debug builds).
 function checkLayout(dc as Dc, items as Array<TextItem>) as String? {
     var sub = subscreenBox();
     for (var i = 0; i < items.size(); i++) {
@@ -268,6 +389,9 @@ function checkLayout(dc as Dc, items as Array<TextItem>) as String? {
         }
         if (underSubscreen(sub, a.x - a.width / 2, a.y, a.width, a.height)) {
             return DevLog.ON ? "under the subscreen: " + a.toString() : "under the subscreen";
+        }
+        if (underHands(dc, a.x - a.width / 2, a.y, a.width, a.height)) {
+            return DevLog.ON ? "under the hands: " + a.toString() : "under the hands";
         }
         for (var j = i + 1; j < items.size(); j++) {
             var b = items[j];
@@ -327,6 +451,7 @@ function placeStack(dc as Dc, items as Array<TextItem>, height as Number) as Voi
         y = need > y ? need : y;
     }
     shiftItems(items, y);
+    splitAroundHands(dc, items);
 }
 
 //! text, shortened with a trailing "." until it is at most maxWidth wide.
@@ -433,13 +558,19 @@ function layoutDashboard(dc as Dc, model as DashboardModel) as Array<TextItem> {
         Graphics.FONT_SMALL,
     ];
     var items = [] as Array<TextItem>;
-    for (var i = 0; i <= numberFonts.size(); i++) {
-        var compact = i == numberFonts.size();
+    // After the number fonts, compact (no gaps, shorter city and footer), then compact with the
+    // temperature in the labels' font (the Instinct Crossover, its rows split by the hands).
+    for (var i = 0; i <= numberFonts.size() + 1; i++) {
+        var compact = i >= numberFonts.size();
         items = dashboardItems(
             dc,
             model,
             compact ? Graphics.FONT_SMALL : numberFonts[i],
-            i < 2 ? Graphics.FONT_SMALL : Graphics.FONT_TINY,
+            i < 2
+                ? Graphics.FONT_SMALL
+                : i <= numberFonts.size()
+                  ? Graphics.FONT_TINY
+                  : Graphics.FONT_XTINY,
             compact
         );
         if (checkLayout(dc, items) == null) {
@@ -499,8 +630,11 @@ function dashboardItems(
     // Columns sit just far enough apart, but not closer than a fifth of the screen.
     var offset = (columnWidth + dc.getWidth() / 12) / 2;
     offset = offset < dc.getWidth() / 5 ? dc.getWidth() / 5 : offset;
+    // A lone column goes in the middle, except under the Instinct Crossover's hands: there it
+    // keeps the left column's place, beside the hub, where it can reach lower.
+    var lone = numbers.size() == 1 && handsShape(dc) == null;
     for (var i = 0; i < numbers.size(); i++) {
-        var x = numbers.size() == 1 ? cx : i == 0 ? cx - offset : cx + offset;
+        var x = lone ? cx : i == 0 ? cx - offset : cx + offset;
         labels[i].x = x;
         labels[i].y = y;
         numbers[i].x = x;
@@ -761,9 +895,7 @@ function detailsItems(
     y += dc.getHeight() / 40;
 
     // Each row wraps at the screen's width at its height (wrapMessages).
-    items.addAll(
-        wrapMessages(dc, [new LineModel({ :text => message })], messageFont, messageFont, y)
-    );
+    items.addAll(wrapMessages(dc, [new LineModel({ :text => message })], messageFont, y));
     return items;
 }
 
@@ -813,19 +945,42 @@ function layoutMessages(dc as Dc, lines as Array<LineModel>) as Array<TextItem> 
     return items;
 }
 
-//! Wrap the messages for a stack centered on the screen. The row widths depend on where the
-//! stack sits, which depends on its height, so wrap again until the height settles.
+//! Wrap the messages for a stack centered on the screen. Under the Instinct Crossover's hands, the
+//! lines split around them instead: the message above, the hint below (messagesAroundHands).
 function messageItems(
     dc as Dc,
     lines as Array<LineModel>,
     mainFont as Graphics.FontType,
     hintFont as Graphics.FontType
 ) as Array<TextItem> {
+    var main = lines.size() > 0 && lines[0].isHeader ? 1 : 0;
+    var fonts = [] as Array<Graphics.FontType>;
+    for (var k = 0; k < lines.size(); k++) {
+        fonts.add(k == main ? mainFont : hintFont);
+    }
+    var gap = dc.getFontHeight(hintFont) / 3;
+    var hands = handsShape(dc);
+    if (hands != null) {
+        return messagesAroundHands(dc, hands, lines, fonts, gap);
+    }
+    return wrapBlock(dc, lines, fonts, gap, null);
+}
+
+//! Wrap lines as one block, centered on the screen (`bottom` null) or ending at `bottom`. The row
+//! widths depend on where the block sits, which depends on its height, so wrap again until the
+//! height settles.
+function wrapBlock(
+    dc as Dc,
+    lines as Array<LineModel>,
+    fonts as Array<Graphics.FontType>,
+    gap as Number,
+    bottom as Number?
+) as Array<TextItem> {
     var height = 0;
     var items = [] as Array<TextItem>;
     for (var pass = 0; pass < 4; pass++) {
-        var top = (dc.getHeight() - height) / 2;
-        items = wrapMessages(dc, lines, mainFont, hintFont, top);
+        var top = bottom == null ? (dc.getHeight() - height) / 2 : bottom - height;
+        items = wrapLines(dc, lines, fonts, gap, top);
         if (items.size() == 0) {
             return items;
         }
@@ -839,26 +994,88 @@ function messageItems(
     return items;
 }
 
+//! The lines in two blocks, one ending above the hands and one starting below them: the hint
+//! alone below first, then fewer lines above, then all above, then all below. The first that
+//! fits (checkLayout), else the last tried.
+function messagesAroundHands(
+    dc as Dc,
+    hands as Array<Number>,
+    lines as Array<LineModel>,
+    fonts as Array<Graphics.FontType>,
+    gap as Number
+) as Array<TextItem> {
+    var n = lines.size();
+    var strip = handsClearance(dc, hands, 0, dc.getWidth());
+    var items = [] as Array<TextItem>;
+    for (var i = 0; i <= n; i++) {
+        // Lines above the hands: n - 1 down to 1, then n, then 0.
+        var k = i < n - 1 ? n - 1 - i : i == n - 1 ? n : 0;
+        items = wrapBlock(
+            dc,
+            lines.slice(0, k) as Array<LineModel>,
+            fonts.slice(0, k) as Array<Graphics.FontType>,
+            gap,
+            strip[0]
+        );
+        items.addAll(
+            wrapLines(
+                dc,
+                lines.slice(k, n) as Array<LineModel>,
+                fonts.slice(k, n) as Array<Graphics.FontType>,
+                gap,
+                strip[1]
+            )
+        );
+        if (checkLayout(dc, items) == null) {
+            return items;
+        }
+    }
+    return items;
+}
+
+//! One font for every line (the details pages).
 function wrapMessages(
     dc as Dc,
     lines as Array<LineModel>,
-    mainFont as Graphics.FontType,
-    hintFont as Graphics.FontType,
+    font as Graphics.FontType,
+    top as Number
+) as Array<TextItem> {
+    var fonts = [] as Array<Graphics.FontType>;
+    for (var k = 0; k < lines.size(); k++) {
+        fonts.add(font);
+    }
+    return wrapLines(dc, lines, fonts, dc.getFontHeight(font) / 3, top);
+}
+
+//! Word-wrap lines from `top` down, each row as wide as the safe area at its height, with `gap`
+//! between lines. Rows go below the subscreen when there's too little room beside it, and below
+//! the hands rather than under them.
+function wrapLines(
+    dc as Dc,
+    lines as Array<LineModel>,
+    fonts as Array<Graphics.FontType>,
+    gap as Number,
     top as Number
 ) as Array<TextItem> {
     var items = [] as Array<TextItem>;
     var sub = subscreenBox();
+    var hands = handsShape(dc);
     var y = top;
-    var main = lines.size() > 0 && lines[0].isHeader ? 1 : 0;
     for (var k = 0; k < lines.size(); k++) {
-        var font = k == main ? mainFont : hintFont;
+        var font = fonts[k];
         var color = lines[k].textColor;
         var rest = lines[k].text;
         if (k > 0) {
-            y += dc.getFontHeight(hintFont) / 3;
+            y += gap;
         }
         while (rest != null && rest.length() > 0) {
             var rowHeight = dc.getFontHeight(font);
+            if (hands != null) {
+                var strip = handsClearance(dc, hands, 0, dc.getWidth());
+                if (y < strip[1] && y + rowHeight > strip[0]) {
+                    y = strip[1];
+                }
+            }
             var upper = safeHalfWidth(dc, y);
             var lower = safeHalfWidth(dc, y + rowHeight);
             var half = (upper < lower ? upper : lower) - 1;

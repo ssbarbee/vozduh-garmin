@@ -2,13 +2,16 @@ project.manifest = manifest.xml
 base.sourcePath = source;test
 
 # 1-bit watches compile the (:mono) code, every other watch the (:color) code (isMonochrome in
-# screens/ScreenLayout.mc). A device line replaces the base value, so each lists only "color".
-base.excludeAnnotations = mono
-descentg1.excludeAnnotations = color
-instinct2.excludeAnnotations = color
-instinct2s.excludeAnnotations = color
-instinct2x.excludeAnnotations = color
-instinct3solar45mm.excludeAnnotations = color
-instinctcrossover.excludeAnnotations = color
-instincte40mm.excludeAnnotations = color
-instincte45mm.excludeAnnotations = color
+# screens/ScreenLayout.mc). The Instinct Crossovers, with physical hands, compile the (:hands) code
+# (handsShape), every other watch the (:nohands) code. A device line replaces the base value, so
+# each lists both exclusions.
+base.excludeAnnotations = mono;hands
+descentg1.excludeAnnotations = color;hands
+instinct2.excludeAnnotations = color;hands
+instinct2s.excludeAnnotations = color;hands
+instinct2x.excludeAnnotations = color;hands
+instinct3solar45mm.excludeAnnotations = color;hands
+instinctcrossover.excludeAnnotations = color;nohands
+instinctcrossoveramoled.excludeAnnotations = mono;nohands
+instincte40mm.excludeAnnotations = color;hands
+instincte45mm.excludeAnnotations = color;hands

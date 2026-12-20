@@ -31,6 +31,7 @@ class AppView extends WatchUi.View {
 
     //! Back from the settings menu with a new city or Refresh: fetch (see setRefreshOverall).
     function onShow() as Void {
+        parkHands(self);
         var isOnboarded = getOnboardedValue();
         var refreshOverall = getRefreshOverall();
         DevLog.log(

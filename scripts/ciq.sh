@@ -86,8 +86,9 @@ case "$cmd" in
     grep -qE '^PASSED' "$log" || fail "tests failed"
     ;;
   test-devices)
-    # One device per screen size and shape in the manifest: round 208..466, then rectangles.
-    devices="${*:-fr55 fr255s fr245 fr255 enduro3 fr265s venu3s fr265 fr965 fenix9pro51mm venusq venusq2 venux1 instinct2 instinct2s instincte40mm}"
+    # One device per screen size and shape in the manifest: round 208..466, then rectangles, the
+    # Instincts, and both Instinct Crossovers (layouts split around their hands).
+    devices="${*:-fr55 fr255s fr245 fr255 enduro3 fr265s venu3s fr265 fr965 fenix9pro51mm venusq venusq2 venux1 instinct2 instinct2s instincte40mm instinctcrossover instinctcrossoveramoled}"
     failed=""
     for d in $devices; do
       log="$OUT/test-$d.log"
