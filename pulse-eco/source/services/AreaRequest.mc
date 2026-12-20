@@ -2,13 +2,37 @@ import Toybox.Application.Storage;
 import Toybox.Communications;
 import Toybox.Lang;
 import Toybox.Math;
+import Toybox.System;
 import Toybox.Time;
 import Toybox.Time.Gregorian;
 
 //! How far back an area's sensors are read: two readings of the slowest ones (every 15 minutes).
-//! A sensor's 40 minutes come to 1.5-4 KB.
 (:glance)
-const AREA_WINDOW_SECONDS = 40 * 60;
+const AREA_WINDOW_SECONDS = 30 * 60;
+
+//! A sensor's whole response (every type it measures: up to 3.5 KB of JSON, about 8 KB parsed,
+//! held until the next one replaces it) needs this much free memory. Below it, as in a 64 KB
+//! widget (fr245: 11 KB free), an area asks for one type at a time (~350 bytes) from its
+//! AREA_SPLIT_SENSORS best sensors.
+(:glance)
+const AREA_SPLIT_MEMORY = 24 * 1024;
+(:glance)
+const AREA_SPLIT_SENSORS = 2;
+
+//! The sensors an area reads: all of them, or with `split` (low memory) the first
+//! AREA_SPLIT_SENSORS (scripts/areas.py lists the best first).
+(:glance)
+function areaSensorsFor(sensors as Array<String>, split as Boolean) as Array<String> {
+    return split && sensors.size() > AREA_SPLIT_SENSORS
+        ? sensors.slice(0, AREA_SPLIT_SENSORS)
+        : sensors;
+}
+
+//! The readings an area averages, by index: 0 PM10, 1 PM2.5, 2 temperature (pulse.eco's types).
+(:glance)
+function areaReadingType(k as Number) as String {
+    return k == 0 ? "pm10" : k == 1 ? "pm25" : "temperature";
+}
 
 //! True for an area id ("skopje:karposh"); a city id ("skopje") has no colon.
 (:glance)
@@ -73,7 +97,8 @@ function requestPlace(
             id,
             splitIds(sensors instanceof String ? sensors : ""),
             callback,
-            Time.now()
+            Time.now(),
+            System.getSystemStats().freeMemory < AREA_SPLIT_MEMORY
         );
         area.start();
         return;
@@ -97,7 +122,7 @@ function requestPlace(
 //! done.invoke(200, {"cityName" => id, "values" => {"pm10" => "43", ...}}). A value no sensor
 //! reported is left out, as /rest/overall does. With no answer from any sensor, `done` gets the
 //! first error code instead; a connection error stops at the first sensor (the rest would fail
-//! the same way).
+//! the same way). With `split` (low memory) it asks for one type per request from fewer sensors.
 (:glance)
 class AreaRequest {
     private var _id as String;
@@ -108,6 +133,8 @@ class AreaRequest {
     private var _next as Number;
     private var _answered as Number;
     private var _error as Number;
+    //! One type per request (low memory, AREA_SPLIT_MEMORY): request i is sensor i / 3, type i % 3.
+    private var _split as Boolean;
     //! Per value (pm10, pm25, temperature): the sum of the sensors' latest readings and how many.
     private var _sums as Array<Number>;
     private var _counts as Array<Number>;
@@ -116,10 +143,12 @@ class AreaRequest {
         id as String,
         sensors as Array<String>,
         done as Method,
-        now as Time.Moment
+        now as Time.Moment,
+        split as Boolean
     ) {
         _id = id;
-        _sensors = sensors;
+        _split = split;
+        _sensors = areaSensorsFor(sensors, split);
         _done = done;
         _from = isoUtc(now.subtract(new Time.Duration(AREA_WINDOW_SECONDS)) as Time.Moment);
         _to = isoUtc(now);
@@ -135,17 +164,30 @@ class AreaRequest {
     }
 
     private function requestNext() as Void {
-        if (_next >= _sensors.size()) {
+        var count = _split ? _sensors.size() * 3 : _sensors.size();
+        if (_next >= count) {
             finish();
             return;
         }
         var url = "https://" + placeCity(_id) + ".pulse.eco/rest/dataRaw";
+        var params = {
+            "sensorId" => _sensors[_split ? _next / 3 : _next],
+            "from" => _from,
+            "to" => _to,
+        };
+        if (_split) {
+            params["type"] = areaReadingType(_next % 3);
+        }
         if (DevLog.ON) {
-            DevLog.log("http", "GET " + url + " sensor " + _next + "/" + _sensors.size());
+            DevLog.log(
+                "http",
+                "GET " + url + " request " + _next + "/" + count + (_split ? " (one type)" : "")
+            );
+            DevLog.memory("http");
         }
         Communications.makeWebRequest(
             url,
-            { "sensorId" => _sensors[_next], "from" => _from, "to" => _to },
+            params,
             {
                 :method => Communications.HTTP_REQUEST_METHOD_GET,
                 :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON,
@@ -154,12 +196,13 @@ class AreaRequest {
         );
     }
 
-    //! One sensor's readings: an array of {"type", "value", "stamp", ...}, oldest first.
+    //! One sensor's readings (one type of them when split): an array of {"type", "value",
+    //! "stamp", ...}, oldest first.
     public function onReceive(
         responseCode as Number,
         data as Dictionary or String or Null
     ) as Void {
-        DevLog.log("http", "area response " + responseCode + " sensor " + _next);
+        DevLog.log("http", "area response " + responseCode + " request " + _next);
         // A JSON array, which the declared response types leave out.
         var readings = data as Object?;
         if (responseCode == 200 && readings instanceof Array) {
@@ -187,13 +230,11 @@ class AreaRequest {
             var type = entry["type"];
             var k = -1;
             if (type instanceof String) {
-                k = type.equals("pm10")
-                    ? 0
-                    : type.equals("pm25")
-                      ? 1
-                      : type.equals("temperature")
-                        ? 2
-                        : -1;
+                for (var t = 0; t < 3; t++) {
+                    if (type.equals(areaReadingType(t))) {
+                        k = t;
+                    }
+                }
             }
             var value = entry["value"];
             if (k >= 0 && value instanceof String) {
@@ -214,11 +255,10 @@ class AreaRequest {
             _done.invoke(_error != 0 ? _error : -1, null);
             return;
         }
-        var keys = ["pm10", "pm25", "temperature"];
         var values = ({}) as Dictionary<String, String>;
         for (var k = 0; k < 3; k++) {
             if (_counts[k] > 0) {
-                values[keys[k]] = Math.round(_sums[k].toFloat() / _counts[k])
+                values[areaReadingType(k)] = Math.round(_sums[k].toFloat() / _counts[k])
                     .toNumber()
                     .toString();
             }

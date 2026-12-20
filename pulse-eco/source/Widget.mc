@@ -19,6 +19,9 @@ class Widget {
         _view = view;
         var delegate = new SettingsDelegate(viewModel, method(:fetchOverallData));
         refreshPlaceDetails();
+        if (DevLog.ON) {
+            DevLog.memory("app");
+        }
         if (getOnboardedValue()) {
             self.fetchOverallData(false);
         } else {

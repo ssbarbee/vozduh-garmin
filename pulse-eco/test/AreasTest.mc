@@ -66,7 +66,8 @@ function areas_averageTheSensorsLatestReadings(logger as Test.Logger) as Boolean
         "skopje:karposh",
         ["a", "b"],
         capture.method(:done),
-        new Time.Moment(0)
+        new Time.Moment(0),
+        false
     );
     // Oldest first: the second PM10 of sensor a is its latest.
     area.onReceive(
@@ -104,18 +105,55 @@ function areas_averageTheSensorsLatestReadings(logger as Test.Logger) as Boolean
 function areas_reportTheErrorWhenNoSensorAnswers(logger as Test.Logger) as Boolean {
     // No phone: it stops at the first sensor.
     var capture = new AreaCapture();
-    var area = new AreaRequest("skopje:chair", ["a", "b"], capture.method(:done), Time.now());
+    var area = new AreaRequest(
+        "skopje:chair",
+        ["a", "b"],
+        capture.method(:done),
+        Time.now(),
+        false
+    );
     area.onReceive(-104, null);
     Test.assertEqual(-104, capture.code);
     Test.assert(capture.data == null);
     // Sensors that answer with nothing recent: no values, like a quiet city.
     var quiet = new AreaCapture();
-    var empty = new AreaRequest("skopje:chair", ["a"], quiet.method(:done), Time.now());
+    var empty = new AreaRequest("skopje:chair", ["a"], quiet.method(:done), Time.now(), false);
     empty.onReceive(200, arrayResponse([]));
     Test.assertEqual(200, quiet.code);
     var data = quiet.data;
     if (data != null) {
         Test.assertEqual(0, (data["values"] as Dictionary).size());
+    }
+    return true;
+}
+
+(:test)
+function areas_lowMemoryAsksTheBestSensorsOneTypeAtATime(logger as Test.Logger) as Boolean {
+    Test.assertEqual(2, areaSensorsFor(["a", "b", "c", "d"], true).size());
+    Test.assertEqual("b", areaSensorsFor(["a", "b", "c", "d"], true)[1]);
+    Test.assertEqual(4, areaSensorsFor(["a", "b", "c", "d"], false).size());
+    Test.assertEqual(1, areaSensorsFor(["a"], true).size());
+    // One sensor, split: PM10, PM2.5 and temperature in three requests. (More would fill the
+    // test runner's request queue: it never answers them.)
+    var capture = new AreaCapture();
+    var area = new AreaRequest(
+        "skopje:chair",
+        ["a"],
+        capture.method(:done),
+        new Time.Moment(0),
+        true
+    );
+    area.onReceive(200, arrayResponse([{ "type" => "pm10", "value" => "30" }]));
+    area.onReceive(200, arrayResponse([{ "type" => "pm25", "value" => "20" }]));
+    Test.assert(capture.code == null);
+    area.onReceive(200, arrayResponse([{ "type" => "temperature", "value" => "9" }]));
+    Test.assertEqual(200, capture.code);
+    var data = capture.data;
+    if (data != null) {
+        var values = data["values"] as Dictionary;
+        Test.assertEqual("30", values["pm10"]);
+        Test.assertEqual("20", values["pm25"]);
+        Test.assertEqual("9", values["temperature"]);
     }
     return true;
 }
