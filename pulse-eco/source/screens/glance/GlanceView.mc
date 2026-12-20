@@ -15,6 +15,8 @@ import Toybox.WatchUi;
 class GlanceModel {
     public var title as String = "";
     public var message as String? = null;
+    //! The message for a glance too narrow for it (Instinct watches, beside the subscreen).
+    public var shortMessage as String? = null;
     public var pm10 as Number? = null;
     public var pm25 as Number? = null;
     //! When the cached data is from: HH:MM today, else the day ("17 Dec"), so days-old readings
@@ -40,6 +42,7 @@ function buildGlanceModel(
     if (!onboarded) {
         model.title = APP_NAME.toUpper();
         model.message = "Open to pick a city";
+        model.shortMessage = "Pick a city";
         return model;
     }
     model.title = cityLabel.toUpper();
@@ -54,6 +57,7 @@ function buildGlanceModel(
     }
     if (model.pm10 == null && model.pm25 == null) {
         model.message = "No data right now";
+        model.shortMessage = "No data now";
     }
     if (cachedDate != null) {
         model.time = dayOrTime(dataTimeLabel(cachedDate, now));
@@ -165,8 +169,17 @@ class PulseGlanceView extends WatchUi.GlanceView {
             // The simulator draws the glance at the top of a round screen, where the circle cuts
             // the title row's right end (about a tenth of fr955's 176 px); the watch scrolls it
             // there too. The second row, lower down, has the full width.
-            var round = System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND;
-            fit = fitGlance(dc, model, width, round ? (width * 9) / 10 : width);
+            var settings = System.getDeviceSettings();
+            var titleWidth =
+                settings.screenShape == System.SCREEN_SHAPE_ROUND ? (width * 9) / 10 : width;
+            var sub = null as Graphics.BoundingBox?;
+            if (WatchUi has :getSubscreen) {
+                sub = WatchUi.getSubscreen();
+            }
+            var clear = glanceClearWidth(sub != null ? sub.x : null, width, settings.screenWidth);
+            width = clear;
+            titleWidth = titleWidth < clear ? titleWidth : clear;
+            fit = fitGlance(dc, model, width, titleWidth);
             _fit = fit;
         }
 
@@ -177,8 +190,8 @@ class PulseGlanceView extends WatchUi.GlanceView {
         dc.drawText(0, y, Graphics.FONT_GLANCE, fit.title, Graphics.TEXT_JUSTIFY_LEFT);
         y += titleHeight;
 
-        var message = model.message;
-        if (message != null) {
+        if (model.message != null) {
+            var message = glanceSecondLine(model, fit.gap, fit.compact);
             dc.setColor(displayColor(Graphics.COLOR_LT_GRAY), Graphics.COLOR_TRANSPARENT);
             dc.drawText(0, y, fit.font, message, Graphics.TEXT_JUSTIFY_LEFT);
             if (DevLog.ON) {
@@ -188,9 +201,11 @@ class PulseGlanceView extends WatchUi.GlanceView {
             return;
         }
 
+        // Compact: "PM 189/187" (glanceSecondLine).
+        var compact = fit.compact && model.pm10 != null && model.pm25 != null;
         var x = 0;
-        x = drawReading(dc, x, y, fit, "PM10 ", model.pm10, true);
-        drawReading(dc, x, y, fit, "PM2.5 ", model.pm25, false);
+        x = drawReading(dc, x, y, fit, compact ? "PM " : "PM10 ", model.pm10, true);
+        drawReading(dc, x, y, fit, compact ? "/" : "PM2.5 ", model.pm25, false);
         if (DevLog.ON) {
             DevLog.memory("screen:glance");
             DevLog.log(
@@ -198,7 +213,7 @@ class PulseGlanceView extends WatchUi.GlanceView {
                 "'" +
                     fit.title +
                     "' / '" +
-                    glanceSecondLine(model, fit.gap) +
+                    glanceSecondLine(model, fit.gap, fit.compact) +
                     "' font=" +
                     fit.font +
                     " " +
@@ -241,16 +256,41 @@ class GlanceFit {
     public var title as String = "";
     public var font as Graphics.FontType = Graphics.FONT_GLANCE;
     public var gap as String = "  ";
+    //! The second line's short form: "PM 189/187", or the model's shortMessage.
+    public var compact as Boolean = false;
 
     public function initialize() {}
 }
 
-//! The second line as drawn: the message, else the readings with gap between them.
+//! How much of the glance's width its rows may use: on Instinct watches and the Descent G1 the
+//! subscreen window sits at the screen's top right, over the right end of both rows (Instinct 2:
+//! from 104 of 164 px). subscreenX is the window's left edge on screen (WatchUi.getSubscreen),
+//! null without one. The glance's own position isn't known, so this takes it as centered and
+//! keeps a margin for that guess (up to 3 px off) and the window's dark ring (3 px).
 (:glance)
-function glanceSecondLine(model as GlanceModel, gap as String) as String {
+function glanceClearWidth(
+    subscreenX as Number?,
+    glanceWidth as Number,
+    screenWidth as Number
+) as Number {
+    if (subscreenX == null) {
+        return glanceWidth;
+    }
+    var clear = subscreenX - (screenWidth - glanceWidth) / 2 - 6;
+    return clear < glanceWidth ? clear : glanceWidth;
+}
+
+//! The second line as drawn: the message, else the readings with gap between them. Compact, the
+//! short message, else both readings as "PM 189/187", PM10 first as on the dashboard.
+(:glance)
+function glanceSecondLine(model as GlanceModel, gap as String, compact as Boolean) as String {
     var message = model.message;
     if (message != null) {
-        return message;
+        var shortMessage = model.shortMessage;
+        return compact && shortMessage != null ? shortMessage : message;
+    }
+    if (compact && model.pm10 != null && model.pm25 != null) {
+        return "PM " + model.pm10 + "/" + model.pm25;
     }
     var text = "";
     if (model.pm10 != null) {
@@ -284,17 +324,23 @@ function fitGlance(
     }
     fit.title = shortenToFit(dc, font, model.title, suffix, titleWidth);
 
+    // The last three are the compact form, for glances beside the Instinct subscreen (101 px).
     var fonts = [
         Graphics.FONT_GLANCE,
         Graphics.FONT_GLANCE,
         Graphics.FONT_TINY,
         Graphics.FONT_XTINY,
+        Graphics.FONT_GLANCE,
+        Graphics.FONT_TINY,
+        Graphics.FONT_XTINY,
     ];
-    var gaps = ["  ", " ", " ", " "];
+    var gaps = ["  ", " ", " ", " ", "", "", ""];
     for (var i = 0; i < fonts.size(); i++) {
         fit.font = fonts[i];
         fit.gap = gaps[i];
-        if (dc.getTextWidthInPixels(glanceSecondLine(model, fit.gap), fit.font) <= width) {
+        fit.compact = i >= 4;
+        var line = glanceSecondLine(model, fit.gap, fit.compact);
+        if (dc.getTextWidthInPixels(line, fit.font) <= width) {
             break;
         }
     }

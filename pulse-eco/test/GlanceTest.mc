@@ -114,7 +114,9 @@ function glance_fitShrinksTheReadingsToTheWidth(logger as Test.Logger) as Boolea
     var width = dc.getTextWidthInPixels("PM10 888 PM2.5 888", Graphics.FONT_XTINY);
     var fit = fitGlance(dc, model, width, 10000);
     Test.assertEqual(" ", fit.gap);
-    Test.assert(dc.getTextWidthInPixels(glanceSecondLine(model, fit.gap), fit.font) <= width);
+    Test.assert(
+        dc.getTextWidthInPixels(glanceSecondLine(model, fit.gap, fit.compact), fit.font) <= width
+    );
     // A message line shrinks the same way.
     model.message = "Open to pick a city";
     width = dc.getTextWidthInPixels(model.message, Graphics.FONT_XTINY);
@@ -127,9 +129,43 @@ function glance_fitShrinksTheReadingsToTheWidth(logger as Test.Logger) as Boolea
 function glance_secondLineSkipsAMissingReading(logger as Test.Logger) as Boolean {
     var model = worstCaseGlance();
     model.pm10 = null;
-    Test.assertEqual("PM2.5 888", glanceSecondLine(model, "  "));
+    Test.assertEqual("PM2.5 888", glanceSecondLine(model, "  ", false));
     model.pm10 = 12;
     model.pm25 = null;
-    Test.assertEqual("PM10 12", glanceSecondLine(model, "  "));
+    Test.assertEqual("PM10 12", glanceSecondLine(model, "  ", false));
+    return true;
+}
+
+(:test)
+function glance_clearWidthStopsLeftOfTheSubscreen(logger as Test.Logger) as Boolean {
+    Test.assertEqual(164, glanceClearWidth(null, 164, 176));
+    // Instinct 2: window from x 113 on a 176 px screen, glance 164 px from x 9: the window's ring
+    // starts at 101.
+    Test.assertEqual(101, glanceClearWidth(113, 164, 176));
+    // Instinct 2S: from 108 on 163 px, glance 144 px.
+    Test.assertEqual(93, glanceClearWidth(108, 144, 163));
+    Test.assertEqual(164, glanceClearWidth(500, 164, 176));
+    return true;
+}
+
+(:test)
+function glance_fitFallsBackToTheCompactLine(logger as Test.Logger) as Boolean {
+    var dc = testScreenDc();
+    var model = worstCaseGlance();
+    var width = dc.getTextWidthInPixels("PM 888/888", Graphics.FONT_XTINY);
+    var fit = fitGlance(dc, model, width, 10000);
+    Test.assert(fit.compact);
+    Test.assertEqual("PM 888/888", glanceSecondLine(model, fit.gap, fit.compact));
+    Test.assert(
+        dc.getTextWidthInPixels(glanceSecondLine(model, fit.gap, fit.compact), fit.font) <= width
+    );
+    // One reading has no compact form: it is short already.
+    model.pm25 = null;
+    Test.assertEqual("PM10 888", glanceSecondLine(model, "", true));
+    // Messages have a short one.
+    model = buildGlanceModel(false, "", null, null, 0);
+    Test.assertEqual("Pick a city", glanceSecondLine(model, "", true));
+    model = buildGlanceModel(true, "Bogdanci", { "values" => {} }, 0, 0);
+    Test.assertEqual("No data now", glanceSecondLine(model, "", true));
     return true;
 }
