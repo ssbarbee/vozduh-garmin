@@ -52,7 +52,10 @@ with 32-64 KB that loads only code annotated `(:glance)`. It constructs `App`, c
 - The glance doesn't load the city table. The settings menu stores the display name in
   `AppSettings.cityName` for it.
 
-The glance shows the cached readings of the selected city. When the cache is stale it fetches,
+The glance shows the cached readings of the selected city, with the time they are from, or the
+day ("17 Dec") when they aren't from today, so days-old readings don't pass for current ones.
+The glance model is built from Storage when the glance appears and after its fetch, not on
+every draw. When the cache is stale it fetches,
 at most once per cache period (`shouldGlanceFetch`). Watches with little memory (fr245, fr55,
 fenix 6, MARQ Gen 1) refresh glances in the background and stop them before a response can
 arrive, so there the glance shows what the widget last fetched. On API 4+ watches, an app without
