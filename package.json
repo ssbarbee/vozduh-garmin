@@ -1,6 +1,6 @@
 {
   "version": "0.0.0",
-  "name": "vozduh-eco-garmin",
+  "name": "vozduh-garmin",
   "devDependencies": {
     "@markw65/prettier-plugin-monkeyc": "1.0.70",
     "prettier": "3.10.2"

@@ -1,6 +1,6 @@
 # Architecture
 
-The app, **vozduh.eco**, is a Garmin Connect IQ **widget** written in Monkey C. It reads the city-wide averages from
+The app, **Vozduh**, is a Garmin Connect IQ **widget** written in Monkey C. It reads the city-wide averages from
 the [pulse.eco](https://pulse.eco) REST API and shows PM10, PM2.5 and temperature, color-coded by
 severity, for one of the 20 North Macedonian cities. It has a full screen (dashboard, details, settings) and a glance.
 
@@ -288,7 +288,7 @@ an older one-shot flag, is no longer read or written: the flag now lives in memo
   the pulse.eco API docs still say a login is required.
 - `GET https://pulse.eco/rest/city` → every city (55 in 15 countries on 2026-12-19) with names,
   country and location. `allCities()` (`services/Cities.mc`) has the 20 North Macedonian ones:
-  vozduh.eco is Macedonia only. It leaves out `kocani`, a second Kochani site with one sensor
+  Vozduh is Macedonia only. It leaves out `kocani`, a second Kochani site with one sensor
   that reported PM2.5 equal to PM10, next to `kochani` with the MOEPP station (both are
   "Kochani" in the API). The other 34 cities are in `Cities.mc` at commit d36c6cb. Quiet cities
   answer `"values": {}` and get the no-readings screen.

@@ -1,6 +1,6 @@
-# vozduh.eco – air quality in North Macedonia on Garmin watches
+# Vozduh – air quality in North Macedonia on Garmin watches
 
-vozduh.eco is a Garmin Connect IQ widget that shows live air quality from
+Vozduh is a Garmin Connect IQ widget that shows live air quality from
 [pulse.eco](https://pulse.eco), a crowdsourcing platform for environmental data such as air
 pollution, humidity, temperature and noise. It is an independent app, not affiliated with
 pulse.eco.
@@ -52,14 +52,14 @@ layout keeps clear of the subscreen. The full list is in
 
 ## Privacy
 
-vozduh.eco collects no personal data and uses no location. It saves the chosen city and the last
+Vozduh collects no personal data and uses no location. It saves the chosen city and the last
 readings on the watch. To fetch readings it requests `https://<city>.pulse.eco/rest/overall`
 through the phone's Garmin Connect app; pulse.eco sees that request like any web visit. There
 are no accounts, analytics or ads.
 
 ## Support
 
-Report problems and ideas in [GitHub issues](https://github.com/ssbarbee/vozduh-eco-garmin/issues).
+Report problems and ideas in [GitHub issues](https://github.com/ssbarbee/vozduh-garmin/issues).
 Readings come from pulse.eco's crowdsourced sensors as published; their accuracy isn't
 guaranteed. Health notes are for information only, not medical advice.
 
