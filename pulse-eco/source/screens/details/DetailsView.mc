@@ -58,7 +58,8 @@ class DetailsView extends WatchUi.View {
 }
 
 //! The health message for a details page: the level first (color alone isn't enough, and 1-bit
-//! watches have none), then one short sentence. Keep each under ~50 characters: under the big
+//! watches have none), then what it means for exercise outside, after the EPA's AQI activity
+//! guidance for particle pollution and the EEA's European Air Quality Index advice. Keep each under ~50 characters: under the big
 //! reading a 260 px round screen has three rows of FONT_SMALL, narrowing toward the bottom, and
 //! layout_detailsShowTheWholeMessage fails when a message needs the smallest font there. Depends
 //! only on its arguments, so tests can call it.
@@ -74,11 +75,11 @@ function detailsMessage(detailsId as Number, value as Number?) as String {
     }
     return (
         [
-            "Good air quality. Little or no health risk.",
-            "Moderate air quality. Fine for most people.",
-            "Bad air quality. Unhealthy for sensitive groups.",
-            "Very bad air quality. Everyone may feel effects.",
-            "Hazardous air quality! Everyone is at risk.",
+            "Good air quality. Great for outdoor exercise.",
+            "Moderate air quality. Most can exercise outside.",
+            "Bad air quality. Avoid hard exercise outdoors.",
+            "Very bad air quality. Exercise indoors instead.",
+            "Hazardous air quality! Avoid all outdoor activity.",
         ] as Array<String>
     )[airQualityLevel(detailsId, value)];
 }
