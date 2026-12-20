@@ -207,7 +207,7 @@ reads the `RESULTS` summary instead.
 - **Use something in the glance:** annotate it `(:glance)` and check memory on fr245 (32 KB): debug
   builds log `memory used=… total=…` under `screen:glance`.
 - **Add an error message:** add the code to `errorCodeMessage` in
-  `pulse-eco/source/services/ErrorCodes.mc` (plain words, short: it wraps under the city name),
+  `pulse-eco/source/services/ErrorCodes.mc` (plain words, short),
   and a case to `errorCodes_plainMessages`.
 
 ## Commits

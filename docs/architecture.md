@@ -105,8 +105,9 @@ sequenceDiagram
 one of two things:
 
 - a `DashboardModel` (`buildDashboardModel`) when there is at least one PM reading, or
-- messages (`buildMainLines`): onboarding, or the city's name over an error
-  (`errorCodeMessage`) or "No readings right now" for a quiet city, each with a hint for
+- messages (`buildMainLines`): onboarding, an error (`errorCodeMessage`), or the city's name over
+  "No readings right now" for a quiet city (errors aren't about the city, so they don't name it),
+  each with a hint for
   Start/tap ("Tap to retry" on touch screens, "Press Start to retry" otherwise), laid out by
   `layoutMessages`: word-wrapped to the circle's width at each row, no lone last word, fonts
   shrinking until it fits; Instinct screens drop the hint, then the city, before the message.
@@ -310,7 +311,7 @@ and the [MIP palette](https://forums.garmin.com/developer/connect-iq/f/discussio
 ## Error handling
 
 `services/ErrorCodes.mc` maps HTTP status codes and Connect IQ communication codes to short,
-plain messages shown under the city's name: `-104` (no phone or Wi-Fi link) is "No phone
+plain messages: `-104` (no phone or Wi-Fi link) is "No phone
 connection", timeouts "Connection timed out", 5xx "pulse.eco is down (502)", a body that isn't
 JSON "pulse.eco sent bad data". Other negative codes show `Connection failed (<code>)`, anything
 else `Something went wrong (<code>)`. `errorToast` is the short toast over cached readings.
