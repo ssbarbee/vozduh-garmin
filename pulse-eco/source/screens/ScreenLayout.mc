@@ -777,8 +777,8 @@ const STALE_COLOR = 0xffaa00;
 const BRAND_COLOR = 0x00ffaa;
 
 //! The main screen's messages (buildMainLines) as centered, word-wrapped rows: the first message
-//! in the larger font of a pair, the rest (hints) in the smaller one. On round screens each row
-//! wraps at the circle's width at that height.
+//! that isn't a header in the larger font of a pair, the rest (header, hints) in the smaller
+//! one. On round screens each row wraps at the circle's width at that height.
 function layoutMessages(dc as Dc, lines as Array<LineModel>) as Array<TextItem> {
     var fonts =
         [
@@ -793,8 +793,12 @@ function layoutMessages(dc as Dc, lines as Array<LineModel>) as Array<TextItem> 
             return items;
         }
     }
-    // Small Instinct screens: the hint goes first (Start still does what it said).
+    // Small Instinct screens: the hint goes first (Start still does what it said), then the
+    // header.
     if (lines.size() > 1) {
+        if (lines.size() == 2 && lines[0].isHeader) {
+            return layoutMessages(dc, lines.slice(1, 2) as Array<LineModel>);
+        }
         return layoutMessages(dc, lines.slice(0, lines.size() - 1) as Array<LineModel>);
     }
     return items;
@@ -836,8 +840,9 @@ function wrapMessages(
     var items = [] as Array<TextItem>;
     var sub = subscreenBox();
     var y = top;
+    var main = lines.size() > 0 && lines[0].isHeader ? 1 : 0;
     for (var k = 0; k < lines.size(); k++) {
-        var font = k == 0 ? mainFont : hintFont;
+        var font = k == main ? mainFont : hintFont;
         var color = lines[k].textColor;
         var rest = lines[k].text;
         if (k > 0) {
@@ -889,6 +894,7 @@ function takeWords(
     }
     var chars = text.toCharArray();
     var cut = -1;
+    var before = -1;
     // The first word always goes on the row; each later word only while the row still fits.
     for (var i = 0; i < n; i++) {
         if (chars[i] != ' ') {
@@ -897,7 +903,17 @@ function takeWords(
         if (cut >= 0 && dc.getTextWidthInPixels(text.substring(0, i) as String, font) > maxWidth) {
             break;
         }
+        before = cut;
         cut = i;
+    }
+    // No lone last word ("No readings right / now"): the row's last word goes down with it when
+    // the two fit a row.
+    if (
+        before >= 0 &&
+        (text.substring(cut + 1, n) as String).find(" ") == null &&
+        dc.getTextWidthInPixels(text.substring(before + 1, n) as String, font) <= maxWidth
+    ) {
+        cut = before;
     }
     if (cut < 0) {
         return [fitText(dc, text, font, maxWidth), ""];

@@ -26,13 +26,17 @@ function mainScreen_onboardingShowsHint(logger as Test.Logger) as Boolean {
 (:test)
 function mainScreen_errorShowsMessage(logger as Test.Logger) as Boolean {
     var lines = buildMainLines(
-        new ViewModel(false, false, "Server: Bad Request", null, null),
+        new ViewModel(false, false, "No phone connection", null, null),
         "Skopje",
         false
     );
-    Test.assertEqual(2, lines.size());
-    Test.assertEqual("Server: Bad Request", lines[0].text);
-    Test.assertEqual("Press Start to retry", lines[1].text);
+    Test.assertEqual(3, lines.size());
+    // Which city failed, on top.
+    Test.assertEqual("Skopje", lines[0].text);
+    Test.assert(lines[0].isHeader);
+    Test.assertEqual("No phone connection", lines[1].text);
+    Test.assert(!lines[1].isHeader);
+    Test.assertEqual("Press Start to retry", lines[2].text);
     return true;
 }
 
@@ -61,9 +65,10 @@ function mainScreen_saysWhenThereAreNoReadings(logger as Test.Logger) as Boolean
     var values = new OverallValuesModel("N/A", "N/A", "N/A", "N/A", "N/A", "", "", "");
     var vm = new ViewModel(false, false, "", new OverallModel("skopje", values), 1797689613);
     var lines = buildMainLines(vm, "Skopje", false);
-    Test.assertEqual(2, lines.size());
-    Test.assertEqual("No readings from Skopje right now", lines[0].text);
-    Test.assertEqual("Press Start to retry", lines[1].text);
+    Test.assertEqual(3, lines.size());
+    Test.assertEqual("Skopje", lines[0].text);
+    Test.assertEqual("No readings right now", lines[1].text);
+    Test.assertEqual("Press Start to retry", lines[2].text);
     return true;
 }
 

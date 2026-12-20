@@ -291,19 +291,25 @@ function layout_detailsShowTheWholeMessage(logger as Test.Logger) as Boolean {
     return true;
 }
 
-//! Every word of the message is drawn, then the hint. Only octagon (Instinct) screens may leave
-//! the hint out to make room.
-function assertMessageDrawn(message as String, hint as String, drawn as String) as Void {
-    if (isOctagonScreen() && drawn.equals(message)) {
+//! Every word of the header, the message and the hint is drawn. Only octagon (Instinct) screens
+//! may leave the hint, then the header, out to make room.
+function assertMessageDrawn(
+    header as String,
+    message as String,
+    hint as String,
+    drawn as String
+) as Void {
+    if (isOctagonScreen() && (drawn.equals(header + message) || drawn.equals(message))) {
         return;
     }
-    Test.assertEqual(message + hint, drawn);
+    Test.assertEqual(header + message + hint, drawn);
 }
 
-//! The longest message the main screen shows, with its hint.
+//! The longest error the main screen shows, under a long city name, with the longest hint.
 function worstCaseMessages() as Array<LineModel> {
     return [
-        new LineModel({ :text => "Server: Resource Moved Permanently" }),
+        new LineModel({ :text => "Ramnicu Valcea", :textColor => HINT_COLOR, :header => true }),
+        new LineModel({ :text => "pulse.eco is busy, try later" }),
         new LineModel({ :text => "Press Start to pick a city", :textColor => HINT_COLOR }),
     ];
 }
@@ -321,11 +327,7 @@ function layout_noReadingsFitsScreen(logger as Test.Logger) as Boolean {
     for (var i = 0; i < items.size(); i++) {
         drawn += items[i].text + " ";
     }
-    assertMessageDrawn(
-        "No readings from Ramnicu Valcea right now ",
-        "Press Start to retry ",
-        drawn
-    );
+    assertMessageDrawn("Ramnicu Valcea ", "No readings right now ", "Press Start to retry ", drawn);
     return true;
 }
 
@@ -352,7 +354,12 @@ function layout_messagesFitScreen(logger as Test.Logger) as Boolean {
     for (var i = 0; i < items.size(); i++) {
         drawn += items[i].text + " ";
     }
-    assertMessageDrawn("Server: Resource Moved Permanently ", "Press Start to pick a city ", drawn);
+    assertMessageDrawn(
+        "Ramnicu Valcea ",
+        "pulse.eco is busy, try later ",
+        "Press Start to pick a city ",
+        drawn
+    );
     return true;
 }
 
@@ -364,6 +371,11 @@ function layout_wrapsWholeWords(logger as Test.Logger) as Boolean {
     var parts = takeWords(dc, "Press Start to retry", font, width);
     Test.assertEqual("Press Start", parts[0]);
     Test.assertEqual("to retry", parts[1]);
+    // No lone last word: "right" goes down with "now".
+    width = dc.getTextWidthInPixels("No readings right", font);
+    parts = takeWords(dc, "No readings right now", font, width);
+    Test.assertEqual("No readings", parts[0]);
+    Test.assertEqual("right now", parts[1]);
     parts = takeWords(dc, "Unbreakable", font, 1);
     Test.assertEqual("", parts[1]);
     Test.assertEqual(0, layoutMessages(dc, [] as Array<LineModel>).size());
