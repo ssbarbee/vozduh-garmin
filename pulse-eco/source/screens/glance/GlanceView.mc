@@ -2,6 +2,7 @@ import Toybox.Application.Storage;
 import Toybox.Communications;
 import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.System;
 import Toybox.Time;
 import Toybox.WatchUi;
 
@@ -96,6 +97,8 @@ class PulseGlanceView extends WatchUi.GlanceView {
     //! Built from Storage on show and after a fetch, not on every draw (six reads, one of them a
     //! whole cached response).
     private var _model as GlanceModel? = null;
+    //! _model fitted to the glance's width; null after the model changes.
+    private var _fit as GlanceFit? = null;
 
     public function initialize() {
         GlanceView.initialize();
@@ -103,6 +106,7 @@ class PulseGlanceView extends WatchUi.GlanceView {
 
     public function onShow() as Void {
         _model = storedGlanceModel();
+        _fit = null;
         if (_fetching) {
             return;
         }
@@ -142,6 +146,7 @@ class PulseGlanceView extends WatchUi.GlanceView {
         if (responseCode == 200 && data instanceof Dictionary) {
             saveOverallCache(getCitySettingValue(), data, Time.now().value());
             _model = storedGlanceModel();
+            _fit = null;
             WatchUi.requestUpdate();
         }
     }
@@ -151,45 +156,51 @@ class PulseGlanceView extends WatchUi.GlanceView {
         if (model == null) {
             model = storedGlanceModel();
             _model = model;
+            _fit = null;
+        }
+
+        var fit = _fit;
+        if (fit == null) {
+            var width = dc.getWidth();
+            // The simulator draws the glance at the top of a round screen, where the circle cuts
+            // the title row's right end (about a tenth of fr955's 176 px); the watch scrolls it
+            // there too. The second row, lower down, has the full width.
+            var round = System.getDeviceSettings().screenShape == System.SCREEN_SHAPE_ROUND;
+            fit = fitGlance(dc, model, width, round ? (width * 9) / 10 : width);
+            _fit = fit;
         }
 
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-        var font = Graphics.FONT_GLANCE;
-        var lineHeight = dc.getFontHeight(font);
-        var y = (dc.getHeight() - 2 * lineHeight) / 2;
-
-        var title = model.title;
-        if (model.time != null) {
-            title = title + "  " + model.time;
-        }
-        dc.drawText(0, y, font, title, Graphics.TEXT_JUSTIFY_LEFT);
-        y += lineHeight;
+        var titleHeight = dc.getFontHeight(Graphics.FONT_GLANCE);
+        var y = (dc.getHeight() - titleHeight - dc.getFontHeight(fit.font)) / 2;
+        dc.drawText(0, y, Graphics.FONT_GLANCE, fit.title, Graphics.TEXT_JUSTIFY_LEFT);
+        y += titleHeight;
 
         var message = model.message;
         if (message != null) {
             dc.setColor(displayColor(Graphics.COLOR_LT_GRAY), Graphics.COLOR_TRANSPARENT);
-            dc.drawText(0, y, font, message, Graphics.TEXT_JUSTIFY_LEFT);
+            dc.drawText(0, y, fit.font, message, Graphics.TEXT_JUSTIFY_LEFT);
             if (DevLog.ON) {
                 DevLog.memory("screen:glance");
-                DevLog.log("screen:glance", "'" + title + "' / '" + message + "'");
+                DevLog.log("screen:glance", "'" + fit.title + "' / '" + message + "'");
             }
             return;
         }
 
         var x = 0;
-        x = drawReading(dc, x, y, font, "PM10 ", model.pm10, true);
-        drawReading(dc, x, y, font, "PM2.5 ", model.pm25, false);
+        x = drawReading(dc, x, y, fit, "PM10 ", model.pm10, true);
+        drawReading(dc, x, y, fit, "PM2.5 ", model.pm25, false);
         if (DevLog.ON) {
             DevLog.memory("screen:glance");
             DevLog.log(
                 "screen:glance",
                 "'" +
-                    title +
-                    "' / pm10=" +
-                    model.pm10 +
-                    " pm25=" +
-                    model.pm25 +
+                    fit.title +
+                    "' / '" +
+                    glanceSecondLine(model, fit.gap) +
+                    "' font=" +
+                    fit.font +
                     " " +
                     dc.getWidth() +
                     "x" +
@@ -198,12 +209,12 @@ class PulseGlanceView extends WatchUi.GlanceView {
         }
     }
 
-    //! Draw "LABEL value" and return the x after it.
+    //! Draw "LABEL value" and return the x after it and the gap.
     private function drawReading(
         dc as Dc,
         x as Number,
         y as Number,
-        font as Graphics.FontType,
+        fit as GlanceFit,
         label as String,
         value as Number?,
         isPm10 as Boolean
@@ -211,6 +222,7 @@ class PulseGlanceView extends WatchUi.GlanceView {
         if (value == null) {
             return x;
         }
+        var font = fit.font;
         dc.setColor(displayColor(Graphics.COLOR_LT_GRAY), Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, font, label, Graphics.TEXT_JUSTIFY_LEFT);
         x += dc.getTextWidthInPixels(label, font);
@@ -218,6 +230,96 @@ class PulseGlanceView extends WatchUi.GlanceView {
         var color = isPm10 ? getPollutionPM10ColorValue(value) : getPollutionPM25ColorValue(value);
         dc.setColor(displayColor(color), Graphics.COLOR_TRANSPARENT);
         dc.drawText(x, y, font, text, Graphics.TEXT_JUSTIFY_LEFT);
-        return x + dc.getTextWidthInPixels(text + "  ", font);
+        return x + dc.getTextWidthInPixels(text + fit.gap, font);
     }
+}
+
+//! How the glance's lines fit its width, which runs from 110 px (Instinct Crossover) up: the title,
+//! the second line's font and the gap between its two readings.
+(:glance)
+class GlanceFit {
+    public var title as String = "";
+    public var font as Graphics.FontType = Graphics.FONT_GLANCE;
+    public var gap as String = "  ";
+
+    public function initialize() {}
+}
+
+//! The second line as drawn: the message, else the readings with gap between them.
+(:glance)
+function glanceSecondLine(model as GlanceModel, gap as String) as String {
+    var message = model.message;
+    if (message != null) {
+        return message;
+    }
+    var text = "";
+    if (model.pm10 != null) {
+        text = "PM10 " + model.pm10;
+    }
+    if (model.pm25 != null) {
+        text = (text.length() > 0 ? text + gap : "") + "PM2.5 " + model.pm25;
+    }
+    return text;
+}
+
+//! The title keeps the time (it tells old readings from new) and cuts the city short to fit
+//! titleWidth; the second line takes the first of a narrower gap, then smaller fonts, that fits
+//! width ("PM10 167  PM2.5 164" is wider than some glances in FONT_GLANCE), else the last.
+(:glance)
+function fitGlance(
+    dc as Dc,
+    model as GlanceModel,
+    width as Number,
+    titleWidth as Number
+) as GlanceFit {
+    var fit = new GlanceFit();
+    var font = Graphics.FONT_GLANCE;
+    var time = model.time;
+    var suffix = "";
+    if (time != null) {
+        suffix = "  " + time;
+        if (dc.getTextWidthInPixels(model.title + suffix, font) > titleWidth) {
+            suffix = " " + time;
+        }
+    }
+    fit.title = shortenToFit(dc, font, model.title, suffix, titleWidth);
+
+    var fonts = [
+        Graphics.FONT_GLANCE,
+        Graphics.FONT_GLANCE,
+        Graphics.FONT_TINY,
+        Graphics.FONT_XTINY,
+    ];
+    var gaps = ["  ", " ", " ", " "];
+    for (var i = 0; i < fonts.size(); i++) {
+        fit.font = fonts[i];
+        fit.gap = gaps[i];
+        if (dc.getTextWidthInPixels(glanceSecondLine(model, fit.gap), fit.font) <= width) {
+            break;
+        }
+    }
+    return fit;
+}
+
+//! name + suffix, the name cut short and ended with "." until it fits; the suffix always stays.
+(:glance)
+function shortenToFit(
+    dc as Dc,
+    font as Graphics.FontType,
+    name as String,
+    suffix as String,
+    width as Number
+) as String {
+    var text = name + suffix;
+    var n = name.length();
+    while (n > 1 && dc.getTextWidthInPixels(text, font) > width) {
+        n -= 1;
+        var head = name.substring(0, n) as String;
+        // "STAR DOJRAN" -> "STAR.", not "STAR .".
+        if ((head.substring(n - 1, n) as String).equals(" ")) {
+            continue;
+        }
+        text = head + "." + suffix;
+    }
+    return text;
 }

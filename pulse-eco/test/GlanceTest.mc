@@ -1,3 +1,4 @@
+import Toybox.Graphics;
 import Toybox.Lang;
 import Toybox.Test;
 
@@ -68,5 +69,67 @@ function glance_fetchesAtMostOncePerCachePeriod(logger as Test.Logger) as Boolea
     // arrives: don't retry on every refresh.
     Test.assert(!shouldGlanceFetch(true, stale, now - 60, now));
     Test.assert(shouldGlanceFetch(true, stale, stale, now));
+    return true;
+}
+
+//! The widest glance content: the longest city, a day label, three-digit readings.
+function worstCaseGlance() as GlanceModel {
+    var model = new GlanceModel();
+    model.title = "STAR DOJRAN";
+    model.time = "17 Dec";
+    model.pm10 = 888;
+    model.pm25 = 888;
+    return model;
+}
+
+(:test)
+function glance_fitKeepsEverythingWhenThereIsRoom(logger as Test.Logger) as Boolean {
+    var fit = fitGlance(testScreenDc(), worstCaseGlance(), 10000, 10000);
+    Test.assertEqual("STAR DOJRAN  17 Dec", fit.title);
+    Test.assertEqual("  ", fit.gap);
+    Test.assert(fit.font == Graphics.FONT_GLANCE);
+    return true;
+}
+
+(:test)
+function glance_fitShortensTheCityAndKeepsTheTime(logger as Test.Logger) as Boolean {
+    var dc = testScreenDc();
+    var width = dc.getTextWidthInPixels("STAR. 17 Dec", Graphics.FONT_GLANCE);
+    var fit = fitGlance(dc, worstCaseGlance(), 10000, width);
+    Test.assertEqual("STAR. 17 Dec", fit.title);
+    // The readings row has its own, wider limit.
+    Test.assertEqual("  ", fit.gap);
+    // No time: only the name is cut.
+    var model = worstCaseGlance();
+    model.time = null;
+    width = dc.getTextWidthInPixels("STAR.", Graphics.FONT_GLANCE);
+    Test.assertEqual("STAR.", fitGlance(dc, model, 10000, width).title);
+    return true;
+}
+
+(:test)
+function glance_fitShrinksTheReadingsToTheWidth(logger as Test.Logger) as Boolean {
+    var dc = testScreenDc();
+    var model = worstCaseGlance();
+    var width = dc.getTextWidthInPixels("PM10 888 PM2.5 888", Graphics.FONT_XTINY);
+    var fit = fitGlance(dc, model, width, 10000);
+    Test.assertEqual(" ", fit.gap);
+    Test.assert(dc.getTextWidthInPixels(glanceSecondLine(model, fit.gap), fit.font) <= width);
+    // A message line shrinks the same way.
+    model.message = "Open to pick a city";
+    width = dc.getTextWidthInPixels(model.message, Graphics.FONT_XTINY);
+    fit = fitGlance(dc, model, width, 10000);
+    Test.assert(dc.getTextWidthInPixels(model.message, fit.font) <= width);
+    return true;
+}
+
+(:test)
+function glance_secondLineSkipsAMissingReading(logger as Test.Logger) as Boolean {
+    var model = worstCaseGlance();
+    model.pm10 = null;
+    Test.assertEqual("PM2.5 888", glanceSecondLine(model, "  "));
+    model.pm10 = 12;
+    model.pm25 = null;
+    Test.assertEqual("PM10 12", glanceSecondLine(model, "  "));
     return true;
 }
