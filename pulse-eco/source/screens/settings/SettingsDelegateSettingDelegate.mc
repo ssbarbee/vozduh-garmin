@@ -32,7 +32,11 @@ function buildCountryMenu(current as String?) as WatchUi.Menu2 {
             subLabel = cityName(current);
             focus = i;
         } else {
-            var count = citiesInCountry(country).size();
+            var ids = citiesInCountry(country);
+            var count = 0;
+            for (var j = 0; j < ids.size(); j++) {
+                count += isArea(ids[j]) ? 0 : 1;
+            }
             subLabel = count + (count == 1 ? " city" : " cities");
         }
         menu.addItem(new WatchUi.MenuItem(country, subLabel, country, null));

@@ -4,8 +4,13 @@ import Toybox.WatchUi;
 
 (:test)
 function cities_listIsNorthMacedonia(logger as Test.Logger) as Boolean {
-    // eco.vozduh is Macedonia only: one country, so City opens the city list directly.
-    Test.assertEqual(20, allCities().size());
+    // eco.vozduh is Macedonia only: one country, so City opens the city list directly. 20 cities,
+    // and Skopje's areas after it (AreasTest).
+    var cities = 0;
+    for (var i = 0; i < allCities().size(); i++) {
+        cities += isArea(allCities()[i][0]) ? 0 : 1;
+    }
+    Test.assertEqual(20, cities);
     Test.assertEqual(1, cityCountries().size());
     Test.assertEqual("North Macedonia", cityCountries()[0]);
     return true;
@@ -39,9 +44,9 @@ function cities_namesAndCountries(logger as Test.Logger) as Boolean {
 (:test)
 function cities_inCountryKeepListOrder(logger as Test.Logger) as Boolean {
     var macedonia = citiesInCountry("North Macedonia");
-    Test.assertEqual(20, macedonia.size());
+    Test.assertEqual(allCities().size(), macedonia.size());
     Test.assertEqual("skopje", macedonia[0]);
-    Test.assertEqual("veles", macedonia[19]);
+    Test.assertEqual("veles", macedonia[macedonia.size() - 1]);
     Test.assertEqual(0, citiesInCountry("Atlantis").size());
     return true;
 }
@@ -60,7 +65,7 @@ function cityMenu_countriesShowCurrentCityAndFocusIt(logger as Test.Logger) as B
 function cityMenu_citiesOfCountryWithCurrentChecked(logger as Test.Logger) as Boolean {
     var menu = buildCityMenu("North Macedonia", "bitola");
     var bitola = menu.findItemById("bitola");
-    Test.assertEqual(1, bitola);
+    Test.assertEqual(citiesInCountry("North Macedonia").indexOf("bitola"), bitola);
     Test.assertEqual("Bitola", menu.getItem(bitola).getLabel());
     Test.assert(menu.getItem(bitola).getSubLabel() == null);
     Test.assert((menu.getItem(bitola) as WatchUi.CheckboxMenuItem).isChecked());
@@ -95,7 +100,14 @@ function cities_orderMacedoniaThenCapitalsThenAlphabetical(logger as Test.Logger
         );
     }
     for (var c = 0; c < countries.size(); c++) {
-        var ids = citiesInCountry(countries[c]);
+        // Areas follow their city in their own A-Z order (AreasTest); here the cities only.
+        var all = citiesInCountry(countries[c]);
+        var ids = [] as Array<String>;
+        for (var i = 0; i < all.size(); i++) {
+            if (!isArea(all[i])) {
+                ids.add(all[i]);
+            }
+        }
         var capital = capitals.get(countries[c]);
         var first = 0;
         if (capital != null) {

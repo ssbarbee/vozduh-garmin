@@ -39,7 +39,7 @@ function isCacheFresh(cachedDate as Number?, now as Number) as Boolean {
     return age >= 0 && age < OVERALL_CACHE_SECONDS;
 }
 
-//! An /rest/overall response (live or cached) as a model. A response without a "values"
+//! An /rest/overall response (live or cached, or an area's average in its shape) as a model. A response without a "values"
 //! dictionary maps to no readings instead of crashing (it would be cached and crash every open).
 function mapOverall(data as Dictionary) as OverallModel {
     var raw = data["values"];
@@ -136,13 +136,6 @@ class GetOverallService {
 
         DevLog.log("cache", (force ? "forced refresh " : "miss ") + self.city);
         self.onLoading.invoke();
-        var url = "https://" + self.city + ".pulse.eco/rest/overall";
-        var options = {
-            :method => Communications.HTTP_REQUEST_METHOD_GET,
-            :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON,
-        };
-
-        DevLog.log("http", "GET " + url);
-        Communications.makeWebRequest(url, null, options, method(:onReceive));
+        requestPlace(self.city, method(:onReceive));
     }
 }

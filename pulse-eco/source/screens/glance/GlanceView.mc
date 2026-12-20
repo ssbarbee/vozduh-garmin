@@ -65,6 +65,10 @@ function buildGlanceModel(
     return model;
 }
 
+//! Free memory the glance needs before it fetches an area (bytes).
+(:glance)
+const GLANCE_AREA_MEMORY = 20000;
+
 //! Storage key: epoch seconds of the glance's last fetch attempt.
 (:glance)
 const GLANCE_FETCH_KEY = "Glance.lastFetch";
@@ -126,19 +130,16 @@ class PulseGlanceView extends WatchUi.GlanceView {
         ) {
             return;
         }
+        // An area reads several sensors, a few KB each: only where the glance has room for that.
+        // The others show what the widget fetched.
+        if (isArea(city) && System.getSystemStats().freeMemory < GLANCE_AREA_MEMORY) {
+            DevLog.log("http", "glance: no room for an area fetch");
+            return;
+        }
         _fetching = true;
         Storage.setValue(GLANCE_FETCH_KEY, now);
-        var url = "https://" + city + ".pulse.eco/rest/overall";
-        DevLog.log("http", "glance GET " + url);
-        Communications.makeWebRequest(
-            url,
-            null,
-            {
-                :method => Communications.HTTP_REQUEST_METHOD_GET,
-                :responseType => Communications.HTTP_RESPONSE_CONTENT_TYPE_JSON,
-            },
-            method(:onReceive)
-        );
+        DevLog.log("http", "glance fetch " + city);
+        requestPlace(city, method(:onReceive));
     }
 
     public function onReceive(

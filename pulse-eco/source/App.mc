@@ -4,7 +4,7 @@ import Toybox.WatchUi;
 
 //! The app's name, as on the onboarding screen and the glance. Keep it equal
 //! to AppName in resources/strings/strings.xml (app_nameMatchesResource checks). pulse.eco is the
-//! data source, credited in the footer, not the app's name: the app isn't affiliated with it.
+//! data source, credited in the Store listing, not the app's name: the app isn't affiliated with it.
 (:glance)
 const APP_NAME = "eco.vozduh";
 

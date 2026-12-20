@@ -18,7 +18,7 @@ class Widget {
         var view = new AppView(method(:fetchOverallData));
         _view = view;
         var delegate = new SettingsDelegate(viewModel, method(:fetchOverallData));
-        saveMissingCityName();
+        refreshPlaceDetails();
         if (getOnboardedValue()) {
             self.fetchOverallData(false);
         } else {
