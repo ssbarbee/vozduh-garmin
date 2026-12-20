@@ -79,19 +79,33 @@ class SettingsDelegate extends WatchUi.BehaviorDelegate {
         return true;
     }
 
-    //! Open the details pages (only for pollutants the city reports right now)
-    //! @return true if handled, false otherwise
+    //! Next page: the first details page (pageAfter's loop main -> PM10 -> PM2.5 -> main).
     public function onNextPage() as Boolean {
+        return self.openDetails(1);
+    }
+
+    //! Previous page: the last details page, the same loop backwards.
+    public function onPreviousPage() as Boolean {
+        return self.openDetails(-1);
+    }
+
+    //! Push the details page one `step` from the main screen (only pollutants the city reports
+    //! right now).
+    private function openDetails(step as Number) as Boolean {
         var ids = detailsIdsFor(self.viewModel);
         if (ids.size() == 0) {
-            DevLog.log("input", "next page ignored: no readings");
+            DevLog.log("input", "page change ignored: no readings");
             return true;
         }
-        DevLog.log("input", "next page -> push details id=" + ids[0]);
+        var index = pageAfter(MAIN_PAGE, step, ids.size());
+        DevLog.log(
+            "input",
+            (step > 0 ? "next" : "previous") + " page -> push details id=" + ids[index]
+        );
         WatchUi.pushView(
-            new DetailsView(ids[0], self.viewModel),
-            new DetailsDelegate(self.viewModel),
-            WatchUi.SLIDE_UP
+            new DetailsView(ids[index], self.viewModel),
+            new DetailsDelegate(self.viewModel, index),
+            step > 0 ? WatchUi.SLIDE_UP : WatchUi.SLIDE_DOWN
         );
         return true;
     }
@@ -103,13 +117,15 @@ function detailsIdsFor(viewModel as ViewModel) as Array<Number> {
     return availableDetailsIds(overall == null ? null : overall.values);
 }
 
-//! Pages through the details views (DETAILS_PM10, DETAILS_PM25) with wrap-around.
+//! Pages through the details views (DETAILS_PM10, DETAILS_PM25) in pageAfter's loop: past the
+//! last page (or before the first) it goes back to the main screen.
 class DetailsDelegate extends WatchUi.BehaviorDelegate {
-    private var index as Number = 0;
+    private var index as Number;
     private var viewModel as ViewModel;
 
-    public function initialize(viewModel as ViewModel) {
+    public function initialize(viewModel as ViewModel, index as Number) {
         self.viewModel = viewModel;
+        self.index = index;
         BehaviorDelegate.initialize();
     }
 
@@ -123,20 +139,18 @@ class DetailsDelegate extends WatchUi.BehaviorDelegate {
 
     private function page(step as Number) as Boolean {
         var ids = detailsIdsFor(self.viewModel);
-        if (ids.size() < 2) {
-            DevLog.log("input", "page change ignored: " + ids.size() + " details page(s)");
+        // A refresh can drop a pollutant while its page is open: count from the pages left.
+        var current = self.index < ids.size() ? self.index : ids.size() - 1;
+        var next = pageAfter(current, step, ids.size());
+        var slide = step > 0 ? WatchUi.SLIDE_UP : WatchUi.SLIDE_DOWN;
+        if (next == MAIN_PAGE) {
+            DevLog.log("input", (step > 0 ? "next" : "previous") + " page -> main");
+            WatchUi.popView(slide);
             return true;
         }
-        self.index = wrapIndex(self.index, step, ids.size());
-        DevLog.log(
-            "input",
-            (step > 0 ? "next" : "previous") + " page -> details id=" + ids[self.index]
-        );
-        WatchUi.switchToView(
-            new DetailsView(ids[self.index], self.viewModel),
-            self,
-            WatchUi.SLIDE_IMMEDIATE
-        );
+        self.index = next;
+        DevLog.log("input", (step > 0 ? "next" : "previous") + " page -> details id=" + ids[next]);
+        WatchUi.switchToView(new DetailsView(ids[next], self.viewModel), self, slide);
         return true;
     }
 }

@@ -31,12 +31,21 @@ function availableDetailsIds(values as OverallValuesModel?) as Array<Number> {
     return ids;
 }
 
-//! Move `step` pages from `index` through `count` pages, wrapping around in both directions.
-function wrapIndex(index as Number, step as Number, count as Number) as Number {
+//! The main screen's place in the page loop (pageAfter).
+const MAIN_PAGE = -1;
+
+//! The page one `step` (1 next, -1 previous) from `index` in the loop main -> details 0 ->
+//! ... -> details count-1 -> main, both ways. `index` and the result are a details index or
+//! MAIN_PAGE.
+function pageAfter(index as Number, step as Number, count as Number) as Number {
     if (count <= 0) {
-        return 0;
+        return MAIN_PAGE;
     }
-    return (((index + step) % count) + count) % count;
+    if (index == MAIN_PAGE) {
+        return step > 0 ? 0 : count - 1;
+    }
+    var next = index + step;
+    return next >= 0 && next < count ? next : MAIN_PAGE;
 }
 
 //! Air-quality level of a reading: 0 good, 1 moderate, 2 bad, 3 very bad, 4 hazardous, by the

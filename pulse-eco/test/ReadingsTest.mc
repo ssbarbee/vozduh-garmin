@@ -11,12 +11,19 @@ function readings_parsesNumbersAndMissingValues(logger as Test.Logger) as Boolea
 }
 
 (:test)
-function readings_wrapIndexWrapsBothWays(logger as Test.Logger) as Boolean {
-    Test.assertEqual(1, wrapIndex(0, -1, 2));
-    Test.assertEqual(0, wrapIndex(1, 1, 2));
-    Test.assertEqual(1, wrapIndex(0, 1, 2));
-    Test.assertEqual(0, wrapIndex(0, 1, 1));
-    Test.assertEqual(0, wrapIndex(0, -1, 0));
+function readings_pagesLoopThroughTheMainScreen(logger as Test.Logger) as Boolean {
+    // Next: main -> PM10 -> PM2.5 -> main.
+    Test.assertEqual(0, pageAfter(MAIN_PAGE, 1, 2));
+    Test.assertEqual(1, pageAfter(0, 1, 2));
+    Test.assertEqual(MAIN_PAGE, pageAfter(1, 1, 2));
+    // Previous: main -> PM2.5 -> PM10 -> main.
+    Test.assertEqual(1, pageAfter(MAIN_PAGE, -1, 2));
+    Test.assertEqual(0, pageAfter(1, -1, 2));
+    Test.assertEqual(MAIN_PAGE, pageAfter(0, -1, 2));
+    // One pollutant: main <-> its page. None: stay on main.
+    Test.assertEqual(0, pageAfter(MAIN_PAGE, -1, 1));
+    Test.assertEqual(MAIN_PAGE, pageAfter(0, 1, 1));
+    Test.assertEqual(MAIN_PAGE, pageAfter(MAIN_PAGE, 1, 0));
     return true;
 }
 
