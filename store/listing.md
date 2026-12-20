@@ -15,7 +15,7 @@ the first upload: it can't change later without a new listing.
 | Cities | The 20 North Macedonian pulse.eco cities (other countries may come in a later version) |
 | Devices | 119, from the `.iq` (`pulse-eco/manifest.xml`) |
 | Icon | `store/icon-500.png` (500x500, sRGB), drawn by `scripts/make-icon.py` |
-| Package | `pulse-eco/bin/pulseeco.iq` from `npm run package` |
+| Package | `pulse-eco/bin/ecovozduh.iq` from `npm run package` |
 
 ## Description
 
@@ -41,8 +41,9 @@ the first upload: it can't change later without a new listing.
 > affiliated with pulse.eco. Health notes are for information only, not medical advice.
 >
 > Privacy: eco.vozduh collects no personal data and uses no location. It saves your chosen city and
-> the last readings on the watch. To fetch readings it requests that city's averages from
-> pulse.eco through your phone; pulse.eco sees that request like any web visit.
+> the last readings on the watch. To fetch readings it requests that city's averages (for a part
+> of Skopje, its sensors' latest readings) from pulse.eco through your phone; pulse.eco sees that
+> request like any web visit.
 >
 > Support and source code: https://github.com/ssbarbee/eco-vozduh-garmin/issues
 
@@ -63,13 +64,14 @@ pasting, if cities changed since.
 
 ## Screenshots
 
-The Store takes up to 5, each under 150 KB. 1.0.0 uses, from `docs/screenshots` (its README
-says how to retake them): `fr955/04-dashboard`, `fr955/05-details-pm10`, `fr955/00-glance`,
-`fr955/03-city-list` and `fr255s/dashboard-hazardous`.
+The Store takes up to 5, each under 150 KB. 1.0.0 and 1.1.0 (retaken) use, from
+`docs/screenshots` (its README says how to retake them): `fr955/04-dashboard`,
+`fr955/05-details-pm10`, `fr955/00-glance`, `fr955/03-city-list` and
+`fr255s/dashboard-hazardous`.
 
 ## Upload steps
 
-1. `npm run package`, which builds `pulse-eco/bin/pulseeco.iq` for every product.
+1. `npm run package`, which builds `pulse-eco/bin/ecovozduh.iq` for every product.
 2. Sign in at https://apps.garmin.com/developer/upload with your Garmin developer account and
    upload the `.iq`. After it validates, fill in the fields above, the icon and the screenshots.
 3. Submit. The app stays hidden until Garmin approves it; you can preview and download it
