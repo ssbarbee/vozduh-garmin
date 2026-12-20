@@ -52,11 +52,11 @@ pasting, if cities changed since.
 
 ## What's new
 
-1.1.0:
+1.1.1 (1.1.0 was uploaded under the old name and never submitted; the Store keeps the number):
 
-> Skopje areas: pick Karposh, Centar, Aerodrom and more for the sensors nearest you. The time
-> now sits next to the city, the details say whether to exercise outside, and old readings are
-> marked "Outdated data".
+> Now named vozduh.eco. Skopje areas: pick Karposh, Centar, Aerodrom and more for the sensors
+> nearest you. The time now sits next to the city, the details say whether to exercise outside,
+> and old readings are marked "Outdated data".
 
 1.0.0:
 
@@ -64,7 +64,7 @@ pasting, if cities changed since.
 
 ## Screenshots
 
-The Store takes up to 5, each under 150 KB. 1.0.0 and 1.1.0 (retaken) use, from
+The Store takes up to 5, each under 150 KB. 1.0.0 and 1.1.1 (retaken) use, from
 `docs/screenshots` (its README says how to retake them): `fr955/04-dashboard`,
 `fr955/05-details-pm10`, `fr955/00-glance`, `fr955/03-city-list` and
 `fr255s/dashboard-hazardous`.
