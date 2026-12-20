@@ -1,7 +1,8 @@
 # Screenshots
 
 Baselines of every screen state, taken in the Connect IQ simulator (SDK 9.3.1) on 2026-12-20 from
-the build at the commit that added them. Compare against them after a UI change: retake the
+the build at the commit that added them (03-08, 11, 12, `fr255s/dashboard-hazardous` and
+`venusq2` retaken for 1.1.0: title time, "Outdated data", exercise advice, Skopje areas). Compare against them after a UI change: retake the
 state and put the two side by side. Each image is the watch screen only, at the device's own
 resolution.
 
@@ -15,14 +16,16 @@ wording are what these are for.
 | `00-glance.png` | Glance: city and time over both readings |
 | `01-first-run.png` | First run, before a city is picked |
 | `02-settings.png` | Settings menu (City / Done) on first run |
-| `03-city-list.png` | City list: Skopje first, then A-Z |
-| `04-dashboard.png` | Dashboard: both readings, level word, temperature, source and time |
+| `03-city-list.png` | City list: Skopje first, then its areas ("Skopje - Aerodrom"...), then A-Z |
+| `04-dashboard.png` | Dashboard: the time in the title, both readings, level word, temperature; no footer on fresh data |
 | `05-details-pm10.png` | PM10 details (tap or swipe up from the dashboard) |
 | `06-details-pm25.png` | PM2.5 details (next page) |
-| `07-offline-old-readings.png` | No phone, last readings shown: amber "old 08:18" footer |
+| `07-offline-old-readings.png` | No phone, last readings shown: their time in the title, amber "Outdated data" footer |
 | `08-offline-toast.png` | The same, with the "Offline" toast still up |
 | `09-no-phone.png` | No phone and nothing cached: the error alone, no city |
 | `10-no-readings.png` | A quiet city (Bogdanci): its name over "No readings right now" |
+| `11-area-dashboard.png` | Skopje - Karposh: the average of its sensors, labeled "Karposh" |
+| `12-area-glance.png` | The glance for Karposh |
 
 ## Other screens
 
@@ -30,7 +33,7 @@ wording are what these are for.
 | --- | --- |
 | `fr255s/dashboard-hazardous.png` | 218 px round, buttons: three-digit readings, Hazardous |
 | `fr255s/no-phone.png` | The error wraps "No phone / connection", hint for buttons |
-| `venusq2/offline-old-readings.png` | 320x360 rectangle: old readings, no gauges |
+| `venusq2/offline-old-readings.png` | 320x360 rectangle: outdated readings, no gauges |
 | `venusq2/offline-toast.png` | The same with the toast (this simulator dismisses it on its own) |
 | `instinct2/glance.png` | 1-bit, subscreen: both rows stop left of it, compact readings |
 | `instinct2s/glance.png` | The narrowest glance beside a subscreen |
