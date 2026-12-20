@@ -2,7 +2,7 @@ import Toybox.Lang;
 
 //! The 20 North Macedonian cities of https://pulse.eco/rest/city on 2026-12-19, minus "kocani", a
 //! second Kochani site with a single sensor that reported PM2.5 equal to PM10 ("kochani" has the
-//! MOEPP station). This version (eco.vozduh) is Macedonia only; the other 34 cities in 14 countries
+//! MOEPP station). This version (vozduh.eco) is Macedonia only; the other 34 cities in 14 countries
 //! are in git history (this file at commit d36c6cb) and come back by adding their rows: the
 //! country column and the country menu stay for that (the menu is skipped while there is one
 //! country). Entries are [id, name, country]. The id is the pulse.eco subdomain ({id}.pulse.eco)

@@ -4,7 +4,7 @@ import Toybox.WatchUi;
 
 (:test)
 function cities_listIsNorthMacedonia(logger as Test.Logger) as Boolean {
-    // eco.vozduh is Macedonia only: one country, so City opens the city list directly. 20 cities,
+    // vozduh.eco is Macedonia only: one country, so City opens the city list directly. 20 cities,
     // and Skopje's areas after it (AreasTest).
     var cities = 0;
     for (var i = 0; i < allCities().size(); i++) {
