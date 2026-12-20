@@ -234,9 +234,9 @@ flowchart LR
     Menu -- Done / back --> Main
     Main -- Start, tap: first run --> Menu
     Main -- Start, tap: error --> Main
-    Main -- Start, tap, next page: readings --> Det[DetailsView pm10/pm25<br/>DetailsDelegate]
-    Det -- Next / Previous, wraps --> Det
-    Det -- back --> Main
+    Main -- Start, tap, next / previous page: readings --> Det[DetailsView pm10/pm25<br/>DetailsDelegate]
+    Det -- Next / Previous --> Det
+    Det -- back, next past PM2.5, previous before PM10 --> Main
 ```
 
 - **Main screen input** is `SettingsDelegate`. Despite its name, Start or a tap (`onSelect`) does
@@ -246,8 +246,10 @@ flowchart LR
   up/down, so Start/tap is the only way in there.
 - **While a fetch runs**, Start opens the details if the last readings are on screen, and does
   nothing on "Fetching <city>..." (see [Loading](#loading)).
-- **Details** page only through pollutants the city reports right now (`availableDetailsIds`) and
-  wrap both ways.
+- **Details** page only through pollutants the city reports right now (`availableDetailsIds`), in
+  one loop through the main screen (`pageAfter`): next goes main -> PM10 -> PM2.5 -> main, previous
+  the other way. Leaving the last page pops back to the main screen, so the stack is never more
+  than one details view deep.
 - **City selection:** City opens the city list (the country list is skipped while the table
   has one country). Picking a city sets the global `selectedCity`, relabels the City item and
   closes the lists. Leaving the settings menu (`onBack` or Done) saves it,
