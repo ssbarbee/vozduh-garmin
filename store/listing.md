@@ -27,7 +27,8 @@ the first upload: it can't change later without a new listing.
 > - A glance with both readings and when they're from.
 > - Details for PM10 and PM2.5: the level and whether to exercise outside.
 > - 20 cities across North Macedonia: Skopje, Bitola, Kumanovo, Ohrid, Tetovo, Shtip, Strumica,
->   Veles and more. Pick one in the menu.
+>   Veles and more. Pick one in the menu, or a part of Skopje (Karposh, Centar, Aerodrom and
+>   more) for the sensors nearest you.
 > - Colors are chosen for high contrast on black and stay distinct with color blindness; the
 >   level word means you never depend on color alone.
 > - Works on 119 watches, including black-and-white Instincts.
@@ -48,7 +49,15 @@ the first upload: it can't change later without a new listing.
 Check the city list line against `allCities()` (`pulse-eco/source/services/Cities.mc`) before
 pasting, if cities changed since.
 
-## What's new (1.0.0)
+## What's new
+
+1.1.0:
+
+> Skopje areas: pick Karposh, Centar, Aerodrom and more for the sensors nearest you. The time
+> now sits next to the city, the details say whether to exercise outside, and old readings are
+> marked "Outdated data".
+
+1.0.0:
 
 > First Store release.
 

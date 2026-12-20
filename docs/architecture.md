@@ -264,8 +264,9 @@ All state lives in `Application.Storage`:
 
 | Key | Type | Written by |
 | --- | --- | --- |
-| `AppSettings.city` | String (pulse.eco subdomain) | settings menu |
-| `AppSettings.cityName` | String (display name, for the main screen and the glance) | settings menu; `Widget.start` fills it in for installs that predate it |
+| `AppSettings.city` | String: a pulse.eco subdomain, or `<city>:<area>` for an area | settings menu |
+| `AppSettings.cityName` | String (label for the main screen and the glance: "Skopje", "Karposh") | settings menu; `Widget.start` keeps it in step (`refreshPlaceDetails`) |
+| `AppSettings.sensors` | String: an area's sensor ids, comma-separated; absent for a city | settings menu; `Widget.start` keeps it in step with `Areas.mc` |
 | `AppSettings.onboarded` | Boolean | settings menu, first run |
 | `GetOverallService.cachedDate.<city>` | Number (epoch seconds) | `GetOverallService`, glance |
 | `GetOverallService.cachedData.<city>` | Dictionary (raw API JSON) | `GetOverallService`, glance |
@@ -287,7 +288,34 @@ an older one-shot flag, is no longer read or written: the flag now lives in memo
   that reported PM2.5 equal to PM10, next to `kochani` with the MOEPP station (both are
   "Kochani" in the API). The other 34 cities are in `Cities.mc` at commit d36c6cb. Quiet cities
   answer `"values": {}` and get the no-readings screen.
-- `GET https://{city}.pulse.eco/rest/sensor` → the sensor list (not used).
+- `GET https://{city}.pulse.eco/rest/dataRaw?sensorId=…&from=…&to=…` → one sensor's readings in a
+  time window, oldest first, as a JSON **array** of `{ sensorId, stamp, type, position, value }`
+  (without `type`, every type: 1.5-4 KB for 40 minutes). Used for areas. One sensor per request:
+  a comma-separated list returns `[]`.
+- `GET https://{city}.pulse.eco/rest/sensor` (every sensor, 39 KB for Skopje) and
+  `/rest/current` (every sensor's latest readings, also 39 KB): too large for a watch, used only
+  by `scripts/areas.py`.
+
+### Areas
+
+pulse.eco has no areas, only sensors with positions. An area (`Skopje - Karposh`) is a
+municipality: `scripts/areas.py` takes its boundary from OpenStreetMap (Nominatim) and keeps up to
+four of the sensors in it that report PM10 at the time it runs, pulse.eco's own devices first,
+then those nearest the middle. It writes `allAreas()` (`services/Areas.mc`, `[id, menu name,
+sensor ids]`); an area with no sensor is left out (Saraj and Shuto Orizari on 2026-12-20).
+Sensors come and go: rerun it before a release. `allCities()` lists a city's areas right after
+it, so the menu reads "Skopje", "Skopje - Aerodrom", ...; the main screen and the glance show only
+the area's own name ("Karposh"), where room is short (`placeLabel`).
+
+`requestPlace` sends a city to `/rest/overall` and an area to `AreaRequest`, which reads its
+sensors one after another (`/rest/dataRaw`, the last 40 minutes), takes each one's latest PM10,
+PM2.5 and temperature, and hands the rounded averages on as an `/rest/overall`-shaped response,
+so the cache, the screens and the glance treat areas like cities. A sensor with nothing recent
+adds nothing; with no recent value at all the area gets the no-readings screen. A connection
+error at the first sensor ends the fetch with that error. `makeWebRequest`'s documented response
+types leave JSON arrays out; they arrive as `Array` in the simulator, and the callback checks
+for one. The glance fetches an area only with `GLANCE_AREA_MEMORY` (20 KB) free; otherwise it
+shows what the widget fetched.
 
 To add a city, add `[id, name, country]` to `allCities()`, where `id` is its subdomain. Never rename an
 id: it is what users have stored. Names are ASCII because watch fonts lack most diacritics. The

@@ -196,6 +196,9 @@ reads the `RESULTS` summary instead.
   and into the capitals of `cities_orderMacedoniaThenCapitalsThenAlphabetical`). Check that
   `https://<id>.pulse.eco/rest/overall` returns PM values first; `https://pulse.eco/rest/city`
   lists every city.
+- **Refresh the areas** (before a release; sensors come and go):
+  `python3 -I scripts/areas.py && npm run prettier:fix`, then review the diff of
+  `pulse-eco/source/services/Areas.mc`. An area id is stored on watches: never rename one.
 - **Add a device:** add an `<iq:product id="…"/>` to `pulse-eco/manifest.xml` (or use *Monkey C:
   Edit Products*), then download that device in SDK Manager. Check its API level
   (`connectIQVersion` in `~/Library/Application Support/Garmin/ConnectIQ/Devices/<id>/compiler.json`)

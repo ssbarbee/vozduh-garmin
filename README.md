@@ -21,7 +21,8 @@ pulse.eco.
   blindness (`docs/architecture.md`).
 - A glance with the city's PM10 and PM2.5 for the glance list on newer watches.
 - Details screens for PM10 and PM2.5: the level and whether to exercise outside.
-- The 20 North Macedonian pulse.eco cities, Skopje first, then A-Z. A city whose sensors are
+- The 20 North Macedonian pulse.eco cities, Skopje first, then A-Z, and Skopje's areas
+  ("Skopje - Karposh"), each averaged from the pulse.eco sensors in that municipality. A city whose sensors are
   quiet says so instead of showing readings. (pulse.eco also covers cities in 14 other
   countries; a later version may add them.)
 - Data is cached per city for 15 minutes; **Refresh** in the menu fetches new data. The screen
