@@ -136,8 +136,8 @@ nothing cached shows the error.
 There is no progress bar. When a fetch starts (`onLoading` → `Widget.handleOnGetOverallLoading`),
 the city's last response, however old, goes on screen at once with "updating..." in the footer
 (`DashboardModel.updating`); with nothing saved the screen says "Fetching <city>...". Start
-still opens the details over the last readings. The response then replaces the numbers and the
-footer in place. An earlier version pushed a `ProgressBar` view and popped it after every fetch:
+still opens the details over the last readings. The response then replaces the numbers in
+place, in the same fonts; the footer row goes and the stack re-centers by half a row. An earlier version pushed a `ProgressBar` view and popped it after every fetch:
 for a fetch that takes under a second, that slid a view in and out on almost every open (the
 cache lasts 15 minutes), which read as the screen jittering.
 
@@ -161,8 +161,10 @@ screen. `npm run test:devices` runs them on one device per screen size and shape
 - **Main screen (dashboard):** city and time ("Skopje 09:58", the city cut short to fit its row,
   never the time); PM10 and PM2.5 in columns, large and colored by level; the worse of the two
   levels in a word, in its color ("Bad"); temperature in white; a footer only for the state of
-  the data ("updating...", "Outdated data"), its row kept when empty so nothing moves when a
-  response lands. pulse.eco publishes no data license and asks for no on-screen credit; it is
+  the data ("updating...", "Outdated data"). Fonts are chosen with the footer row, so the numbers
+  keep their size when a response lands; fresh data then drops the empty row and the stack
+  re-centers, which gives the title more room. The whole title is tried before a cut one, and a
+  cut one before a smaller number font. pulse.eco publishes no data license and asks for no on-screen credit; it is
   credited in the Store listing and the README. The unit is on the details title, not here. On
   round screens, edge gauges fill up the left edge (PM10) and the right edge (PM2.5) in
   proportion to their scale's top (`drawGauges`).
