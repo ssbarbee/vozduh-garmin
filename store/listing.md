@@ -1,4 +1,4 @@
-# Connect IQ Store listing: eco.vozduh
+# Connect IQ Store listing: vozduh.eco
 
 Everything the Store's upload form asks for, ready to paste. The app type (widget) is fixed by
 the first upload: it can't change later without a new listing.
@@ -7,7 +7,7 @@ the first upload: it can't change later without a new listing.
 
 | Field | Value |
 | --- | --- |
-| Name | eco.vozduh (`AppName` in `pulse-eco/resources/strings/strings.xml`) |
+| Name | vozduh.eco (`AppName` in `pulse-eco/resources/strings/strings.xml`) |
 | Type | Widget (from the `.iq`) |
 | Version | 1.0.0 (the manifest has no version field; the Store keeps one per upload) |
 | Price | Free |
@@ -15,7 +15,7 @@ the first upload: it can't change later without a new listing.
 | Cities | The 20 North Macedonian pulse.eco cities (other countries may come in a later version) |
 | Devices | 119, from the `.iq` (`pulse-eco/manifest.xml`) |
 | Icon | `store/icon-500.png` (500x500, sRGB), drawn by `scripts/make-icon.py` |
-| Package | `pulse-eco/bin/ecovozduh.iq` from `npm run package` |
+| Package | `pulse-eco/bin/vozduheco.iq` from `npm run package` |
 
 ## Description
 
@@ -37,15 +37,15 @@ the first upload: it can't change later without a new listing.
 > for 15 minutes; offline, the last readings stay on screen, marked "Outdated data".
 >
 > Data comes from pulse.eco, a crowdsourced network of sensors, as published: its accuracy isn't
-> guaranteed, and some cities have no live readings at times. eco.vozduh is an independent app, not
+> guaranteed, and some cities have no live readings at times. vozduh.eco is an independent app, not
 > affiliated with pulse.eco. Health notes are for information only, not medical advice.
 >
-> Privacy: eco.vozduh collects no personal data and uses no location. It saves your chosen city and
+> Privacy: vozduh.eco collects no personal data and uses no location. It saves your chosen city and
 > the last readings on the watch. To fetch readings it requests that city's averages (for a part
 > of Skopje, its sensors' latest readings) from pulse.eco through your phone; pulse.eco sees that
 > request like any web visit.
 >
-> Support and source code: https://github.com/ssbarbee/eco-vozduh-garmin/issues
+> Support and source code: https://github.com/ssbarbee/vozduh-eco-garmin/issues
 
 Check the city list line against `allCities()` (`pulse-eco/source/services/Cities.mc`) before
 pasting, if cities changed since.
@@ -71,7 +71,7 @@ The Store takes up to 5, each under 150 KB. 1.0.0 and 1.1.0 (retaken) use, from
 
 ## Upload steps
 
-1. `npm run package`, which builds `pulse-eco/bin/ecovozduh.iq` for every product.
+1. `npm run package`, which builds `pulse-eco/bin/vozduheco.iq` for every product.
 2. Sign in at https://apps.garmin.com/developer/upload with your Garmin developer account and
    upload the `.iq`. After it validates, fill in the fields above, the icon and the screenshots.
 3. Submit. The app stays hidden until Garmin approves it; you can preview and download it

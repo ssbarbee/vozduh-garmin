@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Connect IQ helper for this repo: build, lint, test, run in the simulator, package.
 #
-#   scripts/ciq.sh build   [device]      debug build  -> pulse-eco/bin/ecovozduh.prg
+#   scripts/ciq.sh build   [device]      debug build  -> pulse-eco/bin/vozduheco.prg
 #   scripts/ciq.sh lint    [device]      strict type check + warnings (CIQ_TYPECHECK=0..3, default 3);
 #                                        fails on any error but the expected ones (LINT_ALLOWED)
 #   scripts/ciq.sh test    [testName]    Run No Evil unit tests in the simulator (all, or one)
 #   scripts/ciq.sh test-devices [dev..]  unit tests (layout fit included) on one device per screen
 #                                        size class; logs -> pulse-eco/bin/test-<device>.log
 #   scripts/ciq.sh sim     [device]      build, start the simulator, run; logs -> pulse-eco/bin/sim.log
-#   scripts/ciq.sh package               release .iq for every product -> pulse-eco/bin/ecovozduh.iq
+#   scripts/ciq.sh package               release .iq for every product -> pulse-eco/bin/vozduheco.iq
 #
 # Environment: CIQ_DEVICE (default fr955), CIQ_DEV_KEY (default ~/.garmin/developer_key.der),
 # CIQ_TYPECHECK (lint level, default 3), CIQ_TEST_TIMEOUT (seconds per test run, default 180).
@@ -60,7 +60,7 @@ cmd="${1:-}"
 
 case "$cmd" in
   build)
-    compile "$OUT/ecovozduh.prg" -d "${1:-$DEVICE}" -w
+    compile "$OUT/vozduheco.prg" -d "${1:-$DEVICE}" -w
     ;;
   lint)
     log="$OUT/lint.log"
@@ -118,13 +118,13 @@ case "$cmd" in
     [ -z "$failed" ] || fail "tests failed on:$failed"
     ;;
   sim)
-    compile "$OUT/ecovozduh.prg" -d "${1:-$DEVICE}" -w
+    compile "$OUT/vozduheco.prg" -d "${1:-$DEVICE}" -w
     ensure_simulator
     echo "ciq: running in the simulator, logs -> $OUT/sim.log (Ctrl-C to stop)"
-    { "$BIN/monkeydo" "$OUT/ecovozduh.prg" "${1:-$DEVICE}" || true; } | tee "$OUT/sim.log"
+    { "$BIN/monkeydo" "$OUT/vozduheco.prg" "${1:-$DEVICE}" || true; } | tee "$OUT/sim.log"
     ;;
   package)
-    compile "$OUT/ecovozduh.iq" -e -r -w
+    compile "$OUT/vozduheco.iq" -e -r -w
     ;;
   *)
     sed -n '2,12p' "$0" | sed 's/^# \{0,1\}//'
