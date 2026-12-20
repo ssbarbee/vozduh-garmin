@@ -54,16 +54,9 @@ pasting, if cities changed since.
 
 ## Screenshots
 
-Take them in the simulator (`CIQ_DEVICE=<device> npm run sim`) with a city that has readings,
-such as Skopje: press Command-Shift-4, then Space, and click the simulator window. Suggested set:
-
-1. fr955: the dashboard (on glance watches the simulator starts in the glance; click it to open
-   the full app).
-2. fr955: a details page (Start).
-3. fr955: the glance.
-4. venu3: the dashboard on an AMOLED screen.
-5. instinct2: the dashboard in black and white.
-6. Optional: the city picker (Menu, City).
+The Store takes up to 5, each under 150 KB. 1.0.0 uses, from `docs/screenshots` (its README
+says how to retake them): `fr955/04-dashboard`, `fr955/05-details-pm10`, `fr955/00-glance`,
+`fr955/03-city-list` and `fr255s/dashboard-hazardous`.
 
 ## Upload steps
 
@@ -72,7 +65,11 @@ such as Skopje: press Command-Shift-4, then Space, and click the simulator windo
    upload the `.iq`. After it validates, fill in the fields above, the icon and the screenshots.
 3. Submit. The app stays hidden until Garmin approves it; you can preview and download it
    meanwhile.
-4. After approval, link the Store page in the README.
+
+1.0.0 was submitted on 2026-12-20: https://apps.garmin.com/apps/4677986b-4b6e-4571-b9a8-07746c9b21a0 (category Weather,
+contact email and review notifications set, App Migration on: the Store adds newly released
+compatible watches by itself). The README and the repo's website link to it. Later versions:
+**Upload New Version** on that page, then the version number and "What's new".
 
 Every later update must be signed with the same developer key (`~/.garmin/developer_key.der`).
 Back it up before the first upload: without it, the listing can never be updated.

@@ -5,6 +5,14 @@ eco.vozduh is a Garmin Connect IQ widget that shows live air quality from
 pollution, humidity, temperature and noise. It is an independent app, not affiliated with
 pulse.eco.
 
+**Get it on the [Connect IQ Store](https://apps.garmin.com/apps/4677986b-4b6e-4571-b9a8-07746c9b21a0)** (free, 119 watches).
+
+<p>
+  <img src="docs/screenshots/fr955/04-dashboard.png" width="200" alt="Dashboard: Skopje, PM10 90 and PM2.5 55 in orange, Bad, 7°C">
+  <img src="docs/screenshots/fr955/05-details-pm10.png" width="200" alt="PM10 details: 90, Bad air quality, unhealthy for sensitive groups">
+  <img src="docs/screenshots/fr955/00-glance.png" width="200" alt="Glance: SKOPJE 10:04, PM10 87, PM2.5 54">
+</p>
+
 ## Features
 
 - PM10, PM2.5 and temperature for the selected city as large numbers, the PM readings
