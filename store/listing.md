@@ -53,6 +53,10 @@ pasting, if cities changed since.
 
 ## What's new
 
+Next upload (1.1.3):
+
+> The app closes itself after 90 seconds without a touch or button press.
+
 1.1.2 (1.0.0 was never approved; 1.1.0 and 1.1.1 went up as eco.vozduh and vozduh.eco, replaced before review):
 
 > Skopje areas: pick Karposh, Centar, Aerodrom and more for the sensors

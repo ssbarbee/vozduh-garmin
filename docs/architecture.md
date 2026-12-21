@@ -24,7 +24,7 @@ pulse-eco/
 │   │   ├── glance/         GlanceView and its model (runs in the glance process)
 │   │   └── settings/       input delegates: main-screen input, settings menu, country/city picker
 │   └── services/           HTTP service + cache, settings in Storage, cities, readings, colors,
-│                           error codes, developer logging (DevLog, DevLogUi)
+│                           error codes, idle close, developer logging (DevLog, DevLogUi)
 └── test/                   Run No Evil unit tests ((:test) functions; stripped from app builds)
 ```
 
@@ -261,6 +261,13 @@ flowchart LR
   city that is no longer selected. `GetOverallService.onReceive` still caches it for that city,
   but drops it instead of showing it under the new city's name.
 - **Refresh** sets the same flag plus `refreshForced`, so the next fetch skips the cache.
+- **Idle close:** 90 seconds without input (`IDLE_CLOSE_MS`, `services/IdleClose.mc`) close the
+  app from any screen, so a forgotten one doesn't stay up. Every input handler and view `onShow`
+  calls `userActive()`, which restarts a one-shot timer. Scrolling a system menu isn't reported to
+  the app, so there the time runs from opening the menu or the last pick. A city picked in an
+  open settings menu is saved first (`savePickedCity`). It leaves as Back does, popping one view
+  at a time until the app ends: after `System.exit()` the simulator hangs on the next launch, so
+  that is only the fallback.
 
 ## Persistence
 
