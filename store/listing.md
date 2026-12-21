@@ -10,7 +10,7 @@ the first upload: it can't change later without a new listing.
 | Name | Vozduh (`AppName` in `pulse-eco/resources/strings/strings.xml`), the name on the watch |
 | Store title | Vozduh: Air Quality Macedonia (Step 2's Title, max 50; words people search for) |
 | Type | Widget (from the `.iq`) |
-| Version | 1.1.2 (the manifest has no version field; the Store keeps one per upload, and Step 1 alone uses a number up) |
+| Version | 1.1.3 (the manifest has no version field; the Store keeps one per upload, and Step 1 alone uses a number up) |
 | Price | Free |
 | Languages | English |
 | Cities | The 20 North Macedonian pulse.eco cities (other countries may come in a later version) |
@@ -53,7 +53,7 @@ pasting, if cities changed since.
 
 ## What's new
 
-Next upload (1.1.3):
+1.1.3 (submitted 2026-12-21, replacing 1.1.2 while it was in review):
 
 > The app closes itself after 90 seconds without a touch or button press.
 
