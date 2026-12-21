@@ -11,6 +11,21 @@ import Toybox.WatchUi;
 //! The city picked in the open settings menu; persisted when the menu closes. null = no change.
 var selectedCity as String? = null;
 
+//! Store the picked city, which also ends the first run.
+//! @return false when nothing was picked
+function savePickedCity() as Boolean {
+    var city = selectedCity;
+    if (city == null) {
+        return false;
+    }
+    selectedCity = null;
+    setCityValue(city);
+    if (!getOnboardedValue()) {
+        setOnboardedValue(true);
+    }
+    return true;
+}
+
 //! The city the menus show as chosen: this menu session's pick, else the stored one once onboarded.
 function currentCityChoice() as String? {
     if (selectedCity != null) {
@@ -78,6 +93,7 @@ class SettingsDelegateSettingDelegate extends WatchUi.Menu2InputDelegate {
     //! Handle an item being selected
     //! @param item The selected menu item
     public function onSelect(item as MenuItem) as Void {
+        userActive();
         var id = item.getId() as String;
         DevLog.log("input", "settings select id=" + id);
         if (id.equals("refresh")) {
@@ -116,38 +132,24 @@ class SettingsDelegateSettingDelegate extends WatchUi.Menu2InputDelegate {
 
     //! Handle the back key being pressed
     public function onBack() as Void {
+        userActive();
         var isOnboarded = getOnboardedValue();
         DevLog.log("input", "settings back onboarded=" + isOnboarded);
         DevLog.value("input", "settings back, selectedCity", selectedCity);
-        if (!isOnboarded) {
-            if (selectedCity == null) {
-                // Toasts need API 3.4; older watches keep the menu open, showing "Pick one".
-                if (WatchUi has :showToast) {
-                    DevLog.log("screen:menu", "toast: Select a city!");
-                    WatchUi.showToast("Select a city!", null);
-                }
-                return;
-            }
-            if (selectedCity != null) {
-                setCityValue(selectedCity);
-                setRefreshOverall(true);
-                setOnboardedValue(true);
+        if (savePickedCity()) {
+            setRefreshOverall(true);
+            if (!isOnboarded) {
                 self.onOnboardingFinish.invoke();
-                WatchUi.popView(WatchUi.SLIDE_DOWN);
-                return;
             }
-        }
-        if (isOnboarded) {
-            if (selectedCity != null) {
-                setCityValue(selectedCity);
-                setRefreshOverall(true);
-                WatchUi.popView(WatchUi.SLIDE_DOWN);
-                return;
-            } else {
-                WatchUi.popView(WatchUi.SLIDE_DOWN);
-                return;
+        } else if (!isOnboarded) {
+            // Toasts need API 3.4; older watches keep the menu open, showing "Pick one".
+            if (WatchUi has :showToast) {
+                DevLog.log("screen:menu", "toast: Select a city!");
+                WatchUi.showToast("Select a city!", null);
             }
+            return;
         }
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
     }
 }
 
@@ -162,6 +164,7 @@ class CountryMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     public function onSelect(item as MenuItem) as Void {
+        userActive();
         var country = item.getId() as String;
         DevLog.log("input", "country picked " + country);
         WatchUi.pushView(
@@ -172,6 +175,7 @@ class CountryMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     public function onBack() as Void {
+        userActive();
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }
 }
@@ -189,6 +193,7 @@ class CityMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     public function onSelect(item as MenuItem) as Void {
+        userActive();
         selectedCity = item.getId() as String;
         DevLog.value("input", "city picked", selectedCity);
         _cityItem.setSubLabel(cityName(selectedCity));
@@ -200,6 +205,7 @@ class CityMenuDelegate extends WatchUi.Menu2InputDelegate {
     }
 
     public function onBack() as Void {
+        userActive();
         WatchUi.popView(WatchUi.SLIDE_RIGHT);
     }
 }

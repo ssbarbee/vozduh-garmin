@@ -24,6 +24,7 @@ class SettingsDelegate extends WatchUi.BehaviorDelegate {
     //! Handle the menu event
     //! @return true if handled, false otherwise
     public function onMenu() as Boolean {
+        userActive();
         DevLog.log("input", "menu -> push settings menu");
         // Generate a new Menu with a drawable Title
         var menu = new WatchUi.Menu2({
@@ -63,6 +64,7 @@ class SettingsDelegate extends WatchUi.BehaviorDelegate {
     //! Start button or tap: whatever the screen offers (mainSelectAction). In the widget carousel
     //! the base view never gets up/down, so this is the only way into the details there.
     public function onSelect() as Boolean {
+        userActive();
         var action = mainSelectAction(self.viewModel);
         DevLog.log("input", "select action=" + action);
         if (action == MAIN_ACTION_MENU) {
@@ -92,6 +94,7 @@ class SettingsDelegate extends WatchUi.BehaviorDelegate {
     //! Push the details page one `step` from the main screen (only pollutants the city reports
     //! right now).
     private function openDetails(step as Number) as Boolean {
+        userActive();
         var ids = detailsIdsFor(self.viewModel);
         if (ids.size() == 0) {
             DevLog.log("input", "page change ignored: no readings");
@@ -127,6 +130,12 @@ class DetailsDelegate extends WatchUi.BehaviorDelegate {
         self.viewModel = viewModel;
         self.index = index;
         BehaviorDelegate.initialize();
+    }
+
+    //! Start or a tap does nothing here, but someone is still reading.
+    public function onSelect() as Boolean {
+        userActive();
+        return false;
     }
 
     public function onNextPage() as Boolean {
