@@ -44,7 +44,7 @@ KEY="$HOME/.garmin/developer_key.der"
 | Command | Does |
 | --- | --- |
 | `npm run build` | debug build → `pulse-eco/bin/vozduh.prg` |
-| `npm run lint` | strict type check + warnings (`CIQ_TYPECHECK=0..3`, default 3); clean today, fails on any error not in `LINT_ALLOWED` (the glance-scope errors from `App` → `Widget`; the test bitmap helper on pre-4.0 devices) |
+| `npm run lint` | strict type check + warnings (`CIQ_TYPECHECK=0..3`, default 3) on the default device and on `vivoactive3m` (API 3.2.0, the manifest's lowest); clean today, fails on any error not in `LINT_ALLOWED` (the glance-scope errors from `App` → `Widget`; the test bitmap helper on pre-4.0 devices; the `has`-guarded subscreen reads below API 3.2.7) |
 | `npm test` / `npm test -- <name>` | unit tests in the simulator (starts it if needed); exits non-zero when any test fails |
 | `npm run test:devices` | unit tests on one device per screen size and shape (18 devices incl. 3 Instincts and both Instinct Crossovers, ~15 min); logs in `pulse-eco/bin/test-<device>.log` |
 | `npm run icon` | redraws the launcher icon and the Store's 500x500 icon (`store/icon-500.png`) from `scripts/make-icon.py` (Python 3, no packages) |
@@ -168,7 +168,10 @@ monkeyc -f pulse-eco/monkey.jungle -d fr955 -o pulse-eco/bin/vozduh.prg -y "$KEY
 
 `-l` sets the type-check level: `0` off, `1` gradual, `2` informative, `3` strict. Run `monkeyc -h`
 to see every option. `npm run lint` runs this and is clean: it fails on any error outside
-`LINT_ALLOWED` in `scripts/ciq.sh`.
+`LINT_ALLOWED` in `scripts/ciq.sh`. With no device named it also checks `vivoactive3m`, the
+manifest's lowest API level (3.2.0): a newer call without a `has` guard in the same expression
+shows up there as "not supported for device". The checker doesn't see a guard inside another
+function, so keep the `has` at the call site.
 
 ## Unit tests
 
