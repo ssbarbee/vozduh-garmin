@@ -26,7 +26,7 @@ whatever either learns about it goes into both. Change one copy, change the othe
 
 - A sim run's output streams as the app logs. A test run's may come only when the run ends (Groove
   saw that), so a quiet test run is normal for as long as its suite takes: under a minute here
-  (Groove's 190 tests: 17 to 52 s; Vozduh's 65: about 5 s), one test with its build well under
+  (Groove's 190 tests: 17 to 52 s; Vozduh's 72: about 5 s), one test with its build well under
   30 s.
 - The first run after the simulator switches devices, or switches to another PRG (a test build
   after an app run, another project's app), sometimes never starts: it prints nothing, or ends at
@@ -39,7 +39,9 @@ whatever either learns about it goes into both. Change one copy, change the othe
   and the same tests then passed in a fresh simulator.
 - Fix for both: quit that simulator if it is yours (above; if not, ask its session), check that
   `pgrep` lists none, then run again: the script starts a fresh one. Runs started while the old one
-  was still going away failed at once with no result; run those again.
+  was still going away failed at once with no result; run those again. Opening it by hand
+  (`open -a .../bin/ConnectIQ.app`) can still fail with error -600 once `pgrep` lists none: wait
+  about 3 s after the quit, and about 8 s more before the first run.
 - Give every run a time limit so a stall can't hang a session: `timeout 300` for one test,
   `timeout 590` for a suite (a Claude tool call stops at 600 s).
 - A Claude shell command's leftover background processes end when the command returns. A run meant
@@ -56,6 +58,12 @@ whatever either learns about it goes into both. Change one copy, change the othe
 - Only running tests needs the simulator. Compiling a test build (`monkeyc ... --unit-test`) or a
   release doesn't, so many copies (each commit of a series, mutants) can be checked to compile
   while the simulator is busy.
+- The test runner has no watchdog. In the app, a callback that runs too long is killed ("Watchdog
+  Tripped Error - Code Executed Too Long"), at the `watchdogCount` in the device's `compiler.json`
+  (120000 on the Instinct 2 and older watches, 240000 or more on most). Tests of slow code pass
+  while the app crashes, so open changed screens in the app, on a watch with the low limit, in a
+  release build (a debug build can run out of memory there first).
+- Don't compile the same source tree twice at once for one device: use a copy.
 - A test must not end with a toast on screen (`WatchUi.showToast`): the simulator crashes (macOS
   says it quit unexpectedly). Crash reports: `~/Library/Logs/DiagnosticReports/simulator-*.ips`.
 - App storage: the simulator files it under the PRG's file name, as `<NAME>.DAT` and `.IDX` (and
@@ -78,7 +86,10 @@ whatever either learns about it goes into both. Change one copy, change the othe
 - A click on one of the drawn device's buttons presses it: START and BACK reached the app from the
   background (found 2026-12-22; older notes said buttons couldn't be pressed).
 - The menus work: File > Kill App, Settings > Connection Type, Glance Launch Mode. The storage
-  editor (File > Edit Persistent Storage) can't be typed into from the background.
+  editor (File > Edit Persistent Storage) can't be typed into from the background. Glance Launch
+  Mode is kept per device.
+- Where the drawn buttons are: `keys[].location` in the device's `simulator.json` (the window's y
+  is 28 px more). A drag can't hold a button, so no long press on MENU.
 
 ## In this repo (Vozduh)
 

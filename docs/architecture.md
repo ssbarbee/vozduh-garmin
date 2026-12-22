@@ -63,10 +63,10 @@ and on round screens the circle cuts the title row's right end (the simulator dr
 at the top), so the title gets 90% of the width there and cuts the city short ("STAR DOJR.
 08:10"), never the time; the readings row narrows its gap, then shrinks its font
 ("PM10 189 PM2.5 187" in FONT_XTINY on fr955). On the Instincts with a subscreen and the
-Descent G1, the subscreen window covers the right end of both rows (Instinct 2: from 104 of
-164 px), so both get only the width left of it (`glanceClearWidth`, from
-`WatchUi.getSubscreen()`; the glance's own position isn't exposed, so it is taken as centered,
-with a margin). There the readings need 155 px even in the smallest font, so the row falls back
+Descent G1, the subscreen window and the ring around it cover the right end of both rows
+(Instinct 2: from 94 of 164 px), so both get only the width left of the ring (`glanceClearWidth`,
+from `WatchUi.getSubscreen()`; the glance's own position isn't exposed, so it is taken as
+centered, with a margin). There the readings need 155 px even in the smallest font, so the row falls back
 to a compact form, "PM 189/187" (PM10 first, as on the dashboard), and messages to a short one
 ("Pick a city", "No data now").
 The glance model is built from Storage when the glance appears and after its fetch, not on
@@ -152,9 +152,10 @@ place, in the same fonts; the footer row goes and the stack re-centers by half a
 for a fetch that takes under a second, that slid a view in and out on almost every open (the
 cache lasts 15 minutes), which read as the screen jittering.
 
-`AppView` lays the screen out once per change (`updateView` clears `_items`; the next `onUpdate`
-computes them) and only draws on later frames, including those of the system's slide-in
-animation.
+`AppView` lays the screen out once per change (`updateView` starts a search, the next `onUpdate`
+runs it) and only draws on later frames, including those of the system's slide-in animation. On
+watches with a subscreen or hands the search takes several draws (below); the old screen stays up
+until it is over.
 
 ## Layout
 
@@ -165,6 +166,18 @@ safe area is the circle minus the gauge ring on round screens, and the screen mi
 rectangles. Stacks are placed as near the center as their top and bottom rows allow
 (`placeStack`). When no number font fits (as on 208 px screens), the dashboard goes compact:
 `FONT_SMALL` numbers and no gaps between rows.
+
+**One try per draw.** The system kills an app whose callback runs too long ("Watchdog Tripped
+Error"). The limit is per watch: `watchdogCount` in its `compiler.json`, 120000 on the Instinct
+2/2S/2X, Instinct Crossover, Descent G1, fr55, fr245, fr255, enduro and fenix 6, 240000 or more on
+the rest. One try costs up to about 20000 on the Crossover and 40000 on the Instinct 2 (release builds in
+the simulator), and a search may need a dozen, so 1.1.5 and older crashed there in the simulator: the Instinct 2 when readings arrived, the
+Crossover on its first draw. So a search is an object (`DashboardSearch`, `DetailsSearch`,
+`MessagesSearch`) whose `next` tries one layout, and the views call `searchLayout` once per draw:
+one try on watches with a subscreen or hands (`oneTryPerDraw`), the whole search on the others.
+`layoutDashboard` and the other `layout*` functions run a search to its end, for the tests. The
+unit-test runner has no watchdog, so a layout change is only proven by running a release build of
+the app on `instinct2` and `instinctcrossover`.
 
 Because the layouts are plain data, unit tests check them: `layout_*` tests build the worst case
 (three-digit readings, the longest city name) on a buffered bitmap the size of the simulated
@@ -204,12 +217,15 @@ line replaces the base value, so it repeats the `colors8` and `hands` choices). 
 - No gauges (`hasGauges`). The level word every dashboard shows (`worseLevel`, `levelName`)
   carries the level here alone, in white.
 - Their screens are semi-octagons: a square with 45° corner cuts of about 23% of the side
-  (measured on the simulator skins), handled by `isOctagonScreen`, `insideSafeArea`,
+  (measured on the simulator skins), handled by `isOctagonScreen`, `boxInside`,
   `safeHalfWidth` and `fitHalfHeight`.
 - Most have a subscreen window in the top-right corner (`WatchUi.getSubscreen()`, API 3.2.7).
-  It hides what the main screen draws under it, so `checkLayout` rejects boxes under it or its
-  ring, `placeStack` and the details title move below it, and message rows beside it either end
-  before it or skip below it. If a message still doesn't fit, `layoutMessages` drops the hint
+  It hides what the main screen draws under it, and so does the ring drawn around it: together a
+  circle with 5/7 of the window's width as its radius (`subscreenRadius`; 44 px for the Instinct
+  2's 62 px window, measured on the simulator skins). `checkLayout` rejects boxes under it,
+  `placeStack` and the details title move below it, and message rows beside it either end
+  before it or skip below it. Where there is no height left below it, the right column (and the
+  left one, as far as it must) or the details title slides left instead (`slideOffSubscreen`). If a message still doesn't fit, `layoutMessages` drops the hint
   line. The dashboard uses the window: the temperature goes inside it (`subscreenTemperature`)
   and the city and time beside it (`placeBesideSubscreen`), with the readings and level word below.
 
