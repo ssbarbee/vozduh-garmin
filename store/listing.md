@@ -91,5 +91,17 @@ contact email and review notifications set, App Migration on: the Store adds new
 compatible watches by itself). The README and the repo's website link to it. Later versions:
 **Upload New Version** on that page, then the version number and "What's new".
 
+How the Store behaves (seen on this listing, 2026-12):
+
+- Step 1, the upload, uses a version number up, even when Step 2 is never finished.
+- Review takes up to 3 days (a day for 1.1.3). Before the first approval, the page shows only to
+  the signed-in developer; a signed-out browser seeing it means the app is approved.
+- On an approved app, Step 2's text, "What's new" and screenshots go live at once, under the
+  current version number, while the new binary waits for review.
+- The page's version line can lag behind a new upload; "Latest app version" on the Upload New
+  Version form is right.
+- A review can't be cancelled: a new upload replaces the one in review. The page offers Upload
+  New Version, Edit Details, Remove and Download, and **Remove deletes the listing**.
+
 Every later update must be signed with the same developer key (`~/.garmin/developer_key.der`).
 Back it up before the first upload: without it, the listing can never be updated.
