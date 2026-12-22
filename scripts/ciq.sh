@@ -68,7 +68,8 @@ simulator_running() { [ -n "$(simulator_pids)" ]; }
 
 # The simulator is shared with other projects' sessions: these scripts quit or restart only one they
 # started, recorded by process id and start time.
-SIM_STARTED="$OUT/.simulator"
+# Outside the checkout, so scratch copies of the repo (reviews, mutation checks) share the record.
+SIM_STARTED="$(getconf DARWIN_USER_TEMP_DIR)vozduh-simulator"
 
 ensure_simulator() {
   if ! simulator_running; then
@@ -198,7 +199,11 @@ case "$cmd" in
       ok=""
       # `test` restarts a stuck simulator itself (run_watched) and caps each run.
       CIQ_DEVICE="$d" "$0" test >"$log" 2>&1 && ok=1
-      ! grep -q '^ciq: the run never started' "$log" || echo "ciq: $d never started, restarted the simulator"
+      if grep -q '^ciq: the simulator is stuck and another session' "$log"; then
+        echo "ciq: $d never started, and the simulator is another session's: not restarted"
+      elif grep -q '^ciq: the run never started' "$log"; then
+        echo "ciq: $d never started, restarted the simulator"
+      fi
       if [ -n "$ok" ]; then
         echo "ciq: $d $(grep -E '^PASSED' "$log")"
       else

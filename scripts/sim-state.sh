@@ -57,6 +57,7 @@ case "${1:-}" in
     echo "sim-state: restored '$2'; start the app with scripts/ciq.sh sim"
     ;;
   clean)
+    [ -z "${2:-}" ] || fail "clean takes no name: it deletes the simulator's app storage, not a saved state"
     for f in $FILES; do rm -f "$DATA/$f"; done
     echo "sim-state: app storage cleared; the next run is a first run"
     ;;

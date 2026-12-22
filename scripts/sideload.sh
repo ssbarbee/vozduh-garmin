@@ -29,7 +29,7 @@ command -v mtp-detect >/dev/null || fail "libmtp not found: brew install libmtp"
 mtp() {
   local out
   out="$(timeout 120 "$@" 2>&1 || true)"
-  if printf '%s' "$out" | grep -qE "No Devices have been found|No raw devices found"; then
+  if printf '%s' "$out" | grep -qiE "No devices|No raw devices found"; then
     sleep 5
     out="$(timeout 120 "$@" 2>&1 || true)"
   fi
@@ -139,15 +139,27 @@ case "${1:-}" in
     wait_for_watch
     logs="$(folder_id GARMIN Apps LOGS)"
     [ -n "$logs" ] || fail "GARMIN/Apps/LOGS not found on the watch"
+    failed=""
     for f in "$NAME.TXT" CIQ_LOG.YML; do
-      id="$(find_files "$logs" "$f" | awk '{print $1}' | head -1)"
+      found="$(find_files "$logs" "$f" | head -1)"
+      id="${found%% *}"
       if [ -z "$id" ]; then
         say "no $f on the watch"
         continue
       fi
-      mtp mtp-getfile "$id" "$dir/$f" >/dev/null
-      [ -s "$dir/$f" ] && say "$f -> $dir/$f ($(wc -l <"$dir/$f" | tr -d ' ') lines)" || say "couldn't copy $f"
+      # mtp-getfile exits 0 even when it copied nothing: copy to a new file and check its size, so a
+      # log from an earlier run is never taken for this one.
+      rm -f "$dir/$f.part"
+      mtp mtp-getfile "$id" "$dir/$f.part" >/dev/null
+      if [ -f "$dir/$f.part" ] && [ "$(stat -f %z "$dir/$f.part")" = "${found##* }" ]; then
+        mv "$dir/$f.part" "$dir/$f"
+        say "$f -> $dir/$f ($(wc -l <"$dir/$f" | tr -d ' ') lines)"
+      else
+        rm -f "$dir/$f.part"
+        failed="$failed $f"
+      fi
     done
+    [ -z "$failed" ] || fail "couldn't copy:$failed (any copy in $dir is from an earlier run)"
     ;;
   wait)
     wait_for_watch

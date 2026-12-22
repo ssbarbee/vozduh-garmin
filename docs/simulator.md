@@ -86,7 +86,7 @@ whatever either learns about it goes into both. Change one copy, change the othe
   above itself: a run that prints nothing in 30 s (`CIQ_START_TIMEOUT`) or ends without a word gets
   the simulator restarted and one more try, and a test run stops after 180 s
   (`CIQ_TEST_TIMEOUT`). It restarts or quits only a simulator these scripts started (its process id
-  and start time are in `pulse-eco/bin/.simulator`); for a stuck one another session started it
+  and start time are in `$(getconf DARWIN_USER_TEMP_DIR)vozduh-simulator`, shared by every copy of the repo); for a stuck one another session started it
   says to ask that session or the user. A release run (`sim --release`) logs nothing of its own,
   so its silence isn't taken for a stuck simulator.
 - `npm test` takes about 5 s, `npm run test:devices` (18 devices) 2 to 5 min.
