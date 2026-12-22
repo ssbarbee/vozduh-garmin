@@ -217,8 +217,7 @@ tests cover pure logic and models; flows that need the network belong in the sim
 A test must not end with a toast on screen: the simulator crashes (SIGSEGV, and macOS shows a
 "quit unexpectedly" dialog) when the test app ends while a `WatchUi.showToast` is still up. No
 test reaches a toast today: they come only from a fetch error in `Widget` (shown by `AppView`'s
-next draw) and from "Select a city!" in the settings menu. A test that drives either path has to
-mute the toast. Crash reports are in `~/Library/Logs/DiagnosticReports/simulator-*.ips`; quitting
+next draw). A test that drives that path has to mute the toast. Crash reports are in `~/Library/Logs/DiagnosticReports/simulator-*.ips`; quitting
 the simulator with `pkill` leaves none.
 
 Layout tests (`test/LayoutTest.mc`) draw the worst case into a buffered bitmap the size of the
@@ -246,7 +245,7 @@ reads the `RESULTS` summary instead.
   (`connectIQVersion` in `~/Library/Application Support/Garmin/ConnectIQ/Devices/<id>/compiler.json`)
   against the APIs the app uses, and if it has a new screen size, add it to `test-devices` in
   `scripts/ciq.sh` and run `npm run test:devices`. A 1-bit device (`bitsPerPixel` 1) also needs
-  `<id>.excludeAnnotations = color;hands` in `pulse-eco/monkey.jungle`; one with physical hands
+  `<id>.excludeAnnotations = colors8;color;hands` in `pulse-eco/monkey.jungle`; one with physical hands
   (`analogHands` in its `simulator.json`) builds `(:hands)` instead (`...;nohands`).
 - **Change a screen:** lay it out in `screens/ScreenLayout.mc` as `TextItem`s and keep a
   `layout_*` test for its worst case, so `npm run test:devices` catches text that leaves the screen.

@@ -3,15 +3,17 @@ base.sourcePath = source;test
 
 # 1-bit watches compile the (:mono) code, every other watch the (:color) code (isMonochrome in
 # screens/ScreenLayout.mc). The Instinct Crossovers, with physical hands, compile the (:hands) code
-# (handsShape), every other watch the (:nohands) code. A device line replaces the base value, so
-# each lists both exclusions.
-base.excludeAnnotations = mono;hands
-descentg1.excludeAnnotations = color;hands
-instinct2.excludeAnnotations = color;hands
-instinct2s.excludeAnnotations = color;hands
-instinct2x.excludeAnnotations = color;hands
-instinct3solar45mm.excludeAnnotations = color;hands
-instinctcrossover.excludeAnnotations = color;nohands
-instinctcrossoveramoled.excludeAnnotations = mono;nohands
-instincte40mm.excludeAnnotations = color;hands
-instincte45mm.excludeAnnotations = color;hands
+# (handsShape), every other watch the (:nohands) code. The fr55, with an 8-color screen, compiles the
+# (:colors8) level colors (levelColor), every other watch the (:colors64) ones. A device line
+# replaces the base value, so each lists all three exclusions.
+base.excludeAnnotations = colors8;mono;hands
+fr55.excludeAnnotations = colors64;mono;hands
+descentg1.excludeAnnotations = colors8;color;hands
+instinct2.excludeAnnotations = colors8;color;hands
+instinct2s.excludeAnnotations = colors8;color;hands
+instinct2x.excludeAnnotations = colors8;color;hands
+instinct3solar45mm.excludeAnnotations = colors8;color;hands
+instinctcrossover.excludeAnnotations = colors8;color;nohands
+instinctcrossoveramoled.excludeAnnotations = colors8;mono;nohands
+instincte40mm.excludeAnnotations = colors8;color;hands
+instincte45mm.excludeAnnotations = colors8;color;hands

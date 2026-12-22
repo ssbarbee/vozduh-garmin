@@ -37,9 +37,17 @@ var PM25_MAX_UPPER_BOUND as Number = PM25_VERY_BAD_AIR_QUALITY_UPPER_BOUND;
 //!   keeps Hazardous bright where AQI maroon or dark red read badly on black.
 //! scripts/color-audit.py computes all of this; docs/architecture.md has the numbers. Color never
 //! carries the level alone: the dashboard and details pages also say it in words.
-(:glance)
+(:glance, :colors64)
 function levelColor(level as Number) as Number {
     return ([0x00ffaa, 0xffff55, 0xffaa00, 0xff5555, 0xff55ff] as Array<Number>)[level];
+}
+
+//! The fr55's screen has 8 colors, where light yellow and orange are the same yellow. Cyan, yellow,
+//! red, magenta, white: at least 5.2:1 on black, and neighbors stay apart for color blindness
+//! (CIEDE2000 >= 26).
+(:glance, :colors8)
+function levelColor(level as Number) as Number {
+    return ([0x00ffff, 0xffff00, 0xff0000, 0xff00ff, 0xffffff] as Array<Number>)[level];
 }
 
 (:glance)

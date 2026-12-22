@@ -3,7 +3,8 @@
 
 Reads the level palette (levelColor in pulse-eco/source/services/ColorUtils.mc) and the text colors
 (HINT_COLOR, STALE_COLOR, BRAND_COLOR in screens/ScreenLayout.mc), then prints, for each color as
-Garmin's 64-color MIP screens show it (fr955; every channel snaps to 00/55/AA/FF):
+Garmin's 64-color MIP screens show it (fr955; every channel snaps to 00/55/AA/FF), and for the fr55's
+own palette on its 8-color screen (channels 00/FF):
   - WCAG 2 contrast against black (AA: 4.5:1 for small text, 3:1 for large text and graphics);
   - CIEDE2000 distance between neighboring levels, as seen with normal vision and simulated
     protanopia, deuteranopia and tritanopia (Machado et al. 2009, severity 1.0);
@@ -38,6 +39,9 @@ def fmt(rgb): return '#%02X%02X%02X' % rgb
 
 def mip(rgb):  # Garmin MIP: each channel snaps to 00/55/AA/FF
     return tuple(min((0, 85, 170, 255), key=lambda v: abs(v - x)) for x in rgb)
+
+def eight(rgb):  # fr55: 8 colors, each channel 00 or FF
+    return tuple(255 if x >= 128 else 0 for x in rgb)
 
 # Machado et al. 2009, severity 1.0, applied in linear RGB
 CVD = {
@@ -90,7 +94,7 @@ def de2000(c1, c2):
 
 def report(name, levels, shown):
     print(f'\n== {name}')
-    print('  level       spec      shown on 955   contrast   Lstar')
+    print('  level       spec      shown        contrast   Lstar')
     cols = [shown(hx(c)) for c in levels.values()]
     for (lvl, c), s in zip(levels.items(), cols):
         print(f'  {lvl:<10}  {c:<8}  {fmt(s):<13}  {contrast(s):5.1f}:1    {lab(s)[0]:5.1f}')
@@ -103,9 +107,9 @@ def report(name, levels, shown):
 LEVELS = ['Good', 'Moderate', 'Bad', 'Very bad', 'Hazardous']
 
 
-def app_palette():
+def app_palette(annotation):
     text = (ROOT / 'pulse-eco/source/services/ColorUtils.mc').read_text()
-    body = re.search(r'function levelColor[^{]*\{(.*?)\n\}', text, re.S).group(1)
+    body = re.search(r':' + annotation + r'\)\nfunction levelColor[^{]*\{(.*?)\n\}', text, re.S).group(1)
     return ['#' + c.upper() for c in re.findall(r'0x([0-9a-fA-F]{6})', body)]
 
 
@@ -117,8 +121,8 @@ def text_colors():
     return colors
 
 
-def worst(levels):
-    cols = [mip(hx(c)) for c in levels]
+def worst(levels, shown):
+    cols = [shown(hx(c)) for c in levels]
     low = min(contrast(c) for c in cols)
     dist = min(de2000(a, b) for kind in ('normal', 'protan', 'deutan', 'tritan')
                for a, b in zip(*(lambda s: (s, s[1:]))(cols if kind == 'normal' else [simulate(c, kind) for c in cols])))
@@ -126,10 +130,11 @@ def worst(levels):
 
 
 if __name__ == '__main__':
-    palette = app_palette()
-    if len(palette) != len(LEVELS):
-        sys.exit(f'expected {len(LEVELS)} level colors in levelColor, found {palette}')
-    report('app levels (levelColor)', dict(zip(LEVELS, palette)), mip)
+    palettes = {'64 colors': (app_palette('colors64'), mip), 'fr55, 8 colors': (app_palette('colors8'), eight)}
+    for name, (palette, shown) in palettes.items():
+        if len(palette) != len(LEVELS):
+            sys.exit(f'expected {len(LEVELS)} level colors in levelColor, found {palette}')
+        report(f'app levels (levelColor), {name}', dict(zip(LEVELS, palette)), shown)
     report('reference: US EPA AQI, first five', dict(zip(LEVELS, ['#00E400', '#FFFF00', '#FF7E00', '#FF0000', '#8F3F97'])), mip)
     report('reference: European EAQI (Good, Moderate, Poor, Very poor, Extremely poor)',
            dict(zip(LEVELS, ['#50F0E6', '#F0E641', '#FF5050', '#960032', '#7D2181'])), mip)
@@ -137,8 +142,10 @@ if __name__ == '__main__':
     for name, c in text_colors().items():
         s = mip(hx(c))
         print(f'  {name:<32} {c} -> {fmt(s)}  {contrast(s):5.1f}:1')
-    low, dist = worst(palette)
-    print(f'\nlevels: lowest contrast {low:.1f}:1, closest neighbors dE2000 {dist:.1f}')
-    if low < 4.5 or dist < 10:
-        sys.exit('FAIL: level colors need at least 4.5:1 on black and dE2000 >= 10 between neighbors')
+    print()
+    for name, (palette, shown) in palettes.items():
+        low, dist = worst(palette, shown)
+        print(f'levels, {name}: lowest contrast {low:.1f}:1, closest neighbors dE2000 {dist:.1f}')
+        if low < 4.5 or dist < 10:
+            sys.exit('FAIL: level colors need at least 4.5:1 on black and dE2000 >= 10 between neighbors')
     print('OK')
