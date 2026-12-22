@@ -143,7 +143,8 @@ class SettingsDelegateSettingDelegate extends WatchUi.Menu2InputDelegate {
             }
         } else if (!isOnboarded) {
             // The menu stays open, showing "Pick one"; a toast says why where there are toasts.
-            if (canShowToast()) {
+            // `has` again here: the strict type check doesn't see the one inside canShowToast().
+            if (canShowToast() && WatchUi has :showToast) {
                 DevLog.log("screen:menu", "toast: Select a city!");
                 WatchUi.showToast("Select a city!", null);
             } else {
