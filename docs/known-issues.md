@@ -12,8 +12,8 @@ started (2026-12-19) are fixed, each with a unit test; see `git log --grep fix:`
   fetched, or "No data yet". A background service (`Toybox.Background`, temporal events) would
   keep it current, at the cost of a new permission.
 - **The simulator can only be driven from the Claude desktop app.** Unit tests cover models,
-  layouts and menu builders; screen taps and swipes need computer use (CLAUDE.md), and
-  button-only watches (Instinct, most Forerunners in their button paths) are checked by hand.
+  layouts and menu builders; screen taps, swipes and the drawn watch's buttons need computer use
+  (`docs/simulator.md`).
 - **Unused data:** `no2`, `o3`, `humidity`, `pressure` and `noiseDba` are parsed but not shown.
 - **Instinct Crossover hands, unverified on a watch.** The layouts keep a strip clear for the
   hands held at 9:15 (`parkHands`); the simulator draws them there. Nobody has checked a real

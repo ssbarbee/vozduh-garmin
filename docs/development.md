@@ -45,11 +45,13 @@ KEY="$HOME/.garmin/developer_key.der"
 | --- | --- |
 | `npm run build` | debug build → `pulse-eco/bin/vozduh.prg` |
 | `npm run lint` | strict type check + warnings (`CIQ_TYPECHECK=0..3`, default 3) on the default device and on `vivoactive3m` (API 3.2.0, the manifest's lowest); clean today, fails on any error not in `LINT_ALLOWED` (the glance-scope errors from `App` → `Widget`; the test bitmap helper on pre-4.0 devices; the `has`-guarded subscreen reads below API 3.2.7) |
-| `npm test` / `npm test -- <name>` | unit tests in the simulator (starts it if needed); exits non-zero when any test fails |
-| `npm run test:devices` | unit tests on one device per screen size and shape (18 devices incl. 3 Instincts and both Instinct Crossovers, ~15 min); logs in `pulse-eco/bin/test-<device>.log` |
+| `npm test` / `npm test -- <name>` | unit tests in the simulator (starts it if needed, restarts a stuck one it started); exits non-zero when any test fails |
+| `npm run test:devices` | unit tests on one device per screen size and shape (18 devices incl. 3 Instincts and both Instinct Crossovers, 2 to 5 min); logs in `pulse-eco/bin/test-<device>.log` |
 | `npm run icon` | redraws the launcher icon and the Store's 500x500 icon (`store/icon-500.png`) from `scripts/make-icon.py` (Python 3, no packages) |
 | `npm run color-audit` | contrast on black and color-blind distances of the level colors, as a 64-color MIP screen shows them (Python 3, no packages); fails under 4.5:1 or a distance of 10 |
-| `npm run sim` | build, run in the simulator, logs to `pulse-eco/bin/sim.log` |
+| `npm run sim` | build, run in the simulator, logs to `pulse-eco/bin/sim.log`; `scripts/ciq.sh sim --until <regex>` runs it detached until the log matches, `sim-stop`/`sim-restart`/`sim-quit` (`docs/simulator.md`) |
+| `scripts/sim-state.sh` | `save`/`restore`/`clean`/`list` the app's storage in the simulator, to start a run in a known state |
+| `scripts/sideload.sh` | `install` a build on the watch over USB and check it, `logs` copies its log and crash log (below) |
 | `npm run package` | release `.iq` for every product in the manifest |
 | `npm run prettier:check` / `prettier:fix` | formatting |
 
@@ -68,8 +70,9 @@ connectiq &
 monkeydo pulse-eco/bin/vozduh.prg fr955
 ```
 
-To replay onboarding, clear the app's `Application.Storage` data in the simulator
-(*File → Edit Persistent Storage*).
+To replay onboarding, `scripts/sim-state.sh clean` while the app isn't running (or clear its data in
+*File → Edit Persistent Storage*). Sharing the simulator with other projects, and what to do when a
+run gets no answer: [`simulator.md`](simulator.md).
 
 ### Developer logs
 
@@ -111,6 +114,12 @@ message isn't built there. Use single quotes inside log text, because Monkey C p
 literally.
 
 ### Sideload to a real watch
+
+`scripts/sideload.sh install` does all of this for an MTP watch: it builds for `$CIQ_DEVICE`
+(default `fr955`), waits for the watch (and says when it needs a replug), replaces a copy the watch
+hasn't installed yet, sends the build and checks its size. `scripts/sideload.sh logs` copies the
+developer log and the crash log. `SIDELOAD_NAME` is the `<NAME>` below (default `skopjepulseeco`, the
+name this app was first sideloaded under). By hand:
 
 1. Build for the watch's product id (as above).
 2. Connect the watch over USB and copy `pulse-eco/bin/vozduh.prg` into `GARMIN/Apps/`, then
@@ -215,8 +224,9 @@ the simulator with `pkill` leaves none.
 Layout tests (`test/LayoutTest.mc`) draw the worst case into a buffered bitmap the size of the
 simulated screen and check that every text box is inside the visible area. They are only as good
 as the device they run on, so `npm run test:devices` runs the suite on one device per screen size
-and shape. The first run after the simulator switches devices sometimes never starts; the script
-gives each run `CIQ_TEST_TIMEOUT` seconds (default 180) and retries once.
+and shape. The first run after the simulator switches devices sometimes never starts: a run that
+prints nothing in `CIQ_START_TIMEOUT` seconds (default 30) or ends without a word gets the simulator
+restarted and one more try, and each run stops after `CIQ_TEST_TIMEOUT` seconds (default 180).
 
 `monkeydo`'s exit code means nothing for tests (it exits 1 even when all pass), so `scripts/ciq.sh`
 reads the `RESULTS` summary instead.
