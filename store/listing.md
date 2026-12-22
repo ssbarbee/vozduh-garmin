@@ -13,7 +13,7 @@ the first upload: it can't change later without a new listing.
 | Version | 1.1.4 (the manifest has no version field; the Store keeps one per upload, and Step 1 alone uses a number up) |
 | Price | Free |
 | Languages | English |
-| Cities | The 20 Macedonian pulse.eco cities (other countries may come in a later version) |
+| Cities | The 20 Macedonian pulse.eco cities and 8 Skopje areas (other countries may come in a later version) |
 | Devices | 119, from the `.iq` (`pulse-eco/manifest.xml`) |
 | Icon | `store/icon-500.png` (500x500, sRGB), drawn by `scripts/make-icon.py` |
 | Package | `pulse-eco/bin/vozduh.iq` from `npm run package` |
@@ -104,4 +104,4 @@ How the Store behaves (seen on this listing, 2026-12):
   New Version, Edit Details, Remove and Download, and **Remove deletes the listing**.
 
 Every later update must be signed with the same developer key (`~/.garmin/developer_key.der`).
-Back it up before the first upload: without it, the listing can never be updated.
+Keep a backup of it: without it, the listing can never be updated.
