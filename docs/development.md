@@ -169,8 +169,8 @@ monkeyc -f pulse-eco/monkey.jungle -d fr955 -o pulse-eco/bin/vozduh.prg -y "$KEY
 `-l` sets the type-check level: `0` off, `1` gradual, `2` informative, `3` strict. Run `monkeyc -h`
 to see every option. `npm run lint` runs this and is clean: it fails on any error outside
 `LINT_ALLOWED` in `scripts/ciq.sh`. With no device named it also checks `vivoactive3m`, the
-manifest's lowest API level (3.2.0): a newer call without a `has` guard in the same expression
-shows up there as "not supported for device". The checker doesn't see a guard inside another
+manifest's lowest API level (3.2.0): a newer call without a `has` guard in the `if` around
+it shows up there as "not supported for device". The checker doesn't see a guard inside another
 function, so keep the `has` at the call site.
 
 ## Unit tests
