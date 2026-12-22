@@ -13,3 +13,6 @@ node_modules
 
 # Local-only issue tracking
 issues/
+
+# Saved simulator states (scripts/sim-state.sh)
+.sim-states/
