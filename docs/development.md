@@ -56,6 +56,8 @@ The raw SDK commands below are what these scripts run.
 
 ## Build and run
 
+Run by hand, the SDK tools need the `PATH` line above (`scripts/ciq.sh` finds them itself):
+
 ```sh
 # compile for one device (any product id from manifest.xml)
 monkeyc -f pulse-eco/monkey.jungle -d fr955 -o pulse-eco/bin/vozduh.prg -y "$KEY" -w
@@ -75,7 +77,8 @@ Debug builds log what every screen shows and why to the simulator console, which
 compile a no-op version of it.
 
 ```sh
-monkeydo pulse-eco/bin/vozduh.prg fr955 | tee pulse-eco/bin/sim.log
+npm run sim                                              # build, start the simulator, tee the log
+monkeydo pulse-eco/bin/vozduh.prg fr955 | tee pulse-eco/bin/sim.log   # the same, SDK on PATH
 ```
 
 ```
