@@ -53,7 +53,7 @@ pasting, if cities changed since.
 
 ## What's new
 
-1.1.3 (submitted 2026-12-21, replacing 1.1.2 while it was in review):
+1.1.3 (submitted 2026-12-21, replacing 1.1.2 while it was in review; approved, the Store's initial release, dated 2026-12-21):
 
 > The app closes itself after 90 seconds without a touch or button press.
 
