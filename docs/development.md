@@ -9,7 +9,8 @@
 | **Device files** | one per product in `manifest.xml` | SDK Manager → Devices. The build fails for products you haven't downloaded |
 | **Java (JDK)** | `monkeyc` is a Java tool | JDK 17 works |
 | **Developer key** | every build is signed, simulator builds too | see below |
-| **Node.js + npm** | Prettier formatting only | any current LTS |
+| **Node.js + npm** | runs the npm scripts; Prettier | any current LTS |
+| **Python 3** | `color-audit`, `icon`, `scripts/areas.py` | standard library only |
 | VS Code + *Monkey C* extension | optional: build/run wizards, manifest editors | the CLI below works without it |
 
 ### Developer key
@@ -85,15 +86,18 @@ monkeydo pulse-eco/bin/vozduh.prg fr955 | tee pulse-eco/bin/sim.log   # the same
 15:14:07 [http] GET https://skopje.pulse.eco/rest/overall
 15:14:07 [http] response 200 city=skopje
 15:14:07 [state] loading=false onboarding=false error='' hasData=true cachedDate=1797689647
-15:14:07 [screen:main]   0: 'pm10: 76 μg/m3' color=#FF4B00
-15:14:07 [screen:main]   1: 'pm25: 46 μg/m3' color=#A29800
+15:14:07 [screen:main] 8 item(s)
+15:14:07 [screen:main]   1: 'PM10' at 78,64 42x21 #AAAAAA
+15:14:07 [screen:main]   2: '74' at 78,85 46x53 #FFAA00
 ```
 
 | Tag | What it logs |
 | --- | --- |
 | `app` | lifecycle, fetch start/success/error |
 | `state` | the shared `ViewModel` after every change |
-| `screen:main`, `screen:details`, `screen:menu` | layout size, each text line with its color, details message, menus and toasts |
+| `screen:main`, `screen:details`, `screen:menu` | layout size, each text item with its box and color, details message, menus and toasts |
+| `screen:glance` | the glance rows as fitted, memory used |
+| `screen` | Crossover hands parked |
 | `input` | button and menu input, and where it navigates |
 | `cache` | per-city cache hit/miss/expired with age |
 | `http` | request URL, status code, response body |
@@ -149,9 +153,9 @@ npm run prettier:check   # CI-style check
 npm run prettier:fix     # rewrite files
 ```
 
-The plugin parses Monkey C, so `prettier:check` also catches syntax errors. It is the only check
-that runs without the Garmin SDK, and CI runs it on every push to `main` and on every pull request
-(`.github/workflows/format.yml`).
+The plugin parses Monkey C, so `prettier:check` also catches syntax errors. It and
+`npm run color-audit` need no Garmin SDK; CI runs `prettier:check` on every push to `main` and on
+every pull request (`.github/workflows/format.yml`).
 
 ## Lint / type checking
 
@@ -163,7 +167,8 @@ monkeyc -f pulse-eco/monkey.jungle -d fr955 -o pulse-eco/bin/vozduh.prg -y "$KEY
 ```
 
 `-l` sets the type-check level: `0` off, `1` gradual, `2` informative, `3` strict. Run `monkeyc -h`
-to see every option. The code has not yet been confirmed to compile cleanly at `-l 3`.
+to see every option. `npm run lint` runs this and is clean: it fails on any error outside
+`LINT_ALLOWED` in `scripts/ciq.sh`.
 
 ## Unit tests
 
@@ -175,9 +180,9 @@ import Toybox.Lang;
 import Toybox.Test;
 
 (:test)
-function pm10ColorIsGreenWhenAirIsGood(logger as Logger) as Boolean {
-    var color = getPollutionPM10ColorValue(5);
-    Test.assertEqual(levelColor(0), color);
+function colorUtils_eachLevelHasItsColor(logger as Test.Logger) as Boolean {
+    Test.assertEqual(0x00ffaa, getPollutionPM10ColorValue(0));
+    Test.assertEqual(0xff55ff, getPollutionPM10ColorValue(1000));
     return true;
 }
 ```
@@ -186,10 +191,10 @@ Build with `--unit-test` and run in the simulator. Tests run **only** in the sim
 compiler strips `(:test)` code from non-test builds.
 
 ```sh
-monkeyc -f pulse-eco/monkey.jungle -d fr955 -o pulse-eco/bin/test.prg -y "$KEY" --unit-test
+monkeyc -f pulse-eco/monkey.jungle -d fr955 -o pulse-eco/bin/test.prg -y "$KEY" -w --unit-test
 connectiq &
-monkeydo pulse-eco/bin/test.prg fr955 -t                                # all tests
-monkeydo pulse-eco/bin/test.prg fr955 -t pm10ColorIsGreenWhenAirIsGood  # one test
+monkeydo pulse-eco/bin/test.prg fr955 -t                                  # all tests
+monkeydo pulse-eco/bin/test.prg fr955 -t colorUtils_eachLevelHasItsColor  # one test
 ```
 
 Tests live in `pulse-eco/test/`, which is in `base.sourcePath` in `monkey.jungle`. Name them
