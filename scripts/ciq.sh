@@ -3,7 +3,8 @@
 #
 #   scripts/ciq.sh build   [device]      debug build  -> pulse-eco/bin/vozduh.prg
 #   scripts/ciq.sh lint    [device]      strict type check + warnings (CIQ_TYPECHECK=0..3, default 3);
-#                                        fails on any error but the expected ones (LINT_ALLOWED)
+#                                        fails on any error but the expected ones (LINT_ALLOWED);
+#                                        no device: the default one and LINT_FLOOR_DEVICE (API 3.2.0)
 #   scripts/ciq.sh test    [testName]    Run No Evil unit tests in the simulator (all, or one)
 #   scripts/ciq.sh test-devices [dev..]  unit tests (layout fit included) on one device per screen
 #                                        size class; logs -> pulse-eco/bin/test-<device>.log
@@ -27,6 +28,11 @@ fail() { echo "ciq: $*" >&2; exit 1; }
 LINT_ALLOWED="source/App\.mc:[0-9,]+: Value '(Widget|initialize|start)' not available in all function scopes"
 # The layout tests' bitmap helper guards createBufferedBitmap with `has`; pre-4.0 devices flag it.
 LINT_ALLOWED="$LINT_ALLOWED|test/LayoutTest\.mc:[0-9,]+: Value '\\$\.Toybox\.Graphics\.ResourceReference\.get' is not supported for device"
+# The subscreen's BoundingBox is read only behind `has :getSubscreen`; devices below API 3.2.7 flag it.
+LINT_ALLOWED="$LINT_ALLOWED|source/screens/(ScreenLayout|glance/GlanceView)\.mc:[0-9,]+: Value '\\$\.Toybox\.Graphics\.BoundingBox\.(x|y|width|height)' is not supported for device"
+# Lint also runs on the manifest's lowest API level (3.2.0), where a newer call without its `has`
+# guard shows up as "not supported for device".
+LINT_FLOOR_DEVICE="vivoactive3m"
 
 CFG="$HOME/Library/Application Support/Garmin/ConnectIQ/current-sdk.cfg"
 [ -f "$CFG" ] || CFG="$HOME/.Garmin/ConnectIQ/current-sdk.cfg"
@@ -64,7 +70,10 @@ case "$cmd" in
     ;;
   lint)
     log="$OUT/lint.log"
-    compile "$OUT/lint.prg" -d "${1:-$DEVICE}" -l "${CIQ_TYPECHECK:-3}" -w 2>&1 | tee "$log" || true
+    : >"$log"
+    for d in ${1:-$DEVICE $LINT_FLOOR_DEVICE}; do
+      compile "$OUT/lint.prg" -d "$d" -l "${CIQ_TYPECHECK:-3}" -w 2>&1 | tee -a "$log" || true
+    done
     # By design: App is (:glance) and its getInitialView creates the non-glance Widget, which
     # strict checking reports as "not available in all function scopes". Anything else fails.
     unexpected="$(grep '^ERROR' "$log" | grep -vE "$LINT_ALLOWED" || true)"
