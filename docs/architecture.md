@@ -19,12 +19,14 @@ pulse-eco/
 │   │   ├── services/       API response model (OverallModel)
 │   │   └── view/           ViewModel (screen state), LineModel (one message line)
 │   ├── screens/
+│   │   ├── MainInput.mc    what Start/tap does on the main screen (mainSelectAction), hints
 │   │   ├── ScreenLayout.mc layouts as text boxes, fit checks, gauges, readable colors
 │   │   ├── details/        DetailsView: one pollutant + a health message
 │   │   ├── glance/         GlanceView and its model (runs in the glance process)
 │   │   └── settings/       input delegates: main-screen input, settings menu, country/city picker
-│   └── services/           HTTP service + cache, settings in Storage, cities, readings, colors,
-│                           error codes, idle close, developer logging (DevLog, DevLogUi)
+│   └── services/           HTTP service + cache, Skopje areas (Areas, AreaRequest), settings in
+│                           Storage, cities, readings, colors, error codes, idle close,
+│                           developer logging (DevLog, DevLogUi)
 └── test/                   Run No Evil unit tests ((:test) functions; stripped from app builds)
 ```
 
@@ -44,10 +46,12 @@ with 32-64 KB that loads only code annotated `(:glance)`. It constructs `App`, c
   7 KB of fr245's 28 KB glance, and the glance went from 22 KB to 15.5 KB (debug) without it.
 - `App` is `(:glance)` and small: lifecycle logging, `getGlanceView`, and `getInitialView`, which
   creates `Widget` (`Widget.mc`). `Widget` owns the ViewModel, `AppView`, the delegates and the
-  service callbacks, so none of that loads in the glance process. Strict lint reports the one
-  reference from `App` to `Widget` as "not available in all function scopes", which is expected.
+  service callbacks, so none of that loads in the glance process. Strict lint reports `App`'s use
+  of `Widget` as three "not available in all function scopes" errors (`Widget`, `initialize`,
+  `start`; `LINT_ALLOWED` in `scripts/ciq.sh`), which is expected.
 - Everything the glance calls is `(:glance)`: `DevLog`, the colors, `parseReading`, the settings
-  getters, the cache helpers in `GetOverallService.mc` and `GlanceView.mc` itself. Calling
+  getters, the cache helpers in `GetOverallService.mc`, `requestPlace` and `AreaRequest`, and
+  `GlanceView.mc` itself. Calling
   non-glance code from the glance crashes with "symbol not found", and only at run time.
 - The glance doesn't load the city table. The settings menu stores the display name in
   `AppSettings.cityName` for it.
@@ -67,9 +71,10 @@ to a compact form, "PM 189/187" (PM10 first, as on the dashboard), and messages 
 ("Pick a city", "No data now").
 The glance model is built from Storage when the glance appears and after its fetch, not on
 every draw. When the cache is stale it fetches,
-at most once per cache period (`shouldGlanceFetch`). Watches with little memory (fr245, fr55,
-fenix 6, MARQ Gen 1) refresh glances in the background and stop them before a response can
-arrive, so there the glance shows what the widget last fetched. On API 4+ watches, an app without
+at most once per cache period (`shouldGlanceFetch`). Watches whose glance doesn't update live
+(`glance.liveUpdates` false: fr245, fr55, fenix 6/6S, enduro, MARQ Gen 1, Instinct
+2/2S/2X/Crossover, Descent G1) refresh glances in the background and can stop them before a
+response arrives, so there the glance shows what the widget last fetched. On API 4+ watches, an app without
 `getGlanceView()` doesn't appear in the glance list at all. On API 3.x carousel watches (venu,
 venusq, fr645m, vivoactive 4) the glance is never used.
 
@@ -77,13 +82,13 @@ venusq, fr645m, vivoactive 4) the glance is never used.
 
 ```mermaid
 sequenceDiagram
-    participant App
+    participant App as Widget
     participant Svc as GetOverallService
     participant Store as Application.Storage
-    participant API as pulse.eco /rest/overall
+    participant API as pulse.eco
     participant View as AppView
 
-    App->>App: getInitialView(): ViewModel, AppView, SettingsDelegate
+    App->>App: start(): ViewModel, AppView, SettingsDelegate
     alt not onboarded
         App->>View: updateView(showOnboarding = true)
     else onboarded
@@ -93,7 +98,7 @@ sequenceDiagram
             Svc-->>App: onSuccess(model, cached=true, cachedDate)
         else stale, missing or forced
             Svc-->>App: onLoading() → last readings, "updating..."
-            Svc->>API: makeWebRequest (GET, JSON)
+            Svc->>API: requestPlace: /rest/overall, or /rest/dataRaw per sensor (AreaRequest)
             API-->>Svc: onReceive(code, data)
             alt 200
                 Svc->>Store: save cachedDate + cachedData for this city
@@ -106,7 +111,7 @@ sequenceDiagram
     end
 ```
 
-`App` owns a single `ViewModel` (`loading`, `showOnboarding`, `error`, `overallModel`,
+`Widget` owns a single `ViewModel` (`loading`, `showOnboarding`, `error`, `overallModel`,
 `cachedDate`). Service callbacks mutate it and call `AppView.updateView()`, which turns it into
 one of two things:
 
@@ -152,7 +157,8 @@ Screens are laid out as `TextItem` boxes (`screens/ScreenLayout.mc`) before anyt
 arrangement that `checkLayout` accepts: every box inside the safe area and no two overlapping. The
 safe area is the circle minus the gauge ring on round screens, and the screen minus a margin on
 rectangles. Stacks are placed as near the center as their top and bottom rows allow
-(`placeStack`). Screens of 208 px get a compact dashboard, with no gaps between rows.
+(`placeStack`). When no number font fits (as on 208 px screens), the dashboard goes compact:
+`FONT_SMALL` numbers and no gaps between rows.
 
 Because the layouts are plain data, unit tests check them: `layout_*` tests build the worst case
 (three-digit readings, the longest city name) on a buffered bitmap the size of the simulated
@@ -183,7 +189,8 @@ screen. `npm run test:devices` runs them on one device per screen size and shape
 The Instinct 2/2S/2X/3 Solar/E/Crossover and Descent G1 have 1-bit screens. `monkey.jungle`
 builds them with the `(:mono)` variants of a few functions and every other watch with `(:color)`
 (`base.excludeAnnotations = mono;hands`, and `<device>.excludeAnnotations = color;hands` for each
-1-bit device; a device line replaces the base value, so it repeats the `hands` exclusion). A new
+1-bit device, `color;nohands` for the Crossover; a device line replaces the base value, so it
+repeats the `hands` choice). A new
 1-bit device needs its own line there.
 
 - `isMonochrome()` is true there. `displayColor` (used by `TextItem.draw` and the glance) turns
@@ -226,7 +233,7 @@ with the round hub at the center. `monkey.jungle` builds the two with the `(:han
 
 ```mermaid
 flowchart LR
-    Main[AppView<br/>SettingsDelegate] -- Menu --> Menu[Menu2: City / Refresh / Done<br/>SettingsDelegateSettingDelegate]
+    Main[AppView<br/>SettingsDelegate] -- Menu --> Menu[Menu2: City / Refresh, once a city is set / Done<br/>SettingsDelegateSettingDelegate]
     Menu -- City --> City[CheckboxMenu: cities<br/>CityMenuDelegate]
     Menu -. City, several countries .-> Country[Menu2: countries<br/>CountryMenuDelegate]
     Country -. country .-> City
@@ -330,7 +337,8 @@ shows what the widget fetched.
 
 Memory: a sensor's whole response (every type it measures, up to 3.5 KB of JSON) takes about
 8 KB parsed, and the previous one is still held while the next request starts. The 64 KB
-widgets (fr245, fenix 6, Instinct 2 and about 90 other products) have only about 11 KB free in a
+widgets (11 products: fr245, fr55, fenix 6/6S, enduro, venusq, Instinct 2/2S/2X/Crossover,
+Descent G1) have only about 11 KB free in a
 release build, so with less than `AREA_SPLIT_MEMORY` (24 KB) free an area asks for one type at
 a time (`type=pm10`, ~350 bytes) from its two best sensors: 6 small requests instead of 4 large
 ones. Release fr245 and fenix 6 peak at 53 KB of 61 KB that way (57.8 KB before, near a crash).
@@ -399,5 +407,6 @@ and the [MIP palette](https://forums.garmin.com/developer/connect-iq/f/discussio
 `services/ErrorCodes.mc` maps HTTP status codes and Connect IQ communication codes to short,
 plain messages: `-104` (no phone or Wi-Fi link) is "No phone
 connection", timeouts "Connection timed out", 5xx "pulse.eco is down (502)", a body that isn't
-JSON "pulse.eco sent bad data". Other negative codes show `Connection failed (<code>)`, anything
-else `Something went wrong (<code>)`. `errorToast` is the short toast over cached readings.
+JSON "pulse.eco sent bad data", `-402`/`-403` "Not enough memory", 404 "City not found on
+pulse.eco", 429 "pulse.eco is busy, try later", other 3xx/4xx `pulse.eco error (<code>)`. Other
+negative codes show `Connection failed (<code>)`, anything else `Something went wrong (<code>)`. `errorToast` is the short toast over cached readings.
