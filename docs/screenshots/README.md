@@ -3,7 +3,7 @@
 Baselines of the main screen states, taken in the Connect IQ simulator (SDK 9.3.1) on 2026-12-20 from
 the build at the commit that added them (03-08, 11, 12, `fr255s/dashboard-hazardous` and
 `venusq2` retaken for 1.1.0: title time, "Outdated data", exercise advice, Skopje areas; 01 for the Vozduh
-name; 03 again for 1.1.4: the list is titled Macedonia). Compare against them after a UI change: retake the
+name; 03 again for 1.1.4: the list is titled Macedonia; the Instincts and the Crossover on 2026-12-23 for 1.1.6). Compare against them after a UI change: retake the
 state and put the two side by side. Each image is the watch screen only, at the device's own
 resolution.
 
@@ -36,7 +36,9 @@ wording are what these are for.
 | `fr255s/no-phone.png` | The error wraps "No phone / connection", hint for buttons |
 | `venusq2/offline-old-readings.png` | 320x360 rectangle: outdated readings, no gauges |
 | `venusq2/offline-toast.png` | The same with the toast (this simulator dismisses it on its own) |
-| `instinct2/glance.png` | 1-bit, subscreen: both rows stop left of it, compact readings |
+| `instinct2/glance.png` | 1-bit, subscreen: both rows stop left of its ring, compact readings |
+| `instinct2/dashboard.png` | The temperature inside the subscreen, the title beside its ring |
+| `instinctcrossover/dashboard.png` | 1-bit with physical hands: the rows split above and below them |
 | `instinct2s/glance.png` | The narrowest glance beside a subscreen |
 
 ## Taking them
