@@ -98,7 +98,7 @@ monkeydo pulse-eco/bin/vozduh.prg fr955 | tee pulse-eco/bin/sim.log   # the same
 | --- | --- |
 | `app` | lifecycle, fetch start/success/error |
 | `state` | the shared `ViewModel` after every change |
-| `screen:main`, `screen:details`, `screen:menu` | layout size, each text item with its box and color, details message, menus and toasts |
+| `screen:main`, `screen:details`, `screen:menu` | layout size, each text item with its box and color, details message, menus |
 | `screen:glance` | the glance rows as fitted, memory used |
 | `screen` | Crossover hands parked |
 | `input` | button and menu input, and where it navigates |

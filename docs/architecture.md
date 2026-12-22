@@ -120,7 +120,7 @@ one of two things:
   "No readings right now" for a quiet city (errors aren't about the city, so they don't name it),
   each with a hint for
   Start/tap ("Tap to retry" on touch screens, "Press Start to retry" otherwise, with the name
-  printed at that button: GPS on the 1-bit Instincts and the Descent G1, Enter on the Instinct
+  printed at that button: GPS on the 1-bit Instincts except the Crossover and on the Descent G1, Enter on the Instinct
   Crossover AMOLED, `startButtonName`), laid out by
   `layoutMessages`: word-wrapped to the circle's width at each row, no lone last word, fonts
   shrinking until it fits with every word whole; Instinct screens drop the hint, then the city, before the message.
@@ -168,8 +168,8 @@ rectangles. Stacks are placed as near the center as their top and bottom rows al
 `FONT_SMALL` numbers and no gaps between rows.
 
 **One try per draw.** The system kills an app whose callback runs too long ("Watchdog Tripped
-Error"). The limit is per watch: `watchdogCount` in its `compiler.json`, 120000 on the Instinct
-2/2S/2X, Instinct Crossover, Descent G1, fr55, fr245, fr255, enduro and fenix 6, 240000 or more on
+Error"). The limit is per watch: `watchdogCount` in its `simulator.json`, 120000 on the Instinct
+2/2S/2X, Instinct Crossover, Descent G1, fr55, fr245, fr255/255S, enduro and fenix 6/6S, 240000 on
 the rest. One try costs up to about 20000 on the Crossover and 40000 on the Instinct 2 (release builds in
 the simulator), and a search may need a dozen, so 1.1.5 and older crashed there in the simulator: the Instinct 2 when readings arrived, the
 Crossover on its first draw. So a search is an object (`DashboardSearch`, `DetailsSearch`,
@@ -346,7 +346,7 @@ an older one-shot flag, is no longer read or written: the flag now lives in memo
 pulse.eco has no areas, only sensors with positions. An area (`Skopje - Karposh`) is a
 municipality: `scripts/areas.py` takes its boundary from OpenStreetMap (Nominatim) and keeps up to
 four of the sensors in it with PM10 in the last 30 minutes (the app's own window), pulse.eco's own devices first,
-then those nearest the middle. It writes `allAreas()` (`services/Areas.mc`, `[id, menu name,
+then those that also report PM2.5 and temperature, then the nearest the middle. It writes `allAreas()` (`services/Areas.mc`, `[id, menu name,
 sensor ids]`); an area with no sensor is left out (Saraj and Shuto Orizari on 2026-12-20).
 Sensors come and go: rerun it before a release. `allCities()` lists a city's areas right after
 it, so the menu reads "Skopje", "Skopje - Aerodrom", ...; the main screen and the glance show only

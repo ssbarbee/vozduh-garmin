@@ -59,8 +59,8 @@ whatever either learns about it goes into both. Change one copy, change the othe
   release doesn't, so many copies (each commit of a series, mutants) can be checked to compile
   while the simulator is busy.
 - The test runner has no watchdog. In the app, a callback that runs too long is killed ("Watchdog
-  Tripped Error - Code Executed Too Long"), at the `watchdogCount` in the device's `compiler.json`
-  (120000 on the Instinct 2 and older watches, 240000 or more on most). Tests of slow code pass
+  Tripped Error - Code Executed Too Long"), at the `watchdogCount` in the device's `simulator.json`
+  (120000 on the Instinct 2, fr245, fr255 and some others, 240000 on most). Tests of slow code pass
   while the app crashes, so open changed screens in the app, on a watch with the low limit, in a
   release build (a debug build can run out of memory there first).
 - Don't compile the same source tree twice at once for one device: use a copy.

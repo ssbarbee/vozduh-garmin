@@ -10,7 +10,7 @@ the first upload: it can't change later without a new listing.
 | Name | Vozduh (`AppName` in `pulse-eco/resources/strings/strings.xml`), the name on the watch |
 | Store title | Vozduh: Air Quality Macedonia (Step 2's Title, max 50; words people search for) |
 | Type | Widget (from the `.iq`) |
-| Version | 1.1.5 (the manifest has no version field; the Store keeps one per upload, and Step 1 alone uses a number up) |
+| Version | 1.1.6 (the manifest has no version field; the Store keeps one per upload, and Step 1 alone uses a number up) |
 | Price | Free |
 | Languages | English |
 | Cities | The 20 Macedonian pulse.eco cities and 8 Skopje areas (other countries may come in a later version) |
@@ -35,7 +35,8 @@ the first upload: it can't change later without a new listing.
 > - Works on 119 watches, including black-and-white Instincts.
 >
 > Needs the Garmin Connect app on a paired phone (or Wi-Fi) to fetch data. Readings are cached
-> for 15 minutes; offline, the last readings stay on screen, marked "Outdated data".
+> for 15 minutes; offline, the last readings stay on screen with their time, marked "Outdated data"
+> once they are older than that.
 >
 > Data comes from pulse.eco, a crowdsourced network of sensors, as published: its accuracy isn't
 > guaranteed, and some cities have no live readings at times. Vozduh is an independent app, not
@@ -43,7 +44,7 @@ the first upload: it can't change later without a new listing.
 >
 > Privacy: Vozduh collects no personal data and uses no location. It saves your chosen city and
 > the last readings on the watch. To fetch readings it requests that city's averages (for a part
-> of Skopje, its sensors' latest readings) from pulse.eco through your phone; pulse.eco sees that
+> of Skopje, its sensors' latest readings) from pulse.eco through your phone or Wi-Fi; pulse.eco sees that
 > request like any web visit.
 >
 > Support and source code: https://github.com/ssbarbee/vozduh-garmin/issues
@@ -52,6 +53,14 @@ Check the city list line against `allCities()` (`pulse-eco/source/services/Citie
 pasting, if cities changed since.
 
 ## What's new
+
+1.1.6 (not uploaded yet; layout spread over several draws, which the watchdog killed in the simulator on the
+Instinct 2 and Instinct Crossover):
+
+> Fixes a crash on Instinct 2 and Instinct Crossover watches, and text hidden by the ring of the
+> small round window. Clearer level colors on the Forerunner 55. The menu now opens with a swipe on
+> watches without a menu button. Hints name the button printed on your watch, and a failed refresh
+> says so on more watches. Skopje area sensors updated.
 
 1.1.5 (public since 2026-12-22; no toast on the 1-bit watches' first-run menu, which the Instinct Crossover crashes drawing;
 Skopje area sensors regenerated):
