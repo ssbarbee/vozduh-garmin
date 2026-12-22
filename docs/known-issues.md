@@ -18,9 +18,6 @@ started (2026-12-19) are fixed, each with a unit test; see `git log --grep fix:`
 - **Instinct Crossover hands, unverified on a watch.** The layouts keep a strip clear for the
   hands held at 9:15 (`parkHands`); the simulator draws them there. Nobody has checked a real
   Crossover. 1-bit watches show no toasts: the Crossover simulator crashes drawing one.
-- **"Select a city!" still toasts on 1-bit watches.** Leaving the first-run menu without a city
-  calls `WatchUi.showToast` behind `has :showToast` only (`SettingsDelegateSettingDelegate.onBack`),
-  so the Instinct Crossover (API 3.4) gets the toast its simulator crashes drawing.
 
 ## API quirks to keep in mind
 

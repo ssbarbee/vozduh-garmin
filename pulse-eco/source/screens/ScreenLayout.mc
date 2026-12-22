@@ -24,6 +24,12 @@ function isMonochrome() as Boolean {
     return true;
 }
 
+//! Whether to show toasts: they need API 3.4, and 1-bit watches get none, since the Instinct
+//! Crossover crashes drawing any toast, with or without an icon ("Invalid Resource Specified").
+function canShowToast() as Boolean {
+    return !isMonochrome() && WatchUi has :showToast;
+}
+
 //! The color to draw `color` with: as is on color screens. 1-bit screens round every color to black
 //! or white, so grays and dark level colors would vanish on the black background: white instead.
 (:glance)

@@ -128,8 +128,9 @@ something to show. When a fetch fails, `Widget.handleOnGetOverallError` shows th
 (`loadOverallCache`) instead of the error, plus a short toast on API 3.4+ color watches
 ("Offline" or "Update failed", `errorToast`: toasts cut off at about 17 characters). The toast
 waits for the main view's next draw (`AppView.showToastLater`): with no phone the request fails
-at once, inside `getInitialView`, before any view is up. 1-bit watches get none: the Instinct
-Crossover crashes drawing any toast, with or without an icon. The
+at once, inside `getInitialView`, before any view is up. 1-bit watches get no toast at all
+(`canShowToast`, which also gates the first-run "Select a city!"): the Instinct Crossover crashes
+drawing any toast, with or without an icon. The
 dashboard marks data older than the cache period (`DashboardModel.stale`): its footer says
 "Outdated data" in amber (`STALE_TEXT`), so the words say it as well as the color, and the title
 keeps the time it is from ("Skopje 22:49", or "Skopje 28 Sep" when it isn't from today,

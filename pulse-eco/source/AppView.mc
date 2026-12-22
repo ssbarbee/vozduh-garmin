@@ -79,11 +79,10 @@ class AppView extends WatchUi.View {
     }
 
     //! Show a toast once this screen has drawn: with no phone the request fails at once, inside
-    //! getInitialView, before any view is up. Not on 1-bit watches: the Instinct Crossover crashes
-    //! drawing any toast, with or without an icon ("Invalid Resource Specified"), and their
-    //! footer already says the readings are old.
+    //! getInitialView, before any view is up. Not on 1-bit watches (canShowToast), whose footer
+    //! already says the readings are outdated.
     public function showToastLater(text as String) as Void {
-        if (WatchUi has :showToast && !isMonochrome()) {
+        if (canShowToast()) {
             _toast = text;
             WatchUi.requestUpdate();
         }

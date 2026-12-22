@@ -142,10 +142,12 @@ class SettingsDelegateSettingDelegate extends WatchUi.Menu2InputDelegate {
                 self.onOnboardingFinish.invoke();
             }
         } else if (!isOnboarded) {
-            // Toasts need API 3.4; older watches keep the menu open, showing "Pick one".
-            if (WatchUi has :showToast) {
+            // The menu stays open, showing "Pick one"; a toast says why where there are toasts.
+            if (canShowToast()) {
                 DevLog.log("screen:menu", "toast: Select a city!");
                 WatchUi.showToast("Select a city!", null);
+            } else {
+                DevLog.log("screen:menu", "no toast: Pick one");
             }
             return;
         }

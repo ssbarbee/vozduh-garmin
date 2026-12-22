@@ -1,6 +1,7 @@
 import Toybox.Application.Storage;
 import Toybox.Lang;
 import Toybox.Test;
+import Toybox.WatchUi;
 
 (:test)
 function settings_pickedCityIsSaved(logger as Test.Logger) as Boolean {
@@ -49,5 +50,13 @@ function settings_pickedCityIsSaved(logger as Test.Logger) as Boolean {
     Test.assertEqual("Bitola", label);
     Test.assertEqual(true, onboarded);
     Test.assertEqual(false, savedAgain);
+    return true;
+}
+
+(:test)
+function settings_noToastOnOneBitWatches(logger as Test.Logger) as Boolean {
+    // The Instinct Crossover crashes drawing any toast, so 1-bit watches get none: the first-run
+    // menu stays open with "Pick one" instead of toasting "Select a city!".
+    Test.assertEqual(isMonochrome() ? false : WatchUi has :showToast, canShowToast());
     return true;
 }
