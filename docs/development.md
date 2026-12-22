@@ -109,10 +109,24 @@ literally.
 ### Sideload to a real watch
 
 1. Build for the watch's product id (as above).
-2. Connect the watch over USB; it mounts as a drive.
-3. Copy `pulse-eco/bin/vozduh.prg` into `GARMIN/APPS/` on the watch and disconnect.
+2. Connect the watch over USB and copy `pulse-eco/bin/vozduh.prg` into `GARMIN/Apps/`, then
+   unplug: the watch installs it. Watches that mount as a drive take a plain copy. MTP-only
+   watches, such as the fr955, mount nothing on macOS: use an MTP client (OpenMTP, or libmtp's
+   command line tools, `brew install libmtp`):
 
-With VS Code, *Monkey C: Build for Device* in the command palette does the same.
+   ```sh
+   mtp-folders                                               # the numeric id of GARMIN/Apps
+   mtp-sendfile pulse-eco/bin/vozduh.prg <AppsId>/<NAME>.PRG
+   ```
+
+   A path (`/GARMIN/Apps/<NAME>.PRG`) fails with "Parent folder could not be found": give the
+   folder id.
+3. Keep the same `<NAME>` for every build: the app's storage (`Apps/DATA/<NAME>.*`) and its log
+   (`Apps/LOGS/<NAME>.TXT`, written when that file exists; a debug build's developer logs land
+   there) go by it. Once installed, the PRG no longer shows over MTP; `DATA` and `LOGS` still do.
+   To read the log, `mtp-files` lists each file's id, then `mtp-getfile <fileid> <local file>`.
+
+With VS Code, *Monkey C: Build for Device* in the command palette builds for the watch.
 
 ### Store package
 
