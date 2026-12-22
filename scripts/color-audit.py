@@ -39,11 +39,6 @@ def fmt(rgb): return '#%02X%02X%02X' % rgb
 def mip(rgb):  # Garmin MIP: each channel snaps to 00/55/AA/FF
     return tuple(min((0, 85, 170, 255), key=lambda v: abs(v - x)) for x in rgb)
 
-def readable_on_black(rgb):  # the app's current rule (ScreenLayout.mc)
-    m = max(rgb)
-    if m == 0 or m >= 0xC8: return rgb
-    return tuple(x * 0xC8 // m for x in rgb)
-
 # Machado et al. 2009, severity 1.0, applied in linear RGB
 CVD = {
     'protan': ((0.152286, 1.052583, -0.204868), (0.114503, 0.786281, 0.099216), (-0.003882, -0.048116, 1.051998)),

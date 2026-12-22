@@ -2,8 +2,9 @@
 """Generate pulse-eco/source/services/Areas.mc: the areas of a city and the sensors each averages.
 
 pulse.eco has no areas, only sensors with positions. An area is a municipality: its boundary from
-OpenStreetMap (Nominatim), and in it the sensors that report PM10 right now (/rest/current). Each
-area keeps up to MAX_SENSORS of them: pulse.eco's own devices first, those that also report PM2.5
+OpenStreetMap (Nominatim), and in it the sensors with PM10 in the last MAX_AGE (/rest/current also
+lists older readings, which the watch would not get: it asks for the last 30 minutes). Each area
+keeps up to MAX_SENSORS of them: pulse.eco's own devices first, those that also report PM2.5
 and temperature first, then the ones nearest the area's middle. An area with no sensor is left
 out. Sensors come and go, so rerun this before a release:
 
@@ -35,6 +36,8 @@ MUNICIPALITIES = [
     ("Shuto Orizari", "shutoorizari", "Шуто Оризари"),
 ]
 MAX_SENSORS = 4
+# The app's window for an area's readings (AREA_WINDOW_SECONDS in AreaRequest.mc).
+MAX_AGE = datetime.timedelta(minutes=30)
 # pulse.eco's type of the Sensor.community sensors it imports; every other type is its own.
 COMMUNITY_TYPE = "20004"
 UA = {"User-Agent": "area-script/1.0"}
@@ -72,7 +75,10 @@ def main():
     sensors = {s["sensorId"]: s for s in get_json(base + "sensor")}
     reported = {}
     position = {}
+    now = datetime.datetime.now(datetime.timezone.utc)
     for r in get_json(base + "current"):
+        if now - datetime.datetime.fromisoformat(r["stamp"].replace("Z", "+00:00")) > MAX_AGE:
+            continue
         reported.setdefault(r["sensorId"], set()).add(r["type"])
         position[r["sensorId"]] = r["position"]
 
