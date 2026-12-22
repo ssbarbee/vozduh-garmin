@@ -165,8 +165,20 @@ function subscreenBox() as Array<Number>? {
     return cachedSubscreen;
 }
 
-//! The dark ring around the subscreen window, in pixels.
-const SUBSCREEN_MARGIN = 3;
+//! The left edge, for a row spanning [y, y + h], of what the subscreen window and the ring around
+//! it cover (a circle, see subscreenRadius); null if the row passes clear of it.
+function subscreenLeft(sub as Array<Number>?, y as Number, h as Number) as Number? {
+    if (sub == null) {
+        return null;
+    }
+    var radius = subscreenRadius(sub[2]);
+    var cy = sub[1] + sub[3] / 2;
+    var dy = y > cy ? y - cy : y + h < cy ? cy - y - h : 0;
+    if (dy >= radius) {
+        return null;
+    }
+    return sub[0] + sub[2] / 2 - Math.ceil(Math.sqrt(radius * radius - dy * dy)).toNumber();
+}
 
 //! True if the box overlaps the subscreen or the ring around it.
 function underSubscreen(
@@ -176,19 +188,11 @@ function underSubscreen(
     w as Number,
     h as Number
 ) as Boolean {
-    if (sub == null) {
-        return false;
-    }
-    return (
-        x < sub[0] + sub[2] + SUBSCREEN_MARGIN &&
-        x + w > sub[0] - SUBSCREEN_MARGIN &&
-        y < sub[1] + sub[3] + SUBSCREEN_MARGIN &&
-        y + h > sub[1] - SUBSCREEN_MARGIN
-    );
+    var left = subscreenLeft(sub, y, h);
+    return left != null && x + w > left;
 }
 
-//! The highest top for a box spanning [x, x + w] that keeps it below the subscreen, or `y` if it
-//! doesn't reach under the subscreen at that height.
+//! The highest top, from `y` down, at which a box spanning [x, x + w] is clear of the subscreen.
 function belowSubscreen(
     sub as Array<Number>?,
     x as Number,
@@ -196,11 +200,15 @@ function belowSubscreen(
     w as Number,
     h as Number
 ) as Number {
-    if (!underSubscreen(sub, x, y, w, h)) {
+    if (sub == null || !underSubscreen(sub, x, y, w, h)) {
         return y;
     }
-    var clear = (sub as Array<Number>)[1] + (sub as Array<Number>)[3] + SUBSCREEN_MARGIN;
-    return y > clear ? y : clear;
+    // Down the circle until its left edge is right of the box.
+    var radius = subscreenRadius(sub[2]);
+    var room = sub[0] + sub[2] / 2 - (x + w);
+    room = room < 0 ? 0 : room;
+    var dy = Math.ceil(Math.sqrt(radius * radius - room * room)).toNumber();
+    return sub[1] + sub[3] / 2 + dy;
 }
 
 // --- Analog hands (Instinct Crossover) ------------------------------------------------------
@@ -293,6 +301,10 @@ function splitAroundHands(dc as Dc, items as Array<TextItem>) as Void {
     // Split before each row's top, or after the last row (all above).
     for (var s = 0; s <= n; s++) {
         var split = s < n ? start[s] : dc.getHeight() * 2;
+        if (s > 0 && s < n && start[s] == start[s - 1]) {
+            // The same split as the row before (two columns side by side).
+            continue;
+        }
         var up = dc.getHeight();
         var down = -dc.getHeight();
         var above = 0;
@@ -310,10 +322,13 @@ function splitAroundHands(dc as Dc, items as Array<TextItem>) as Void {
         if (best != null && cost >= bestCost) {
             continue;
         }
+        var onScreen = true;
         for (var i = 0; i < n; i++) {
-            items[i].y = start[i] + (start[i] < split ? up : down);
+            var y = start[i] + (start[i] < split ? up : down);
+            items[i].y = y;
+            onScreen = onScreen && y >= 0 && y + items[i].height <= dc.getHeight();
         }
-        if (checkLayout(dc, items) == null) {
+        if (onScreen && checkLayout(dc, items) == null) {
             best = [split, up, down];
             bestCost = cost;
         }
@@ -322,33 +337,6 @@ function splitAroundHands(dc as Dc, items as Array<TextItem>) as Void {
         var shift = best == null ? 0 : start[i] < best[0] ? best[1] : best[2];
         items[i].y = start[i] + shift;
     }
-}
-
-//! True if the point lies in the area text may use.
-function insideSafeArea(dc as Dc, px as Number, py as Number) as Boolean {
-    var w = dc.getWidth();
-    var h = dc.getHeight();
-    var inset = screenInset(dc);
-    if (isOctagonScreen()) {
-        var c = octagonCut(dc);
-        return (
-            px >= inset &&
-            px <= w - inset &&
-            py >= inset &&
-            py <= h - inset &&
-            px + py >= c &&
-            px + (h - py) >= c &&
-            w - px + (h - py) >= c &&
-            w - px + py >= c
-        );
-    }
-    if (!isRoundScreen()) {
-        return px >= inset && px <= w - inset && py >= 0 && py <= h;
-    }
-    var radius = (w < h ? w : h) / 2 - inset;
-    var dx = px - w / 2;
-    var dy = py - h / 2;
-    return dx * dx + dy * dy <= radius * radius;
 }
 
 //! Half the width of the safe area at height y (0 when y is outside it).
@@ -375,13 +363,32 @@ function safeHalfWidth(dc as Dc, y as Number) as Number {
     return squared <= 0 ? 0 : Math.sqrt(squared).toNumber();
 }
 
+//! True if the whole box is inside the safe area. One test for all four corners: the layouts check
+//! hundreds of boxes, and the system kills an app whose draw runs too long.
 function boxInside(dc as Dc, x as Number, y as Number, w as Number, h as Number) as Boolean {
-    return (
-        insideSafeArea(dc, x, y) &&
-        insideSafeArea(dc, x + w, y) &&
-        insideSafeArea(dc, x, y + h) &&
-        insideSafeArea(dc, x + w, y + h)
-    );
+    var width = dc.getWidth();
+    var height = dc.getHeight();
+    var inset = screenInset(dc);
+    // From each side of the screen to the box.
+    var right = width - x - w;
+    var below = height - y - h;
+    if (isOctagonScreen()) {
+        if (x < inset || y < inset || right < inset || below < inset) {
+            return false;
+        }
+        var cut = octagonCut(dc);
+        var side = x < right ? x : right;
+        return side + (y < below ? y : below) >= cut;
+    }
+    if (!isRoundScreen()) {
+        return x >= inset && right >= inset && y >= 0 && below >= 0;
+    }
+    var radius = (width < height ? width : height) / 2 - inset;
+    var cx = width / 2;
+    var cy = height / 2;
+    var dx = cx - x > x + w - cx ? cx - x : x + w - cx;
+    var dy = cy - y > y + h - cy ? cy - y : y + h - cy;
+    return dx * dx + dy * dy <= radius * radius;
 }
 
 //! null when every item is inside the safe area, clear of the subscreen and the hands, and no two
@@ -437,9 +444,46 @@ function fitHalfHeight(dc as Dc, width as Number) as Number {
     return squared <= 0 ? 0 : Math.sqrt(squared).toNumber() - 1;
 }
 
+//! Looks for the first layout that fits, one try at a time. The system kills an app whose draw runs
+//! too long (the watchdog, 120000 steps on the Instinct 2 and Crossover), and a whole search takes
+//! longer than that there: views call searchLayout once per draw and go on in the next one.
+class LayoutSearch {
+    function initialize() {}
+
+    //! Try the next layout: the items once the search is over, null to call again.
+    function next(dc as Dc) as Array<TextItem>? {
+        return [] as Array<TextItem>;
+    }
+}
+
+//! Go on with a search for one draw. null: not found yet, ask for another draw. Watches with a
+//! subscreen or hands, where a try costs most, get one try per draw; the others search to the end.
+function searchLayout(dc as Dc, search as LayoutSearch) as Array<TextItem>? {
+    return oneTryPerDraw(dc) ? search.next(dc) : searchToEnd(dc, search);
+}
+
+function oneTryPerDraw(dc as Dc) as Boolean {
+    return subscreenBox() != null || handsShape(dc) != null;
+}
+
+function searchToEnd(dc as Dc, search as LayoutSearch) as Array<TextItem> {
+    var items = null as Array<TextItem>?;
+    while (items == null) {
+        items = search.next(dc);
+    }
+    return items as Array<TextItem>;
+}
+
 //! Place a stack (items with y from 0, `height` tall) as near the vertical center as it can go
-//! while its top item and bottom item still fit their rows of the safe area.
-function placeStack(dc as Dc, items as Array<TextItem>, height as Number) as Void {
+//! while its top item and bottom item still fit their rows of the safe area. With `canSlide`, when
+//! there is no height left to go below the subscreen's ring, the rows it covers stay under it, for
+//! the caller to slide left (slideOffSubscreen).
+function placeStack(
+    dc as Dc,
+    items as Array<TextItem>,
+    height as Number,
+    canSlide as Boolean
+) as Void {
     var cy = dc.getHeight() / 2;
     var first = items[0];
     var last = items[items.size() - 1];
@@ -450,11 +494,15 @@ function placeStack(dc as Dc, items as Array<TextItem>, height as Number) as Voi
     y = y < top ? top : y;
     // Rows that would reach under the subscreen push the stack down (narrow ones fit beside it).
     var sub = subscreenBox();
+    var start = y;
     for (var i = 0; i < items.size(); i++) {
         var item = items[i];
         var left = item.x - item.width / 2;
         var need = belowSubscreen(sub, left, y + item.y, item.width, item.height) - item.y;
         y = need > y ? need : y;
+    }
+    if (canSlide && y > bottom && bottom >= start) {
+        y = bottom;
     }
     shiftItems(items, y);
     splitAroundHands(dc, items);
@@ -472,6 +520,23 @@ function fitText(
         fitted = text.substring(0, fitted.length() - 2) + ".";
     }
     return fitted;
+}
+
+//! Move items left together until none is under the subscreen or its ring.
+function slideOffSubscreen(items as Array<TextItem>) as Void {
+    var sub = subscreenBox();
+    var dx = 0;
+    for (var i = 0; i < items.size(); i++) {
+        var item = items[i];
+        var left = subscreenLeft(sub, item.y, item.height);
+        if (left != null) {
+            var over = item.x + item.width / 2 + 1 - left;
+            dx = over > dx ? over : dx;
+        }
+    }
+    for (var i = 0; i < items.size(); i++) {
+        items[i].x -= dx;
+    }
 }
 
 //! Move items down by dy.
@@ -570,50 +635,98 @@ function dayOrTime(label as String) as String {
 //! The main screen's text, largest fonts that fit. When no number font fits, a compact version:
 //! FONT_SMALL numbers and no gaps; the city is cut short before a font gets smaller.
 function layoutDashboard(dc as Dc, model as DashboardModel) as Array<TextItem> {
-    var numberFonts = [
-        Graphics.FONT_NUMBER_MEDIUM,
-        Graphics.FONT_NUMBER_MILD,
-        Graphics.FONT_LARGE,
-        Graphics.FONT_MEDIUM,
-        Graphics.FONT_SMALL,
-    ];
-    var items = [] as Array<TextItem>;
-    // After the number fonts, compact (no gaps), then compact with the temperature in the labels'
-    // font (the Instinct Crossover, its rows split by the hands). Each first with the whole title,
-    // then with the city cut short, before a smaller font. Fonts are chosen with the footer row,
-    // so they stay when "updating..." turns into fresh data; fresh data then drops the empty row
-    // and the stack re-centers, which gives the title more room.
-    var fresh = model.footer().length() == 0;
-    for (var i = 0; i < 2 * (numberFonts.size() + 2); i++) {
-        var f = i / 2;
-        var compact = f >= numberFonts.size();
-        var numberFont = compact ? Graphics.FONT_SMALL : numberFonts[f];
-        var temperatureFont =
-            f < 2
-                ? Graphics.FONT_SMALL
-                : f <= numberFonts.size()
-                  ? Graphics.FONT_TINY
-                  : Graphics.FONT_XTINY;
-        items = dashboardItems(dc, model, numberFont, temperatureFont, compact, i % 2 == 1, true);
-        if (checkLayout(dc, items) == null) {
-            for (var c = 0; fresh && c < 2; c++) {
-                var lean = dashboardItems(
-                    dc,
-                    model,
-                    numberFont,
-                    temperatureFont,
-                    compact,
-                    c == 1,
-                    false
-                );
-                if (checkLayout(dc, lean) == null) {
-                    return lean;
-                }
-            }
-            return items;
-        }
+    return searchToEnd(dc, new DashboardSearch(model));
+}
+
+//! layoutDashboard, one try at a time. After the number fonts, compact (no gaps), then compact with
+//! the temperature in the labels' font (the Instinct Crossover, its rows split by the hands). Each
+//! first with the whole title, then with the city cut short, before a smaller font. Fonts are
+//! chosen with the footer row, so they stay when "updating..." turns into fresh data; fresh data
+//! then drops the empty row and the stack re-centers, which gives the title more room.
+class DashboardSearch extends LayoutSearch {
+    private const TRIES = 14;
+    private var _model as DashboardModel;
+    private var _try as Number = 0;
+    //! The layout that fits with the footer row; what is left is to try it without (_lean).
+    private var _fit as Array<TextItem>? = null;
+    private var _lean as Number = 0;
+
+    function initialize(model as DashboardModel) {
+        LayoutSearch.initialize();
+        _model = model;
     }
-    return items;
+
+    function next(dc as Dc) as Array<TextItem>? {
+        var fit = _fit;
+        if (fit != null) {
+            var lean = itemsFor(dc, _try, _lean == 1, false);
+            if (checkLayout(dc, lean) == null) {
+                return lean;
+            }
+            _lean++;
+            return _lean == 2 ? fit : null;
+        }
+        while (_try < TRIES - 1 && tooTall(dc, _try)) {
+            _try++;
+        }
+        var items = itemsFor(dc, _try, _try % 2 == 1, true);
+        if (checkLayout(dc, items) == null) {
+            if (_model.footer().length() > 0) {
+                return items;
+            }
+            _fit = items;
+            return null;
+        }
+        _try++;
+        return _try == TRIES ? items : null;
+    }
+
+    private function numberFont(i as Number) as Graphics.FontType {
+        var fonts = [
+            Graphics.FONT_NUMBER_MEDIUM,
+            Graphics.FONT_NUMBER_MILD,
+            Graphics.FONT_LARGE,
+            Graphics.FONT_MEDIUM,
+            Graphics.FONT_SMALL,
+            Graphics.FONT_SMALL,
+            Graphics.FONT_SMALL,
+        ];
+        return fonts[i / 2];
+    }
+
+    private function temperatureFont(i as Number) as Graphics.FontType {
+        var f = i / 2;
+        return f < 2 ? Graphics.FONT_SMALL : f < 6 ? Graphics.FONT_TINY : Graphics.FONT_XTINY;
+    }
+
+    //! True when try i can't fit: its rows alone are taller than the screen (less the hands' strip).
+    //! Skipping it is nearly free, laying it out isn't.
+    function tooTall(dc as Dc, i as Number) as Boolean {
+        // Title, labels, level and footer, then the numbers.
+        var rows = 4 * dc.getFontHeight(Graphics.FONT_XTINY) + dc.getFontHeight(numberFont(i));
+        if (_model.temperature != null && subscreenBox() == null) {
+            rows += dc.getFontHeight(temperatureFont(i));
+        }
+        var hands = handsShape(dc);
+        return rows > dc.getHeight() - (hands != null ? 2 * hands[1] : 0);
+    }
+
+    function itemsFor(
+        dc as Dc,
+        i as Number,
+        cutTitle as Boolean,
+        footerRow as Boolean
+    ) as Array<TextItem> {
+        return dashboardItems(
+            dc,
+            _model,
+            numberFont(i),
+            temperatureFont(i),
+            i >= 10,
+            cutTitle,
+            footerRow
+        );
+    }
 }
 
 function dashboardItems(
@@ -738,7 +851,16 @@ function dashboardItems(
         y -= gap;
     }
 
-    placeStack(dc, items, y);
+    placeStack(dc, items, y, sub != null);
+    // The right column slides off the ring, the left one gives way only as far as it must.
+    if (sub != null && numbers.size() == 2) {
+        slideOffSubscreen([labels[1], numbers[1]] as Array<TextItem>);
+        var leftX = labels[1].x - columnWidth - dc.getWidth() / 30;
+        if (labels[0].x > leftX) {
+            labels[0].x = leftX;
+            numbers[0].x = leftX;
+        }
+    }
     if (sub == null && cutTitle) {
         var upper = safeHalfWidth(dc, city.y);
         var lower = safeHalfWidth(dc, city.y + city.height);
@@ -758,7 +880,8 @@ function dashboardItems(
 }
 
 //! Put a row left of the subscreen, vertically centered on it: name + suffix, the name shortened to
-//! the room between the screen edge and the subscreen's ring.
+//! the room between the screen edge and the subscreen's ring. A few pixels lower the screen's cut
+//! corner leaves more room: it goes there if that keeps more of the name.
 function placeBesideSubscreen(
     dc as Dc,
     item as TextItem,
@@ -766,16 +889,27 @@ function placeBesideSubscreen(
     suffix as String,
     sub as Array<Number>
 ) as Void {
-    var y = sub[1] + (sub[3] - item.height) / 2;
-    y = y < screenInset(dc) ? screenInset(dc) : y;
-    var upper = safeHalfWidth(dc, y);
-    var lower = safeHalfWidth(dc, y + item.height);
-    var left = dc.getWidth() / 2 - (upper < lower ? upper : lower) + 1;
-    var right = sub[0] - SUBSCREEN_MARGIN - 1;
-    item.text = shortenToFit(dc, item.font, name, suffix, right - left);
-    item.width = dc.getTextWidthInPixels(item.text, item.font);
-    item.x = (left + right) / 2;
-    item.y = y;
+    var top = sub[1] + (sub[3] - item.height) / 2;
+    top = top < screenInset(dc) ? screenInset(dc) : top;
+    var kept = 0;
+    for (var y = top; y <= top + item.height / 4; y++) {
+        var upper = safeHalfWidth(dc, y);
+        var lower = safeHalfWidth(dc, y + item.height);
+        var left = dc.getWidth() / 2 - (upper < lower ? upper : lower) + 1;
+        var ring = subscreenLeft(sub, y, item.height);
+        var right = ring != null ? ring : sub[0];
+        var text = shortenToFit(dc, item.font, name, suffix, right - left);
+        var width = dc.getTextWidthInPixels(text, item.font);
+        // The first row is the fallback if the shortest text fits none.
+        var length = width <= right - left ? text.length() : 0;
+        if (y == top || length > kept) {
+            kept = length;
+            item.text = text;
+            item.width = width;
+            item.x = (left + right) / 2;
+            item.y = y;
+        }
+    }
 }
 
 //! The temperature for the subscreen window ("-20°"), centered in it, in the largest font that
@@ -846,44 +980,76 @@ function gaugeDegrees(value as Number, max as Number) as Number {
 //! wrist, so the reading shrinks first: the largest message font that fits whole wins. Screens too
 //! small for the whole message show its first sentence, the level ("Bad air quality.").
 function layoutDetails(dc as Dc, detailsId as Number, value as Number?) as Array<TextItem> {
-    var message = detailsMessage(detailsId, value);
-    var items = detailsLayoutFor(dc, detailsId, value, message);
-    if (items == null) {
-        items = detailsLayoutFor(dc, detailsId, value, firstSentence(message));
-    }
-    if (items == null) {
-        items = detailsItems(
-            dc,
-            detailsId,
-            value,
-            Graphics.FONT_SMALL,
-            firstSentence(message),
-            Graphics.FONT_XTINY
-        );
-    }
-    return items;
+    return searchToEnd(dc, new DetailsSearch(detailsId, value));
 }
 
-//! The first details layout that fits with every word of message, or null.
-function detailsLayoutFor(
-    dc as Dc,
-    detailsId as Number,
-    value as Number?,
-    message as String
-) as Array<TextItem>? {
-    var messageFonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
-    var numberFonts = [Graphics.FONT_NUMBER_MILD, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL];
-    var items = [] as Array<TextItem>;
-    for (var m = 0; m < messageFonts.size(); m++) {
-        for (var n = 0; n < numberFonts.size(); n++) {
-            items = detailsItems(dc, detailsId, value, numberFonts[n], message, messageFonts[m]);
-            var rowsFrom = value != null ? 2 : 1;
-            if (joinRows(items, rowsFrom).equals(message) && checkLayout(dc, items) == null) {
-                return items;
-            }
-        }
+//! layoutDetails, one try at a time: the whole message, then its first sentence.
+class DetailsSearch extends LayoutSearch {
+    private var _id as Number;
+    private var _value as Number?;
+    private var _message as String;
+    private var _short as Boolean = false;
+    private var _try as Number = 0;
+    private var _number as Number;
+
+    function initialize(detailsId as Number, value as Number?) {
+        LayoutSearch.initialize();
+        _id = detailsId;
+        _value = value;
+        _message = detailsMessage(detailsId, value);
+        _number = firstNumber();
     }
-    return null;
+
+    //! With a subscreen the tries are doubled (below), so a message font is given up as soon as the
+    //! smallest number font fails with it (-1).
+    private function firstNumber() as Number {
+        return subscreenBox() != null ? -1 : 0;
+    }
+
+    function next(dc as Dc) as Array<TextItem>? {
+        var messageFonts = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
+        var numberFonts = [Graphics.FONT_NUMBER_MILD, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL];
+        // With a subscreen, once no font fits below its ring: the title a little higher, slid left.
+        var lift = _try < 3 ? 0 : dc.getHeight() / 35;
+        var n = _number < 0 ? 2 : _number;
+        var items = detailsItems(
+            dc,
+            _id,
+            _value,
+            numberFonts[n],
+            _message,
+            messageFonts[_try % 3],
+            lift
+        );
+        var whole = joinRows(items, _value != null ? 2 : 1).equals(_message);
+        var fits = whole && checkLayout(dc, items) == null;
+        if (fits && _number >= 0) {
+            return items;
+        }
+        _number++;
+        if (_number == 3 || (!fits && _number == 0)) {
+            _number = firstNumber();
+            _try++;
+        }
+        if (_try == (subscreenBox() != null ? 6 : 3)) {
+            if (_short) {
+                // Nothing fits: the smallest fonts.
+                return detailsItems(
+                    dc,
+                    _id,
+                    _value,
+                    Graphics.FONT_SMALL,
+                    _message,
+                    Graphics.FONT_XTINY,
+                    0
+                );
+            }
+            _short = true;
+            _message = firstSentence(_message);
+            _try = 0;
+        }
+        return null;
+    }
 }
 
 //! Text up to and including its first ". " or "! " ("Bad air quality."), or all of it.
@@ -909,7 +1075,8 @@ function detailsItems(
     value as Number?,
     numberFont as Graphics.FontType,
     message as String,
-    messageFont as Graphics.FontType
+    messageFont as Graphics.FontType,
+    lift as Number
 ) as Array<TextItem> {
     var items = [] as Array<TextItem>;
     var cx = dc.getWidth() / 2;
@@ -927,8 +1094,10 @@ function detailsItems(
     var y = cy - fitHalfHeight(dc, title.width);
     y = y < dc.getHeight() / 10 ? dc.getHeight() / 10 : y;
     y = belowSubscreen(subscreenBox(), cx - title.width / 2, y, title.width, title.height);
+    y -= lift;
     title.x = cx;
     title.y = y;
+    slideOffSubscreen([title] as Array<TextItem>);
     items.add(title);
     y += title.height;
 
@@ -963,37 +1132,67 @@ const BRAND_COLOR = 0x00ffaa;
 //! that isn't a header in the larger font of a pair, the rest (header, hints) in the smaller
 //! one. On round screens each row wraps at the circle's width at that height.
 function layoutMessages(dc as Dc, lines as Array<LineModel>) as Array<TextItem> {
-    var fonts =
-        [
-            [Graphics.FONT_SMALL, Graphics.FONT_TINY],
-            [Graphics.FONT_TINY, Graphics.FONT_XTINY],
-            [Graphics.FONT_XTINY, Graphics.FONT_XTINY],
-        ] as Array<Array<Graphics.FontType> >;
-    // A layout must show every word whole: takeWords shortens a word wider than its row ("Ra."
-    // on a round screen's narrow top row), and a smaller font is better than that.
-    var whole = "";
-    for (var k = 0; k < lines.size(); k++) {
-        var text = lines[k].text;
-        if (text != null && text.length() > 0) {
-            whole += (whole.length() > 0 ? " " : "") + text;
-        }
+    return searchToEnd(dc, new MessagesSearch(lines));
+}
+
+//! layoutMessages, one try at a time: each font pair, and under the Instinct Crossover's hands each
+//! split of the lines around them.
+class MessagesSearch extends LayoutSearch {
+    private var _lines as Array<LineModel>;
+    private var _font as Number = 0;
+    private var _split as Number = 0;
+
+    function initialize(lines as Array<LineModel>) {
+        LayoutSearch.initialize();
+        _lines = lines;
     }
-    var items = [] as Array<TextItem>;
-    for (var i = 0; i < fonts.size(); i++) {
-        items = messageItems(dc, lines, fonts[i][0], fonts[i][1]);
-        if (checkLayout(dc, items) == null && joinRows(items, 0).equals(whole)) {
+
+    //! A layout must show every word whole: takeWords shortens a word wider than its row ("Ra." on
+    //! a round screen's narrow top row), and a smaller font is better than that.
+    private function wholeText() as String {
+        var whole = "";
+        for (var k = 0; k < _lines.size(); k++) {
+            var text = _lines[k].text;
+            if (text != null && text.length() > 0) {
+                whole += (whole.length() > 0 ? " " : "") + text;
+            }
+        }
+        return whole;
+    }
+
+    function next(dc as Dc) as Array<TextItem>? {
+        var fonts =
+            [
+                [Graphics.FONT_SMALL, Graphics.FONT_TINY],
+                [Graphics.FONT_TINY, Graphics.FONT_XTINY],
+                [Graphics.FONT_XTINY, Graphics.FONT_XTINY],
+            ] as Array<Array<Graphics.FontType> >;
+        var pair = fonts[_font];
+        var n = _lines.size();
+        var items = messageItems(dc, _lines, pair[0], pair[1], _split);
+        var fits = checkLayout(dc, items) == null;
+        if (fits && joinRows(items, 0).equals(wholeText())) {
             return items;
         }
-    }
-    // Small Instinct screens: the hint goes first (Start still does what it said), then the
-    // header.
-    if (lines.size() > 1) {
-        if (lines.size() == 2 && lines[0].isHeader) {
-            return layoutMessages(dc, lines.slice(1, 2) as Array<LineModel>);
+        // The first split that fits decides for its fonts.
+        _split++;
+        if (fits || handsShape(dc) == null || _split > n) {
+            _split = 0;
+            _font++;
         }
-        return layoutMessages(dc, lines.slice(0, lines.size() - 1) as Array<LineModel>);
+        if (_font < fonts.size()) {
+            return null;
+        }
+        if (n <= 1) {
+            return items;
+        }
+        // Small Instinct screens: the hint goes first (Start still does what it said), then the
+        // header.
+        var from = n == 2 && _lines[0].isHeader ? 1 : 0;
+        _lines = _lines.slice(from, from + n - 1) as Array<LineModel>;
+        _font = 0;
+        return null;
     }
-    return items;
 }
 
 //! Wrap the messages for a stack centered on the screen. Under the Instinct Crossover's hands, the
@@ -1002,7 +1201,8 @@ function messageItems(
     dc as Dc,
     lines as Array<LineModel>,
     mainFont as Graphics.FontType,
-    hintFont as Graphics.FontType
+    hintFont as Graphics.FontType,
+    split as Number
 ) as Array<TextItem> {
     var main = lines.size() > 0 && lines[0].isHeader ? 1 : 0;
     var fonts = [] as Array<Graphics.FontType>;
@@ -1012,7 +1212,7 @@ function messageItems(
     var gap = dc.getFontHeight(hintFont) / 3;
     var hands = handsShape(dc);
     if (hands != null) {
-        return messagesAroundHands(dc, hands, lines, fonts, gap);
+        return messagesAroundHands(dc, hands, lines, fonts, gap, split);
     }
     return wrapBlock(dc, lines, fonts, gap, null);
 }
@@ -1045,42 +1245,37 @@ function wrapBlock(
     return items;
 }
 
-//! The lines in two blocks, one ending above the hands and one starting below them: the hint
-//! alone below first, then fewer lines above, then all above, then all below. The first that
-//! fits (checkLayout), else the last tried.
+//! The lines in two blocks, one ending above the hands and one starting below them. `split` 0 puts
+//! the hint alone below, the next ones fewer lines above, then all above, then all below
+//! (split == lines.size()).
 function messagesAroundHands(
     dc as Dc,
     hands as Array<Number>,
     lines as Array<LineModel>,
     fonts as Array<Graphics.FontType>,
-    gap as Number
+    gap as Number,
+    split as Number
 ) as Array<TextItem> {
     var n = lines.size();
     var strip = handsClearance(dc, hands, 0, dc.getWidth());
-    var items = [] as Array<TextItem>;
-    for (var i = 0; i <= n; i++) {
-        // Lines above the hands: n - 1 down to 1, then n, then 0.
-        var k = i < n - 1 ? n - 1 - i : i == n - 1 ? n : 0;
-        items = wrapBlock(
+    // Lines above the hands: n - 1 down to 1, then n, then 0.
+    var k = split < n - 1 ? n - 1 - split : split == n - 1 ? n : 0;
+    var items = wrapBlock(
+        dc,
+        lines.slice(0, k) as Array<LineModel>,
+        fonts.slice(0, k) as Array<Graphics.FontType>,
+        gap,
+        strip[0]
+    );
+    items.addAll(
+        wrapLines(
             dc,
-            lines.slice(0, k) as Array<LineModel>,
-            fonts.slice(0, k) as Array<Graphics.FontType>,
+            lines.slice(k, n) as Array<LineModel>,
+            fonts.slice(k, n) as Array<Graphics.FontType>,
             gap,
-            strip[0]
-        );
-        items.addAll(
-            wrapLines(
-                dc,
-                lines.slice(k, n) as Array<LineModel>,
-                fonts.slice(k, n) as Array<Graphics.FontType>,
-                gap,
-                strip[1]
-            )
-        );
-        if (checkLayout(dc, items) == null) {
-            return items;
-        }
-    }
+            strip[1]
+        )
+    );
     return items;
 }
 
@@ -1133,14 +1328,17 @@ function wrapLines(
             // Beside the subscreen a centered row must end before it; if that leaves too little
             // room, the row goes below it.
             if (sub != null && underSubscreen(sub, 0, y, dc.getWidth(), rowHeight)) {
-                var beside = sub[0] - dc.getWidth() / 2 - SUBSCREEN_MARGIN - 1;
+                var ring = subscreenLeft(sub, y, rowHeight);
+                var beside = (ring != null ? ring : dc.getWidth()) - dc.getWidth() / 2;
                 if (beside < dc.getWidth() / 6) {
-                    y = sub[1] + sub[3] + SUBSCREEN_MARGIN;
+                    y = belowSubscreen(sub, 0, y, dc.getWidth(), rowHeight);
                     continue;
                 }
                 half = half < beside ? half : beside;
             }
-            var parts = takeWords(dc, rest, font, half > 0 ? half * 2 : 1);
+            // Past the bottom of the screen nothing fits: one "." there, which checkLayout
+            // rejects, instead of costly wrapping that nobody sees.
+            var parts = half > 0 ? takeWords(dc, rest, font, half * 2) : [".", ""];
             var item = new TextItem(
                 dc,
                 parts[0],

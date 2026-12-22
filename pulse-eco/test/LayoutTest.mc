@@ -479,3 +479,70 @@ function layout_screensDrawWithoutErrors(logger as Test.Logger) as Boolean {
     Test.assert(buildDashboardModel(vm, cityName("skopje"), 1797689613) != null);
     return true;
 }
+
+//! The ring around an Instinct's small window covers more of the screen than the window's box: on
+//! the Instinct 2 (window 62 px wide from x 113) a circle of 44 px around its center (144, 31).
+(:test)
+function layout_subscreenRingCoversACircle(logger as Test.Logger) as Boolean {
+    var sub = [113, 0, 62, 62] as Array<Number>;
+    // The title "Sk. 22:40" and "PM2.5", as drawn before the ring was measured: both cut by it.
+    Test.assert(underSubscreen(sub, 37, 19, 69, 23));
+    Test.assert(underSubscreen(sub, 100, 65, 47, 23));
+    // Clear of it: left of the circle, below it, and in the corner its box would cover.
+    Test.assert(!underSubscreen(sub, 31, 19, 69, 23));
+    Test.assert(!underSubscreen(sub, 100, 75, 47, 23));
+    Test.assert(!underSubscreen(sub, 60, 66, 50, 23));
+    Test.assertEqual(75, belowSubscreen(sub, 100, 65, 47, 23));
+    Test.assertEqual(65, belowSubscreen(sub, 10, 65, 40, 23));
+    Test.assert(!underSubscreen(null, 100, 65, 47, 23));
+    // belowSubscreen gives the first clear row, whatever the box's right edge.
+    for (var right = 90; right < 170; right += 7) {
+        var y = belowSubscreen(sub, right - 40, 31, 40, 23);
+        Test.assert(!underSubscreen(sub, right - 40, y, 40, 23));
+        Test.assert(y == 31 || underSubscreen(sub, right - 40, y - 1, 40, 23));
+    }
+    return true;
+}
+
+//! DashboardSearch.tooTall skips a try without laying it out: only ever one that can't fit.
+(:test)
+function layout_skippedDashboardTriesNeverFit(logger as Test.Logger) as Boolean {
+    var dc = testScreenDc();
+    var noTemperature = worstCaseDashboard();
+    noTemperature.temperature = null;
+    var models = [worstCaseDashboard(), noTemperature] as Array<DashboardModel>;
+    for (var m = 0; m < models.size(); m++) {
+        var search = new DashboardSearch(models[m]);
+        for (var i = 0; i < 14; i++) {
+            if (search.tooTall(dc, i)) {
+                var items = search.itemsFor(dc, i, i % 2 == 1, true);
+                Test.assertMessage(
+                    checkLayout(dc, items) != null,
+                    "try " + i + " fits, but is skipped"
+                );
+            }
+        }
+    }
+    return true;
+}
+
+//! Where a try costs most (subscreen, hands) a draw makes one, or the watchdog kills the app; the
+//! runner has no watchdog, so this only guards the split. Fresh readings take two tries or more.
+(:test)
+function layout_costlySearchesTakeSeveralDraws(logger as Test.Logger) as Boolean {
+    var dc = testScreenDc();
+    var fresh = new DashboardModel();
+    fresh.city = "Skopje";
+    fresh.time = "09:58";
+    fresh.pm10 = 42;
+    fresh.pm25 = 30;
+    var costly = subscreenBox() != null || handsShape(dc) != null;
+    var search = new DashboardSearch(fresh);
+    var draws = 1;
+    while (searchLayout(dc, search) == null) {
+        draws++;
+    }
+    logger.debug("draws " + draws);
+    Test.assertEqual(costly, draws > 1);
+    return true;
+}

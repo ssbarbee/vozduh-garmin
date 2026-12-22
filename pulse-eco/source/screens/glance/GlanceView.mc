@@ -179,7 +179,11 @@ class PulseGlanceView extends WatchUi.GlanceView {
             if (WatchUi has :getSubscreen) {
                 sub = WatchUi.getSubscreen();
             }
-            var clear = glanceClearWidth(sub != null ? sub.x : null, width, settings.screenWidth);
+            var clear = glanceClearWidth(
+                sub != null ? [sub.x, sub.width] as Array<Number> : null,
+                width,
+                settings.screenWidth
+            );
             width = clear;
             titleWidth = titleWidth < clear ? titleWidth : clear;
             fit = fitGlance(dc, model, width, titleWidth);
@@ -265,21 +269,30 @@ class GlanceFit {
     public function initialize() {}
 }
 
+//! The radius of the circle an Instinct's subscreen window covers on the main screen with the ring
+//! around it, for a window of this width: 44 px for 62 (Instinct 2), 38 for 54, 37 for 52, measured
+//! on Garmin's device images (44, 36 and 36).
+(:glance)
+function subscreenRadius(windowWidth as Number) as Number {
+    return (windowWidth * 5) / 7;
+}
+
 //! How much of the glance's width its rows may use: on Instinct watches and the Descent G1 the
 //! subscreen window sits at the screen's top right, over the right end of both rows (Instinct 2:
-//! from 104 of 164 px). subscreenX is the window's left edge on screen (WatchUi.getSubscreen),
-//! null without one. The glance's own position isn't known, so this takes it as centered and
-//! keeps a margin for that guess (up to 3 px off) and the window's dark ring (3 px).
+//! from 94 of 164 px, ring included). subscreen is the window's [left edge, width] on screen
+//! (WatchUi.getSubscreen), null without one. The glance's own position isn't known, so this takes
+//! it as centered and keeps a margin for that guess (up to 3 px off).
 (:glance)
 function glanceClearWidth(
-    subscreenX as Number?,
+    subscreen as Array<Number>?,
     glanceWidth as Number,
     screenWidth as Number
 ) as Number {
-    if (subscreenX == null) {
+    if (subscreen == null) {
         return glanceWidth;
     }
-    var clear = subscreenX - (screenWidth - glanceWidth) / 2 - 6;
+    var ring = subscreen[0] + subscreen[1] / 2 - subscreenRadius(subscreen[1]);
+    var clear = ring - (screenWidth - glanceWidth) / 2 - 3;
     return clear < glanceWidth ? clear : glanceWidth;
 }
 

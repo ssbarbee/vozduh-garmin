@@ -151,12 +151,12 @@ function glance_secondLineSkipsAMissingReading(logger as Test.Logger) as Boolean
 (:test)
 function glance_clearWidthStopsLeftOfTheSubscreen(logger as Test.Logger) as Boolean {
     Test.assertEqual(164, glanceClearWidth(null, 164, 176));
-    // Instinct 2: window from x 113 on a 176 px screen, glance 164 px from x 9: the window's ring
-    // starts at 101.
-    Test.assertEqual(101, glanceClearWidth(113, 164, 176));
-    // Instinct 2S: from 108 on 163 px, glance 144 px.
-    Test.assertEqual(93, glanceClearWidth(108, 144, 163));
-    Test.assertEqual(164, glanceClearWidth(500, 164, 176));
+    // Instinct 2: a 62 px window from x 113 on a 176 px screen, its ring from x 100; the glance,
+    // 164 px wide, starts at x 6 (3 px of margin for that guess).
+    Test.assertEqual(91, glanceClearWidth([113, 62], 164, 176));
+    // Instinct 2S: 54 px from 108 on 163 px, ring from 97; glance 144 px from x 9.
+    Test.assertEqual(85, glanceClearWidth([108, 54], 144, 163));
+    Test.assertEqual(164, glanceClearWidth([500, 62], 164, 176));
     return true;
 }
 

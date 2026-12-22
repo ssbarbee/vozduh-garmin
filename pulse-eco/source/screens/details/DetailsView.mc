@@ -11,6 +11,8 @@ class DetailsView extends WatchUi.View {
     //! when the page opened lands while it is on screen).
     private var _items as Array<TextItem>? = null;
     private var _value as Number? = null;
+    //! The running layout search (searchLayout); the old items stay up until it is over.
+    private var _search as LayoutSearch? = null;
 
     function initialize(detailsId as Number, viewModel as ViewModel) {
         self.detailsId = detailsId;
@@ -35,22 +37,30 @@ class DetailsView extends WatchUi.View {
 
     function onUpdate(dc as Dc) as Void {
         var value = parseReading(rawReading());
-        var items = _items;
-        if (items == null || value != _value) {
-            items = layoutDetails(dc, detailsId, value);
-            _items = items;
+        if ((_items == null && _search == null) || value != _value) {
             _value = value;
+            _search = new DetailsSearch(detailsId, value);
+        }
+        var search = _search;
+        var found = search != null ? searchLayout(dc, search) : null;
+        if (search != null && found == null) {
+            WatchUi.requestUpdate();
+        }
+        if (found != null) {
+            _items = found;
+            _search = null;
             if (DevLog.ON) {
                 DevLog.log(
                     "screen:details",
                     "layout id=" + detailsId + " message='" + detailsMessage(detailsId, value) + "'"
                 );
             }
-            DevLogUi.items("screen:details", items);
+            DevLogUi.items("screen:details", found);
         }
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-        for (var i = 0; i < items.size(); i++) {
+        var items = _items;
+        for (var i = 0; items != null && i < items.size(); i++) {
             items[i].draw(dc);
         }
     }

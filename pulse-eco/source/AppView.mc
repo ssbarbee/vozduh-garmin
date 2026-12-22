@@ -7,13 +7,15 @@ import Toybox.Time;
 var refreshForced as Boolean = false;
 
 class AppView extends WatchUi.View {
-    private var _lines as Array<LineModel> = [];
-    //! Set when there are readings: drawn as the dashboard instead of _lines.
+    //! Set when there are readings: the dashboard on screen, for its gauges.
     private var _dashboard as DashboardModel?;
-    //! The laid-out screen, computed on the first draw after a change (updateView) and reused by
-    //! every later onUpdate: the layout search measures text in several fonts, too slow to repeat
-    //! on each frame of the slide-in animation.
+    //! The laid-out screen, reused by every onUpdate: the layout search measures text in several
+    //! fonts, too slow to repeat on each frame of the slide-in animation.
     private var _items as Array<TextItem>? = null;
+    //! The search for the next screen, started by updateView and run by the draws after it
+    //! (searchLayout); the old screen stays up until it is over.
+    private var _search as LayoutSearch? = null;
+    private var _nextDashboard as DashboardModel? = null;
     //! The temperature inside an Instinct's subscreen window, laid out with _items.
     private var _inSubscreen as TextItem? = null;
     //! A toast waiting for the next draw (showToastLater).
@@ -56,21 +58,21 @@ class AppView extends WatchUi.View {
     function onUpdate(dc as Dc) as Void {
         dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
         dc.clear();
-        var dashboard = _dashboard;
-        var items = _items;
-        if (items == null) {
-            items = dashboard != null ? layoutDashboard(dc, dashboard) : layoutMessages(dc, _lines);
-            _inSubscreen = dashboard != null ? subscreenTemperature(dc, dashboard) : null;
-            _items = items;
-            DevLogUi.items("screen:main", items);
-            if (_inSubscreen != null) {
-                DevLog.log("screen:main", "subscreen: " + (_inSubscreen as TextItem).toString());
+        var search = _search;
+        if (search != null) {
+            var found = searchLayout(dc, search);
+            if (found == null) {
+                WatchUi.requestUpdate();
+            } else {
+                show(dc, found);
             }
         }
+        var dashboard = _dashboard;
         if (dashboard != null) {
             drawGauges(dc, dashboard);
         }
-        for (var i = 0; i < items.size(); i++) {
+        var items = _items;
+        for (var i = 0; items != null && i < items.size(); i++) {
             items[i].draw(dc);
         }
         var inSubscreen = _inSubscreen;
@@ -81,6 +83,19 @@ class AppView extends WatchUi.View {
         if (toast != null && WatchUi has :showToast) {
             _toast = null;
             WatchUi.showToast(toast, null);
+        }
+    }
+
+    //! The search is over: these items are the screen from now on.
+    private function show(dc as Dc, items as Array<TextItem>) as Void {
+        _search = null;
+        _items = items;
+        var dashboard = _nextDashboard;
+        _dashboard = dashboard;
+        _inSubscreen = dashboard != null ? subscreenTemperature(dc, dashboard) : null;
+        DevLogUi.items("screen:main", items);
+        if (_inSubscreen != null) {
+            DevLog.log("screen:main", "subscreen: " + (_inSubscreen as TextItem).toString());
         }
     }
 
@@ -99,11 +114,14 @@ class AppView extends WatchUi.View {
     public function updateView(viewModel as ViewModel) as Void {
         // The stored name, not cityName(): that would build the city table on every open.
         var cityLabel = getCityNameSettingValue();
-        _dashboard = buildDashboardModel(viewModel, cityLabel, Time.now().value());
-        _lines = buildMainLines(viewModel, cityLabel, isTouchScreen());
-        _items = null;
-        if (_dashboard == null) {
-            DevLogUi.lines("screen:main", _lines);
+        var dashboard = buildDashboardModel(viewModel, cityLabel, Time.now().value());
+        _nextDashboard = dashboard;
+        if (dashboard != null) {
+            _search = new DashboardSearch(dashboard);
+        } else {
+            var lines = buildMainLines(viewModel, cityLabel, isTouchScreen());
+            DevLogUi.lines("screen:main", lines);
+            _search = new MessagesSearch(lines);
         }
         WatchUi.requestUpdate();
     }
