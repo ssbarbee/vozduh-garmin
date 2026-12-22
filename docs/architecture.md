@@ -206,7 +206,7 @@ repeats the `hands` choice). A new
   ring, `placeStack` and the details title move below it, and message rows beside it either end
   before it or skip below it. If a message still doesn't fit, `layoutMessages` drops the hint
   line. The dashboard uses the window: the temperature goes inside it (`subscreenTemperature`)
-  and the city beside it (`placeBesideSubscreen`), with the readings, level word and time below.
+  and the city and time beside it (`placeBesideSubscreen`), with the readings and level word below.
 
 ### Instinct Crossover hands
 
@@ -283,7 +283,7 @@ All state lives in `Application.Storage`:
 
 | Key | Type | Written by |
 | --- | --- | --- |
-| `AppSettings.city` | String: a pulse.eco subdomain, or `<city>:<area>` for an area | settings menu |
+| `AppSettings.city` | String: a pulse.eco subdomain, or `<city>:<area>` for an area | settings menu; `Widget.start`, when a stored area is gone (falls back to its city) |
 | `AppSettings.cityName` | String (label for the main screen and the glance: "Skopje", "Karposh") | settings menu; `Widget.start` keeps it in step (`refreshPlaceDetails`) |
 | `AppSettings.sensors` | String: an area's sensor ids, comma-separated; absent for a city | settings menu; `Widget.start` keeps it in step with `Areas.mc` |
 | `AppSettings.onboarded` | Boolean | settings menu, first run |
@@ -319,7 +319,7 @@ an older one-shot flag, is no longer read or written: the flag now lives in memo
 
 pulse.eco has no areas, only sensors with positions. An area (`Skopje - Karposh`) is a
 municipality: `scripts/areas.py` takes its boundary from OpenStreetMap (Nominatim) and keeps up to
-four of the sensors in it that report PM10 at the time it runs, pulse.eco's own devices first,
+four of the sensors in it with PM10 in the last 30 minutes (the app's own window), pulse.eco's own devices first,
 then those nearest the middle. It writes `allAreas()` (`services/Areas.mc`, `[id, menu name,
 sensor ids]`); an area with no sensor is left out (Saraj and Shuto Orizari on 2026-12-20).
 Sensors come and go: rerun it before a release. `allCities()` lists a city's areas right after

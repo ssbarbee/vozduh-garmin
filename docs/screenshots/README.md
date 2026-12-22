@@ -41,10 +41,9 @@ wording are what these are for.
 
 ## Taking them
 
-The simulator can only be driven from the Claude desktop app (see CLAUDE.md, Driving the
-simulator): `app_zoom` on the screen's rectangle (`display.location` in the device's
+The simulator can only be driven from the Claude desktop app (see `docs/simulator.md`): `app_zoom` on the screen's rectangle (`display.location` in the device's
 `simulator.json`, 28 px lower for the window's title bar), scaled to the screen's resolution
 with `sips`. File > Save Screen Capture saves the whole device, skin included, through a save
 panel that background control can't use. States: the BLE menu for "No phone", a copy of the
-app's storage for old or quiet-city readings (CLAUDE.md, storage), Glance Launch Mode for the
+app's storage for old or quiet-city readings (`scripts/sim-state.sh`), Glance Launch Mode for the
 glance.
