@@ -8,8 +8,8 @@ pulse.eco.
 **Get it on the [Connect IQ Store](https://apps.garmin.com/apps/4677986b-4b6e-4571-b9a8-07746c9b21a0)** (free, 119 watches).
 
 <p>
-  <img src="docs/screenshots/fr955/04-dashboard.png" width="200" alt="Dashboard: Skopje, PM10 90 and PM2.5 55 in orange, Bad, 7°C">
-  <img src="docs/screenshots/fr955/05-details-pm10.png" width="200" alt="PM10 details: 90, Bad air quality, unhealthy for sensitive groups">
+  <img src="docs/screenshots/fr955/04-dashboard.png" width="200" alt="Dashboard: Skopje 12:23, PM10 38 and PM2.5 24 in yellow, Moderate, 10°C">
+  <img src="docs/screenshots/fr955/05-details-pm10.png" width="200" alt="PM10 details: 38, Moderate air quality, most can exercise outside">
   <img src="docs/screenshots/fr955/00-glance.png" width="200" alt="Glance: SKOPJE 10:04, PM10 87, PM2.5 54">
 </p>
 
@@ -39,13 +39,15 @@ pulse.eco.
 3. Press **Start** or tap (or scroll down, when opened from the glance list) for the PM10 / PM2.5
    details; up and down switch between them. After an error, Start or a tap retries.
 
-The widget needs a phone connection (Bluetooth) or Wi-Fi to fetch data.
+The widget needs a phone connection (Bluetooth) or Wi-Fi to fetch data. It closes itself after
+90 seconds without a touch or button press.
 
 ## Supported devices
 
 119 watches with Connect IQ API level 3.2.0 or later: Forerunner 55 to 970, fēnix 5 Plus to 9,
 epix, enduro, Venu (all families, including Venu 4 and X1), vivoactive 3 Music to 6, Approach
-S50/S70/S72, D2, Descent Mk2/Mk3/G1/G2, MARQ and every Instinct from the Instinct 2 on. On the
+S50/S70/S72, D2, Descent Mk2/Mk3/G1/G2, MARQ, the Legacy Hero/Saga editions and every Instinct
+from the Instinct 2 on. On the
 black-and-white Instincts and Descent G1 the level word stands alone, without color, and the
 layout keeps clear of the subscreen. The full list is in
 [`pulse-eco/manifest.xml`](pulse-eco/manifest.xml).
@@ -54,7 +56,8 @@ layout keeps clear of the subscreen. The full list is in
 
 Vozduh collects no personal data and uses no location. It saves the chosen city and the last
 readings on the watch. To fetch readings it requests `https://<city>.pulse.eco/rest/overall`
-through the phone's Garmin Connect app; pulse.eco sees that request like any web visit. There
+(for a Skopje area, `/rest/dataRaw` for each of its sensors) through the phone's Garmin Connect
+app; pulse.eco sees that request like any web visit. There
 are no accounts, analytics or ads.
 
 ## Support
