@@ -32,6 +32,10 @@ mtp() {
   if printf '%s' "$out" | grep -qiE "No devices|No raw devices found"; then
     sleep 5
     out="$(timeout 120 "$@" 2>&1 || true)"
+    if printf '%s' "$out" | grep -qiE "No devices|No raw devices found"; then
+      echo "sideload: the watch stopped answering ($1): unplug it, plug it in again and rerun" >&2
+      return 1
+    fi
   fi
   printf '%s\n' "$out"
 }
