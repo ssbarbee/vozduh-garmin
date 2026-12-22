@@ -31,6 +31,14 @@ function mainInput_startDoesTheObviousThing(logger as Test.Logger) as Boolean {
 (:test)
 function mainInput_hintsMatchTheInput(logger as Test.Logger) as Boolean {
     Test.assertEqual("Tap to pick a city", startHint(true, "pick a city"));
-    Test.assertEqual("Press Start to retry", startHint(false, "retry"));
+    // The name printed at the select button: GPS on the 1-bit Instincts, whose Crossover has START.
+    var name = !isMonochrome()
+        ? handsShape(testScreenDc()) == null
+            ? "Start"
+            : "Enter"
+        : handsShape(testScreenDc()) == null
+          ? "GPS"
+          : "Start";
+    Test.assertEqual("Press " + name + " to retry", startHint(false, "retry"));
     return true;
 }

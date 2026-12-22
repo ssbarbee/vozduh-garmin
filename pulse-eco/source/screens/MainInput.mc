@@ -24,9 +24,31 @@ function mainSelectAction(viewModel as ViewModel) as Number {
     return MAIN_ACTION_RETRY;
 }
 
+//! What the select button is called on the watch's case: GPS on the 1-bit Instincts and the Descent
+//! G1, Enter on the Instinct Crossover AMOLED, Start on the others (monkey.jungle's annotations).
+(:color, :nohands)
+function startButtonName() as String {
+    return "Start";
+}
+
+(:mono, :hands)
+function startButtonName() as String {
+    return "Start";
+}
+
+(:mono, :nohands)
+function startButtonName() as String {
+    return "GPS";
+}
+
+(:color, :hands)
+function startButtonName() as String {
+    return "Enter";
+}
+
 //! "Tap to <what>" on touch screens, "Press Start to <what>" otherwise.
 function startHint(isTouch as Boolean, what as String) as String {
-    return (isTouch ? "Tap" : "Press Start") + " to " + what;
+    return (isTouch ? "Tap" : "Press " + startButtonName()) + " to " + what;
 }
 
 function isTouchScreen() as Boolean {

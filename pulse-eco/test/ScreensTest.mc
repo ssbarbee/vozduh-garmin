@@ -34,7 +34,7 @@ function mainScreen_errorShowsMessage(logger as Test.Logger) as Boolean {
     Test.assertEqual(2, lines.size());
     Test.assertEqual("No phone connection", lines[0].text);
     Test.assert(!lines[0].isHeader);
-    Test.assertEqual("Press Start to retry", lines[1].text);
+    Test.assertEqual(startHint(false, "retry"), lines[1].text);
     return true;
 }
 
@@ -68,7 +68,7 @@ function mainScreen_saysWhenThereAreNoReadings(logger as Test.Logger) as Boolean
     Test.assertEqual("Skopje", lines[0].text);
     Test.assert(lines[0].isHeader);
     Test.assertEqual("No readings right now", lines[1].text);
-    Test.assertEqual("Press Start to retry", lines[2].text);
+    Test.assertEqual(startHint(false, "retry"), lines[2].text);
     return true;
 }
 
