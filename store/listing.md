@@ -10,7 +10,7 @@ the first upload: it can't change later without a new listing.
 | Name | Vozduh (`AppName` in `pulse-eco/resources/strings/strings.xml`), the name on the watch |
 | Store title | Vozduh: Air Quality Macedonia (Step 2's Title, max 50; words people search for) |
 | Type | Widget (from the `.iq`) |
-| Version | 1.1.4 (the manifest has no version field; the Store keeps one per upload, and Step 1 alone uses a number up) |
+| Version | 1.1.5 (the manifest has no version field; the Store keeps one per upload, and Step 1 alone uses a number up) |
 | Price | Free |
 | Languages | English |
 | Cities | The 20 Macedonian pulse.eco cities and 8 Skopje areas (other countries may come in a later version) |
@@ -52,6 +52,12 @@ Check the city list line against `allCities()` (`pulse-eco/source/services/Citie
 pasting, if cities changed since.
 
 ## What's new
+
+1.1.5 (no toast on the 1-bit watches' first-run menu, which the Instinct Crossover crashes drawing;
+Skopje area sensors regenerated):
+
+> Fix for black-and-white Instincts when the first-run menu is left without a city. Skopje area
+> sensors updated.
 
 1.1.4 (submitted 2026-12-22; the city list and the text say Macedonia, not North Macedonia):
 
