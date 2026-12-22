@@ -112,14 +112,16 @@ sequenceDiagram
 ```
 
 `Widget` owns a single `ViewModel` (`loading`, `showOnboarding`, `error`, `overallModel`,
-`cachedDate`). Service callbacks mutate it and call `AppView.updateView()`, which turns it into
+`cachedDate`, `updateFailed`). Service callbacks mutate it and call `AppView.updateView()`, which turns it into
 one of two things:
 
 - a `DashboardModel` (`buildDashboardModel`) when there is at least one PM reading, or
 - messages (`buildMainLines`): onboarding, an error (`errorCodeMessage`), or the city's name over
   "No readings right now" for a quiet city (errors aren't about the city, so they don't name it),
   each with a hint for
-  Start/tap ("Tap to retry" on touch screens, "Press Start to retry" otherwise), laid out by
+  Start/tap ("Tap to retry" on touch screens, "Press Start to retry" otherwise, with the name
+  printed at that button: GPS on the 1-bit Instincts and the Descent G1, Enter on the Instinct
+  Crossover AMOLED, `startButtonName`), laid out by
   `layoutMessages`: word-wrapped to the circle's width at each row, no lone last word, fonts
   shrinking until it fits with every word whole; Instinct screens drop the hint, then the city, before the message.
 
@@ -129,13 +131,16 @@ something to show. When a fetch fails, `Widget.handleOnGetOverallError` shows th
 ("Offline" or "Update failed", `errorToast`: toasts cut off at about 17 characters). The toast
 waits for the main view's next draw (`AppView.showToastLater`): with no phone the request fails
 at once, inside `getInitialView`, before any view is up. 1-bit watches get no toast at all
-(`canShowToast`, which also gates the first-run "Select a city!"): the Instinct Crossover crashes
-drawing any toast, with or without an icon. The
+(`canShowToast`): the Instinct Crossover crashes drawing any toast, with or without an icon. Where
+there are no toasts, a failed refresh of readings still fresh puts "Update failed" in the footer
+(`ViewModel.updateFailed`); older readings say "Outdated data" there anyway. The
 dashboard marks data older than the cache period (`DashboardModel.stale`): its footer says
 "Outdated data" in amber (`STALE_TEXT`), so the words say it as well as the color, and the title
 keeps the time it is from ("Skopje 22:49", or "Skopje 28 Sep" when it isn't from today,
-`dataTimeLabel`). Only a city with
-nothing cached shows the error.
+`dataTimeLabel`). A city with
+nothing cached, or whose last response had no PM reading, shows the error. An area whose requests
+partly failed counts as a failed fetch when PM10 or PM2.5 is missing from the rest
+(`AreaRequest.finish`).
 
 ### Loading
 
@@ -189,9 +194,9 @@ screen. `npm run test:devices` runs them on one device per screen size and shape
 
 The Instinct 2/2S/2X/3 Solar/E/Crossover and Descent G1 have 1-bit screens. `monkey.jungle`
 builds them with the `(:mono)` variants of a few functions and every other watch with `(:color)`
-(`base.excludeAnnotations = mono;hands`, and `<device>.excludeAnnotations = color;hands` for each
-1-bit device, `color;nohands` for the Crossover; a device line replaces the base value, so it
-repeats the `hands` choice). A new
+(`base.excludeAnnotations = colors8;mono;hands`, and `<device>.excludeAnnotations =
+colors8;color;hands` for each 1-bit device, `colors8;color;nohands` for the Crossover; a device
+line replaces the base value, so it repeats the `colors8` and `hands` choices). A new
 1-bit device needs its own line there.
 
 - `isMonochrome()` is true there. `displayColor` (used by `TextItem.draw` and the glance) turns
@@ -252,17 +257,22 @@ flowchart LR
   (touch watches may have no Menu button), a forced fetch after an error or with no readings, and
   the details when there are readings. In the widget carousel the base view never receives
   up/down, so Start/tap is the only way in there.
+- **Watches without a menu button** (vivoactive 6, Venu 4, Venu X1, Approach S72: only select and
+  back) open the settings with Garmin's action menu: `AppView` shows its hint at the screen's edge
+  (`setActionMenuIndicator`, API 5.1.1) and `SettingsDelegate.onActionMenu` opens the menu.
 - **While a fetch runs**, Start opens the details if the last readings are on screen, and does
   nothing on "Fetching <city>..." (see [Loading](#loading)).
 - **Details** page only through pollutants the city reports right now (`availableDetailsIds`), in
   one loop through the main screen (`pageAfter`): next goes main -> PM10 -> PM2.5 -> main, previous
-  the other way. Leaving the last page pops back to the main screen, so the stack is never more
+  the other way. `DetailsDelegate` keeps the open pollutant, not its position, so a refresh that
+  adds or drops one doesn't change where next leads. Leaving the last page pops back to the main screen, so the stack is never more
   than one details view deep.
 - **City selection:** City opens the city list (the country list is skipped while the table
   has one country). Picking a city sets the global `selectedCity`, relabels the City item and
   closes the lists. Leaving the settings menu (`onBack` or Done) saves it,
   together with its display name (shown on the main screen and the glance), and sets the
-  in-memory refresh flag (`setRefreshOverall`). On first run it also sets `AppSettings.onboarded`.
+  in-memory refresh flag (`setRefreshOverall`). On first run it also sets `AppSettings.onboarded`;
+  without a pick it just closes, back to the welcome screen.
   The refetch happens later, in `AppView.onShow`, which checks that flag. The settings code never
   calls the service directly.
 - **City changed mid-fetch:** the menu works while a fetch runs, so a response can arrive for a
@@ -289,7 +299,7 @@ All state lives in `Application.Storage`:
 | `AppSettings.onboarded` | Boolean | settings menu, first run |
 | `GetOverallService.cachedDate.<city>` | Number (epoch seconds) | `GetOverallService`, glance |
 | `GetOverallService.cachedData.<city>` | Dictionary (raw API JSON) | `GetOverallService`, glance |
-| `Glance.lastFetch` | Number (epoch seconds) | glance, to fetch at most once per 15 min |
+| `Glance.lastFetch` | Number (epoch seconds) | glance, to fetch at most once per 15 min; the settings menu clears it when the city changes |
 
 Renaming a key silently resets that value for existing installs. `AppSettings.refreshOverall`,
 an older one-shot flag, is no longer read or written: the flag now lives in memory.
@@ -375,10 +385,15 @@ checks the palette as the fr955's 64-color MIP screen shows it (every channel sn
 | Very bad | `#FF5555` light red | 6.7:1 | pure red is only 5.3:1 |
 | Hazardous | `#FF55FF` magenta | 8.0:1 | AQI purple and maroon are 4.6:1 and 1.4:1 on black |
 
+The fr55's screen has only 8 colors (each channel 00 or FF), where light yellow and orange would
+be the same yellow. It builds its own `levelColor` (`(:colors8)` in `monkey.jungle`): cyan
+`#00FFFF`, yellow `#FFFF00`, red `#FF0000`, magenta `#FF00FF`, white `#FFFFFF`. The lowest contrast
+is 5.3:1 and neighbors stay at least 26.8 CIEDE2000 apart; the audit checks both palettes.
+
 Rules behind it (December 2026 review):
 
 - **Contrast (WCAG 1.4.3 / 1.4.11):** small text needs 4.5:1, large text and graphics 3:1. Every
-  text color is at least 6.7:1 as the MIP screen shows it. The old gradients failed: dark red
+  text color is at least 6.7:1 as the fr955's MIP screen shows it. The old gradients failed: dark red
   (very bad and hazardous) showed as `#AA0000`, 2.7:1, and identical for both; cold temperatures
   showed as `#0000AA`, 1.6:1; the unit and footer gray `#555555`, 2.8:1. The gauge track
   (`#333333`, shown as `#555555`) is below 3:1, but the number next to it carries the value.
