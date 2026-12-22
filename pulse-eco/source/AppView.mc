@@ -23,6 +23,12 @@ class AppView extends WatchUi.View {
     function initialize(refreshOverall as Method) {
         View.initialize();
         self.refreshOverall = refreshOverall;
+        // Watches with only a select and a back button (vivoactive 6, Venu 4, Venu X1, Approach
+        // S72) have no menu button: this shows their swipe-in menu hint, and the swipe calls
+        // SettingsDelegate.onActionMenu.
+        if (self has :setActionMenuIndicator) {
+            setActionMenuIndicator({ :enabled => true });
+        }
     }
 
     function onLayout(dc as Dc) as Void {
@@ -79,8 +85,8 @@ class AppView extends WatchUi.View {
     }
 
     //! Show a toast once this screen has drawn: with no phone the request fails at once, inside
-    //! getInitialView, before any view is up. Not on 1-bit watches (canShowToast), whose footer
-    //! already says the readings are outdated.
+    //! getInitialView, before any view is up. Watches without toasts (canShowToast) say it in the
+    //! footer instead (ViewModel.updateFailed).
     public function showToastLater(text as String) as Void {
         if (canShowToast()) {
             _toast = text;

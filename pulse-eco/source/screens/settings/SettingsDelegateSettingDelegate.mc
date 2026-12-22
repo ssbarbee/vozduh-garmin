@@ -130,7 +130,8 @@ class SettingsDelegateSettingDelegate extends WatchUi.Menu2InputDelegate {
         }
     }
 
-    //! Handle the back key being pressed
+    //! Back or Done: save the pick, if any, and close. On the first run without a pick that returns
+    //! to the welcome screen, which says how to pick a city (and where Back leaves the app).
     public function onBack() as Void {
         userActive();
         var isOnboarded = getOnboardedValue();
@@ -141,16 +142,6 @@ class SettingsDelegateSettingDelegate extends WatchUi.Menu2InputDelegate {
             if (!isOnboarded) {
                 self.onOnboardingFinish.invoke();
             }
-        } else if (!isOnboarded) {
-            // The menu stays open, showing "Pick one"; a toast says why where there are toasts.
-            // `has` again here: the strict type check doesn't see the one inside canShowToast().
-            if (canShowToast() && WatchUi has :showToast) {
-                DevLog.log("screen:menu", "toast: Select a city!");
-                WatchUi.showToast("Select a city!", null);
-            } else {
-                DevLog.log("screen:menu", "no toast: Pick one");
-            }
-            return;
         }
         WatchUi.popView(WatchUi.SLIDE_DOWN);
     }

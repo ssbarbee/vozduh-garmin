@@ -12,18 +12,25 @@ function readings_parsesNumbersAndMissingValues(logger as Test.Logger) as Boolea
 
 (:test)
 function readings_pagesLoopThroughTheMainScreen(logger as Test.Logger) as Boolean {
+    var both = [DETAILS_PM10, DETAILS_PM25] as Array<Number>;
     // Next: main -> PM10 -> PM2.5 -> main.
-    Test.assertEqual(0, pageAfter(MAIN_PAGE, 1, 2));
-    Test.assertEqual(1, pageAfter(0, 1, 2));
-    Test.assertEqual(MAIN_PAGE, pageAfter(1, 1, 2));
+    Test.assertEqual(DETAILS_PM10, pageAfter(MAIN_PAGE, 1, both));
+    Test.assertEqual(DETAILS_PM25, pageAfter(DETAILS_PM10, 1, both));
+    Test.assertEqual(MAIN_PAGE, pageAfter(DETAILS_PM25, 1, both));
     // Previous: main -> PM2.5 -> PM10 -> main.
-    Test.assertEqual(1, pageAfter(MAIN_PAGE, -1, 2));
-    Test.assertEqual(0, pageAfter(1, -1, 2));
-    Test.assertEqual(MAIN_PAGE, pageAfter(0, -1, 2));
+    Test.assertEqual(DETAILS_PM25, pageAfter(MAIN_PAGE, -1, both));
+    Test.assertEqual(DETAILS_PM10, pageAfter(DETAILS_PM25, -1, both));
+    Test.assertEqual(MAIN_PAGE, pageAfter(DETAILS_PM10, -1, both));
     // One pollutant: main <-> its page. None: stay on main.
-    Test.assertEqual(0, pageAfter(MAIN_PAGE, -1, 1));
-    Test.assertEqual(MAIN_PAGE, pageAfter(0, 1, 1));
-    Test.assertEqual(MAIN_PAGE, pageAfter(MAIN_PAGE, 1, 0));
+    var pm25 = [DETAILS_PM25] as Array<Number>;
+    Test.assertEqual(DETAILS_PM25, pageAfter(MAIN_PAGE, -1, pm25));
+    Test.assertEqual(MAIN_PAGE, pageAfter(DETAILS_PM25, 1, pm25));
+    var none = [] as Array<Number>;
+    Test.assertEqual(MAIN_PAGE, pageAfter(MAIN_PAGE, 1, none));
+    Test.assertEqual(MAIN_PAGE, pageAfter(DETAILS_PM10, -1, none));
+    // PM10 dropped by a refresh while its page is open: next is still PM2.5.
+    Test.assertEqual(DETAILS_PM25, pageAfter(DETAILS_PM10, 1, pm25));
+    Test.assertEqual(MAIN_PAGE, pageAfter(DETAILS_PM10, -1, pm25));
     return true;
 }
 

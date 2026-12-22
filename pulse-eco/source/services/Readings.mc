@@ -31,21 +31,28 @@ function availableDetailsIds(values as OverallValuesModel?) as Array<Number> {
     return ids;
 }
 
-//! The main screen's place in the page loop (pageAfter).
+//! The main screen's place in the page loop (pageAfter), before every details id.
 const MAIN_PAGE = -1;
 
-//! The page one `step` (1 next, -1 previous) from `index` in the loop main -> details 0 ->
-//! ... -> details count-1 -> main, both ways. `index` and the result are a details index or
-//! MAIN_PAGE.
-function pageAfter(index as Number, step as Number, count as Number) as Number {
-    if (count <= 0) {
+//! The page one `step` (1 next, -1 previous) from `page` in the loop main -> PM10 -> PM2.5 -> main,
+//! both ways, through the pages in `ids` (availableDetailsIds: ascending). `page` and the result
+//! are a details id or MAIN_PAGE. A refresh can add or drop a pollutant while a page is open, so
+//! `page` need not be in `ids`: it keeps its place in the order.
+function pageAfter(page as Number, step as Number, ids as Array<Number>) as Number {
+    if (step > 0) {
+        for (var i = 0; i < ids.size(); i++) {
+            if (ids[i] > page) {
+                return ids[i];
+            }
+        }
         return MAIN_PAGE;
     }
-    if (index == MAIN_PAGE) {
-        return step > 0 ? 0 : count - 1;
+    for (var i = ids.size() - 1; i >= 0; i--) {
+        if (page == MAIN_PAGE || ids[i] < page) {
+            return ids[i];
+        }
     }
-    var next = index + step;
-    return next >= 0 && next < count ? next : MAIN_PAGE;
+    return MAIN_PAGE;
 }
 
 //! Air-quality level of a reading: 0 good, 1 moderate, 2 bad, 3 very bad, 4 hazardous, by the
