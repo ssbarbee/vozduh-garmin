@@ -1,13 +1,13 @@
 import Toybox.Lang;
 
-//! The 20 North Macedonian cities of https://pulse.eco/rest/city on 2026-12-19, minus "kocani", a
+//! The 20 Macedonian cities of https://pulse.eco/rest/city on 2026-12-19, minus "kocani", a
 //! second Kochani site with a single sensor that reported PM2.5 equal to PM10 ("kochani" has the
 //! MOEPP station). This version (Vozduh) is Macedonia only; the other 34 cities in 14 countries
 //! are in git history (this file at commit d36c6cb) and come back by adding their rows: the
 //! country column and the country menu stay for that (the menu is skipped while there is one
 //! country). Entries are [id, name, country]. The id is the pulse.eco subdomain ({id}.pulse.eco)
 //! and the value stored in AppSettings.city, so never rename one. Order: the capital first, then
-//! A-Z (with more countries: North Macedonia first, then the others A-Z). Names are ASCII because
+//! A-Z (with more countries: Macedonia first, then the others A-Z). Names are ASCII because
 //! watch fonts lack most diacritics.
 //! A city's areas (Areas.mc, "Skopje - Karposh") follow it in the list, with its country.
 //! Built on first use and kept: a global array constant would be created at startup in the glance
@@ -19,26 +19,26 @@ function allCities() as Array<Array<String> > {
     if (cities == null) {
         var list =
             [
-                ["skopje", "Skopje", "North Macedonia"],
-                ["bitola", "Bitola", "North Macedonia"],
-                ["bogdanci", "Bogdanci", "North Macedonia"],
-                ["gostivar", "Gostivar", "North Macedonia"],
-                ["kichevo", "Kichevo", "North Macedonia"],
-                ["kochani", "Kochani", "North Macedonia"],
-                ["krusevo", "Krushevo", "North Macedonia"],
-                ["kumanovo", "Kumanovo", "North Macedonia"],
-                ["negotino", "Negotino", "North Macedonia"],
-                ["novoselo", "Novo Selo", "North Macedonia"],
-                ["ohrid", "Ohrid", "North Macedonia"],
-                ["prilep", "Prilep", "North Macedonia"],
-                ["radovis", "Radovish", "North Macedonia"],
-                ["resen", "Resen", "North Macedonia"],
-                ["shtip", "Shtip", "North Macedonia"],
-                ["stardojran", "Star Dojran", "North Macedonia"],
-                ["struga", "Struga", "North Macedonia"],
-                ["strumica", "Strumica", "North Macedonia"],
-                ["tetovo", "Tetovo", "North Macedonia"],
-                ["veles", "Veles", "North Macedonia"],
+                ["skopje", "Skopje", "Macedonia"],
+                ["bitola", "Bitola", "Macedonia"],
+                ["bogdanci", "Bogdanci", "Macedonia"],
+                ["gostivar", "Gostivar", "Macedonia"],
+                ["kichevo", "Kichevo", "Macedonia"],
+                ["kochani", "Kochani", "Macedonia"],
+                ["krusevo", "Krushevo", "Macedonia"],
+                ["kumanovo", "Kumanovo", "Macedonia"],
+                ["negotino", "Negotino", "Macedonia"],
+                ["novoselo", "Novo Selo", "Macedonia"],
+                ["ohrid", "Ohrid", "Macedonia"],
+                ["prilep", "Prilep", "Macedonia"],
+                ["radovis", "Radovish", "Macedonia"],
+                ["resen", "Resen", "Macedonia"],
+                ["shtip", "Shtip", "Macedonia"],
+                ["stardojran", "Star Dojran", "Macedonia"],
+                ["struga", "Struga", "Macedonia"],
+                ["strumica", "Strumica", "Macedonia"],
+                ["tetovo", "Tetovo", "Macedonia"],
+                ["veles", "Veles", "Macedonia"],
             ] as Array<Array<String> >;
         var areas = allAreas();
         cities = [] as Array<Array<String> >;

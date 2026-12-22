@@ -112,7 +112,7 @@ class SettingsDelegateSettingDelegate extends WatchUi.Menu2InputDelegate {
         if (id.equals("city")) {
             var countries = cityCountries();
             if (countries.size() == 1) {
-                // One country (this version: North Macedonia): its cities right away.
+                // One country (this version: Macedonia): its cities right away.
                 DevLog.value("screen:menu", "push city menu, current", currentCityChoice());
                 WatchUi.pushView(
                     buildCityMenu(countries[0], currentCityChoice()),

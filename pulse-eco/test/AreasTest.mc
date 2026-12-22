@@ -46,7 +46,7 @@ function areas_followTheirCityInTheList(logger as Test.Logger) as Boolean {
     var i = 1;
     while (i < cities.size() && isArea(cities[i][0])) {
         Test.assertEqual("skopje", placeCity(cities[i][0]));
-        Test.assertEqual("North Macedonia", cities[i][2]);
+        Test.assertEqual("Macedonia", cities[i][2]);
         Test.assert(areaSensors(cities[i][0]) != null);
         if (i > 1) {
             Test.assert(alphabeticallyBefore(cities[i - 1][1], cities[i][1]));
