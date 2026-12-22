@@ -35,6 +35,10 @@ function getRefreshOverall() as Boolean {
 
 function setCityValue(value as String) as Void {
     DevLog.log("storage", "AppSettings.city = " + value);
+    if (!value.equals(getCitySettingValue())) {
+        // The glance's fetch limit was for the old city.
+        Storage.deleteValue(GLANCE_FETCH_KEY);
+    }
     Storage.setValue("AppSettings.city", value);
     savePlaceDetails(value);
 }

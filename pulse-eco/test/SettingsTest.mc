@@ -11,6 +11,7 @@ function settings_pickedCityIsSaved(logger as Test.Logger) as Boolean {
             "AppSettings.cityName",
             "AppSettings.sensors",
             "AppSettings.onboarded",
+            GLANCE_FETCH_KEY,
         ] as Array<String>;
     var before = [] as Array;
     for (var i = 0; i < keys.size(); i++) {
@@ -18,6 +19,7 @@ function settings_pickedCityIsSaved(logger as Test.Logger) as Boolean {
     }
     setCityValue("skopje");
     setOnboardedValue(false);
+    Storage.setValue(GLANCE_FETCH_KEY, 1000);
 
     // Nothing picked in the menu: the stored city stays and the first run isn't over.
     selectedCity = null;
@@ -32,6 +34,13 @@ function settings_pickedCityIsSaved(logger as Test.Logger) as Boolean {
     var label = getCityNameSettingValue();
     var onboarded = getOnboardedValue();
     var savedAgain = savePickedCity();
+
+    // The glance's once-per-15-minutes limit was the old city's: the new one may fetch at once.
+    // Saving the same city again keeps it.
+    var attemptAfterPick = Storage.getValue(GLANCE_FETCH_KEY);
+    Storage.setValue(GLANCE_FETCH_KEY, 1000);
+    setCityValue("bitola");
+    var attemptAfterSameCity = Storage.getValue(GLANCE_FETCH_KEY);
 
     // The simulator shares storage with normal runs: put everything back.
     for (var i = 0; i < keys.size(); i++) {
@@ -50,13 +59,15 @@ function settings_pickedCityIsSaved(logger as Test.Logger) as Boolean {
     Test.assertEqual("Bitola", label);
     Test.assertEqual(true, onboarded);
     Test.assertEqual(false, savedAgain);
+    Test.assert(attemptAfterPick == null);
+    Test.assertEqual(1000, attemptAfterSameCity as Number);
     return true;
 }
 
 (:test)
 function settings_noToastOnOneBitWatches(logger as Test.Logger) as Boolean {
-    // The Instinct Crossover crashes drawing any toast, so 1-bit watches get none: the first-run
-    // menu stays open with "Pick one" instead of toasting "Select a city!".
+    // The Instinct Crossover crashes drawing any toast, so 1-bit watches get none: a failed update
+    // goes in the footer (UPDATE_FAILED_TEXT).
     Test.assertEqual(isMonochrome() ? false : WatchUi has :showToast, canShowToast());
     return true;
 }

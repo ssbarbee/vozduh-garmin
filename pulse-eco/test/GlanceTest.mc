@@ -58,6 +58,18 @@ function glance_withoutReadingsSaysSo(logger as Test.Logger) as Boolean {
 }
 
 (:test)
+function glance_responseWithoutAValuesObjectHasNoData(logger as Test.Logger) as Boolean {
+    // Saved like any response, so a crash here would come back on every glance.
+    var text = { "cityName" => "skopje", "values" => "N/A" };
+    var model = buildGlanceModel(true, "Skopje", text, 1797690797, 1797690797);
+    Test.assertEqual("No data right now", model.message);
+    var list = { "cityName" => "skopje", "values" => [] as Array<String> };
+    model = buildGlanceModel(true, "Skopje", list, 1797690797, 1797690797);
+    Test.assertEqual("No data right now", model.message);
+    return true;
+}
+
+(:test)
 function glance_fetchesAtMostOncePerCachePeriod(logger as Test.Logger) as Boolean {
     var now = 100000;
     var stale = now - OVERALL_CACHE_SECONDS;

@@ -128,6 +128,59 @@ function areas_reportTheErrorWhenNoSensorAnswers(logger as Test.Logger) as Boole
 }
 
 (:test)
+function areas_aPollutantLostToAnErrorFailsTheFetch(logger as Test.Logger) as Boolean {
+    // One type per request: PM10 answers, PM2.5 times out. PM10 alone would read as the whole air.
+    var capture = new AreaCapture();
+    var area = new AreaRequest("skopje:chair", ["a"], capture.method(:done), Time.now(), true);
+    area.onReceive(200, arrayResponse([{ "type" => "pm10", "value" => "45" }]));
+    area.onReceive(-300, null);
+    area.onReceive(200, arrayResponse([{ "type" => "temperature", "value" => "9" }]));
+    Test.assertEqual(-300, capture.code);
+    Test.assert(capture.data == null);
+    // The first sensor has nothing recent, then the phone goes: not a quiet area.
+    var lost = new AreaCapture();
+    var dropped = new AreaRequest(
+        "skopje:chair",
+        ["a", "b"],
+        lost.method(:done),
+        Time.now(),
+        false
+    );
+    dropped.onReceive(200, arrayResponse([]));
+    dropped.onReceive(-104, null);
+    Test.assertEqual(-104, lost.code);
+    return true;
+}
+
+(:test)
+function areas_averageWithoutASensorThatFails(logger as Test.Logger) as Boolean {
+    // Both pollutants came from the other sensor: its readings stand.
+    var capture = new AreaCapture();
+    var area = new AreaRequest(
+        "skopje:chair",
+        ["a", "b"],
+        capture.method(:done),
+        Time.now(),
+        false
+    );
+    area.onReceive(
+        200,
+        arrayResponse([
+            { "type" => "pm10", "value" => "45" },
+            { "type" => "pm25", "value" => "30" },
+        ])
+    );
+    area.onReceive(500, null);
+    Test.assertEqual(200, capture.code);
+    var data = capture.data;
+    Test.assert(data != null);
+    if (data != null) {
+        Test.assertEqual("45", (data["values"] as Dictionary)["pm10"]);
+    }
+    return true;
+}
+
+(:test)
 function areas_lowMemoryAsksTheBestSensorsOneTypeAtATime(logger as Test.Logger) as Boolean {
     Test.assertEqual(2, areaSensorsFor(["a", "b", "c", "d"], true).size());
     Test.assertEqual("b", areaSensorsFor(["a", "b", "c", "d"], true)[1]);

@@ -57,11 +57,15 @@ function mapOverall(data as Dictionary) as OverallModel {
     return new OverallModel(data["cityName"] as String, overallValuesModel);
 }
 
-//! The last response saved for the city, whatever its age, or null. The widget falls back to it
-//! when a fetch fails.
+//! The last response saved for the city, whatever its age, or null when there is none or it has
+//! no PM reading (saved while the city was quiet). The widget falls back to it when a fetch fails.
 function loadOverallCache(city as String) as OverallModel? {
     var data = Storage.getValue(overallCacheDataKey(city));
-    return data == null ? null : mapOverall(data as Dictionary);
+    if (data == null) {
+        return null;
+    }
+    var model = mapOverall(data as Dictionary);
+    return availableDetailsIds(model.values).size() > 0 ? model : null;
 }
 
 class GetOverallService {

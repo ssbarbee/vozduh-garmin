@@ -50,8 +50,8 @@ function buildGlanceModel(
         model.message = "No data yet";
         return model;
     }
-    var values = data["values"] as Dictionary?;
-    if (values != null) {
+    var values = data["values"];
+    if (values instanceof Dictionary) {
         model.pm10 = parseReading(values["pm10"] as String?);
         model.pm25 = parseReading(values["pm25"] as String?);
     }
@@ -69,7 +69,8 @@ function buildGlanceModel(
 (:glance)
 const GLANCE_AREA_MEMORY = 20000;
 
-//! Storage key: epoch seconds of the glance's last fetch attempt.
+//! Storage key: epoch seconds of the glance's last fetch attempt for the selected city
+//! (setCityValue clears it when the city changes).
 (:glance)
 const GLANCE_FETCH_KEY = "Glance.lastFetch";
 

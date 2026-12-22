@@ -1,3 +1,4 @@
+import Toybox.Application.Storage;
 import Toybox.Lang;
 import Toybox.Test;
 
@@ -78,5 +79,24 @@ function overallCache_freshForFifteenMinutes(logger as Test.Logger) as Boolean {
     Test.assert(!isCacheFresh(1000, 1000 + 15 * 60));
     // A cache date in the future (clock moved back) is not trusted.
     Test.assert(!isCacheFresh(2000, 1000));
+    return true;
+}
+
+(:test)
+function overallCache_fallsBackOnlyToReadings(logger as Test.Logger) as Boolean {
+    // Saved while the city was quiet: after a failed fetch the error says more than
+    // "No readings right now".
+    var city = "test-city";
+    saveOverallCache(city, { "cityName" => city, "values" => { "pm10" => "N/A" } }, 1000);
+    var quiet = loadOverallCache(city);
+    saveOverallCache(city, { "cityName" => city, "values" => { "pm25" => "12" } }, 1000);
+    var model = loadOverallCache(city);
+    Storage.deleteValue(overallCacheDataKey(city));
+    Storage.deleteValue(overallCacheDateKey(city));
+    Test.assert(quiet == null);
+    Test.assert(model != null);
+    if (model != null) {
+        Test.assertEqual("12", model.values.pm25);
+    }
     return true;
 }

@@ -120,9 +120,10 @@ function requestPlace(
 //! in turn (/rest/dataRaw, its last AREA_WINDOW_SECONDS), takes each one's latest PM10, PM2.5 and
 //! temperature, and hands their averages to `done` as an /rest/overall-shaped response:
 //! done.invoke(200, {"cityName" => id, "values" => {"pm10" => "43", ...}}). A value no sensor
-//! reported is left out, as /rest/overall does. With no answer from any sensor, `done` gets the
-//! first error code instead; a connection error stops at the first sensor (the rest would fail
-//! the same way). With `split` (low memory) it asks for one type per request from fewer sensors.
+//! reported is left out, as /rest/overall does. When a request failed and PM10 or PM2.5 is missing,
+//! `done` gets the first error code instead: half an answer would be saved over the last good one
+//! and read as the whole air. A connection error before any answer stops there (the rest would
+//! fail the same way). With `split` (low memory) it asks for one type per request from fewer sensors.
 (:glance)
 class AreaRequest {
     private var _id as String;
@@ -251,7 +252,7 @@ class AreaRequest {
     }
 
     public function finish() as Void {
-        if (_answered == 0) {
+        if (_answered == 0 || (_error != 0 && (_counts[0] == 0 || _counts[1] == 0))) {
             _done.invoke(_error != 0 ? _error : -1, null);
             return;
         }
