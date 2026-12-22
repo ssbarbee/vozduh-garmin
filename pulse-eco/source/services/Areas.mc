@@ -43,7 +43,7 @@ function allAreas() as Array<Array<String> > {
             [
                 "skopje:kiselavoda",
                 "Skopje - Kisela Voda",
-                "f2c2ae38-27f3-4b98-a3a2-afce870b164e,b79604bb-0bea-454f-a474-849156e418ea,24eaebc2-ca62-49ff-8b22-880bc131b69f,8a855889-8853-4777-a0e4-107cf78ab550",
+                "f2c2ae38-27f3-4b98-a3a2-afce870b164e,24eaebc2-ca62-49ff-8b22-880bc131b69f,8a855889-8853-4777-a0e4-107cf78ab550,200cdb67-8dc5-4dcf-ac62-748db636e04e",
             ],
         ] as Array<Array<String> >
     );
