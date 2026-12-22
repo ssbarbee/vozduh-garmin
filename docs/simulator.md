@@ -63,7 +63,12 @@ whatever either learns about it goes into both. Change one copy, change the othe
   (120000 on the Instinct 2, fr245, fr255 and some others, 240000 on most). Tests of slow code pass
   while the app crashes, so open changed screens in the app, on a watch with the low limit, in a
   release build (a debug build can run out of memory there first).
-- Don't compile the same source tree twice at once for one device: use a copy.
+- Compile one build after another. Four at once failed every time with "A critical error has
+  occurred" in Groove's tries, each from its own copy but into one output folder; two at once
+  passed. Never build one source tree twice at once for the same device.
+- To see how close a callback comes to the watchdog: in a release build of a copy, run it once on
+  worst-case data, then a loop that prints a counter until the app is killed. The last number
+  against the same loop run alone gives the share of the limit it used.
 - A test must not end with a toast on screen (`WatchUi.showToast`): the simulator crashes (macOS
   says it quit unexpectedly). Crash reports: `~/Library/Logs/DiagnosticReports/simulator-*.ips`.
 - App storage: the simulator files it under the PRG's file name, as `<NAME>.DAT` and `.IDX` (and
