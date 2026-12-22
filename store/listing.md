@@ -53,7 +53,7 @@ pasting, if cities changed since.
 
 ## What's new
 
-1.1.5 (no toast on the 1-bit watches' first-run menu, which the Instinct Crossover crashes drawing;
+1.1.5 (submitted 2026-12-22; no toast on the 1-bit watches' first-run menu, which the Instinct Crossover crashes drawing;
 Skopje area sensors regenerated):
 
 > Fix for black-and-white Instincts when the first-run menu is left without a city. Skopje area
