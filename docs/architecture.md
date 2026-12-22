@@ -170,7 +170,7 @@ rectangles. Stacks are placed as near the center as their top and bottom rows al
 **One try per draw.** The system kills an app whose callback runs too long ("Watchdog Tripped
 Error"). The limit is per watch: `watchdogCount` in its `simulator.json`, 120000 on the Instinct
 2/2S/2X, Instinct Crossover, Descent G1, fr55, fr245, fr255/255S, enduro and fenix 6/6S, 240000 on
-the rest. One try costs up to about 20000 on the Crossover and 40000 on the Instinct 2 (release builds in
+the rest. One try costs up to about 30000 on the Crossover and 40000 on the Instinct 2 (release builds in
 the simulator), and a search may need a dozen, so 1.1.5 and older crashed there in the simulator: the Instinct 2 when readings arrived, the
 Crossover on its first draw. So a search is an object (`DashboardSearch`, `DetailsSearch`,
 `MessagesSearch`) whose `next` tries one layout, and the views call `searchLayout` once per draw:
