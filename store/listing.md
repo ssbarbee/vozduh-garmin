@@ -10,10 +10,10 @@ the first upload: it can't change later without a new listing.
 | Name | Vozduh (`AppName` in `pulse-eco/resources/strings/strings.xml`), the name on the watch |
 | Store title | Vozduh: Air Quality Macedonia (Step 2's Title, max 50; words people search for) |
 | Type | Widget (from the `.iq`) |
-| Version | 1.1.3 (the manifest has no version field; the Store keeps one per upload, and Step 1 alone uses a number up) |
+| Version | 1.1.4 (the manifest has no version field; the Store keeps one per upload, and Step 1 alone uses a number up) |
 | Price | Free |
 | Languages | English |
-| Cities | The 20 North Macedonian pulse.eco cities (other countries may come in a later version) |
+| Cities | The 20 Macedonian pulse.eco cities (other countries may come in a later version) |
 | Devices | 119, from the `.iq` (`pulse-eco/manifest.xml`) |
 | Icon | `store/icon-500.png` (500x500, sRGB), drawn by `scripts/make-icon.py` |
 | Package | `pulse-eco/bin/vozduh.iq` from `npm run package` |
@@ -27,7 +27,7 @@ the first upload: it can't change later without a new listing.
 >   Bad, Very bad, Hazardous), and the temperature.
 > - A glance with both readings and when they're from.
 > - Details for PM10 and PM2.5: the level and whether to exercise outside.
-> - 20 cities across North Macedonia: Skopje, Bitola, Kumanovo, Ohrid, Tetovo, Shtip, Strumica,
+> - 20 cities across Macedonia: Skopje, Bitola, Kumanovo, Ohrid, Tetovo, Shtip, Strumica,
 >   Veles and more. Pick one in the menu, or a part of Skopje (Karposh, Centar, Aerodrom and
 >   more) for the sensors nearest you.
 > - Colors are chosen for high contrast on black and stay distinct with color blindness; the
@@ -52,6 +52,10 @@ Check the city list line against `allCities()` (`pulse-eco/source/services/Citie
 pasting, if cities changed since.
 
 ## What's new
+
+1.1.4 (submitted 2026-12-22; the city list and the text say Macedonia, not North Macedonia):
+
+> Copy fixes.
 
 1.1.3 (submitted 2026-12-21, replacing 1.1.2 while it was in review; approved, the Store's initial release, dated 2026-12-21):
 

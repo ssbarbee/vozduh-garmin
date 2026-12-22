@@ -2,7 +2,7 @@
 
 The app, **Vozduh**, is a Garmin Connect IQ **widget** written in Monkey C. It reads the city-wide averages from
 the [pulse.eco](https://pulse.eco) REST API and shows PM10, PM2.5 and temperature, color-coded by
-severity, for one of the 20 North Macedonian cities. It has a full screen (dashboard, details, settings) and a glance.
+severity, for one of the 20 Macedonian cities. It has a full screen (dashboard, details, settings) and a glance.
 
 ## Source layout
 
@@ -294,7 +294,7 @@ an older one-shot flag, is no longer read or written: the flag now lives in memo
   2026-12-19, `/rest/overall` and `/rest/sensor` both answered 200 without credentials, although
   the pulse.eco API docs still say a login is required.
 - `GET https://pulse.eco/rest/city` → every city (55 in 15 countries on 2026-12-19) with names,
-  country and location. `allCities()` (`services/Cities.mc`) has the 20 North Macedonian ones:
+  country and location. `allCities()` (`services/Cities.mc`) has the 20 Macedonian ones:
   Vozduh is Macedonia only. It leaves out `kocani`, a second Kochani site with one sensor
   that reported PM2.5 equal to PM10, next to `kochani` with the MOEPP station (both are
   "Kochani" in the API). The other 34 cities are in `Cities.mc` at commit d36c6cb. Quiet cities
@@ -340,7 +340,7 @@ release build and a temporary `System.println` of `getSystemStats()`.
 To add a city, add `[id, name, country]` to `allCities()`, where `id` is its subdomain. Never rename an
 id: it is what users have stored. Names are ASCII because watch fonts lack most diacritics. The
 menus keep the table's order: the capital first, then A-Z. A row from another country brings
-the country list back by itself; North Macedonia stays first, then the other countries A-Z; in
+the country list back by itself; Macedonia stays first, then the other countries A-Z; in
 each country the capital first, if pulse.eco has it, then A-Z
 (`cities_orderMacedoniaThenCapitalsThenAlphabetical` holds the capitals). The city list shows
 names only.

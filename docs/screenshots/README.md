@@ -2,7 +2,7 @@
 
 Baselines of every screen state, taken in the Connect IQ simulator (SDK 9.3.1) on 2026-12-20 from
 the build at the commit that added them (03-08, 11, 12, `fr255s/dashboard-hazardous` and
-`venusq2` retaken for 1.1.0: title time, "Outdated data", exercise advice, Skopje areas). Compare against them after a UI change: retake the
+`venusq2` retaken for 1.1.0: title time, "Outdated data", exercise advice, Skopje areas; 03 again for 1.1.4: the list is titled Macedonia). Compare against them after a UI change: retake the
 state and put the two side by side. Each image is the watch screen only, at the device's own
 resolution.
 

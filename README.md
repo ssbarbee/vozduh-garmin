@@ -1,4 +1,4 @@
-# Vozduh – air quality in North Macedonia on Garmin watches
+# Vozduh – air quality in Macedonia on Garmin watches
 
 Vozduh is a Garmin Connect IQ widget that shows live air quality from
 [pulse.eco](https://pulse.eco), a crowdsourcing platform for environmental data such as air
@@ -21,7 +21,7 @@ pulse.eco.
   blindness (`docs/architecture.md`).
 - A glance with the city's PM10 and PM2.5 for the glance list on newer watches.
 - Details screens for PM10 and PM2.5: the level and whether to exercise outside.
-- The 20 North Macedonian pulse.eco cities, Skopje first, then A-Z, and Skopje's areas
+- The 20 Macedonian pulse.eco cities, Skopje first, then A-Z, and Skopje's areas
   ("Skopje - Karposh"), each averaged from the pulse.eco sensors in that municipality. A city whose sensors are
   quiet says so instead of showing readings. (pulse.eco also covers cities in 14 other
   countries; a later version may add them.)
