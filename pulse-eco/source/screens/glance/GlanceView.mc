@@ -74,8 +74,9 @@ const GLANCE_AREA_MEMORY = 20000;
 const GLANCE_FETCH_KEY = "Glance.lastFetch";
 
 //! Fetch when the cache is stale, at most once per OVERALL_CACHE_SECONDS. Watches that refresh
-//! glances in the background (fr245, fr55, fenix 6) stop the glance before the response arrives,
-//! so their glance shows what the widget fetched; the limit keeps them from retrying every refresh.
+//! glances in the background (glance.liveUpdates false: fr245, fr55, fenix 6/6S, enduro, MARQ
+//! Gen 1, Instinct 2/2S/2X/Crossover, Descent G1) can stop the glance before the response
+//! arrives, so their glance shows what the widget fetched; the limit keeps them from retrying.
 (:glance)
 function shouldGlanceFetch(
     onboarded as Boolean,

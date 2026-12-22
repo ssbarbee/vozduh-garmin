@@ -547,8 +547,8 @@ function dayOrTime(label as String) as String {
     return label;
 }
 
-//! The main screen's text, largest fonts that fit. Very small screens get a compact version:
-//! no unit line, no gaps, the city shortened and only the time at the bottom.
+//! The main screen's text, largest fonts that fit. When no number font fits, a compact version:
+//! FONT_SMALL numbers and no gaps; the city is cut short before a font gets smaller.
 function layoutDashboard(dc as Dc, model as DashboardModel) as Array<TextItem> {
     var numberFonts = [
         Graphics.FONT_NUMBER_MEDIUM,

@@ -92,7 +92,7 @@ class AppView extends WatchUi.View {
     //! Update the view
     //! @param viewModel ViewModel information
     public function updateView(viewModel as ViewModel) as Void {
-        // The stored name, not cityName(): that would build the 54-city table on every open.
+        // The stored name, not cityName(): that would build the city table on every open.
         var cityLabel = getCityNameSettingValue();
         _dashboard = buildDashboardModel(viewModel, cityLabel, Time.now().value());
         _lines = buildMainLines(viewModel, cityLabel, isTouchScreen());

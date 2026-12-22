@@ -39,7 +39,7 @@ function errorCodeMessage(code as Number) as String {
 }
 
 //! The toast over the last readings when an update fails: short, since toasts cut off at about
-//! 17 characters; the footer's amber "old" time already says the readings are not new.
+//! 17 characters; the footer's amber "Outdated data" already says the readings are not new.
 function errorToast(code as Number) as String {
     return code == -104 ? "Offline" : "Update failed";
 }

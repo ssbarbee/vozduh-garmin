@@ -2,8 +2,8 @@ import Toybox.Lang;
 import Toybox.System;
 
 //! Developer logs, printed to the simulator console (the output of `monkeydo`).
-//! Each line is "HH:MM:SS [tag] message"; tags: app, state, screen:main, screen:details,
-//! screen:menu, screen:glance, input, progress, cache, http, storage.
+//! Each line is "HH:MM:SS [tag] message"; tags: app, state, screen, screen:main, screen:details,
+//! screen:menu, screen:glance, input, cache, http, storage.
 //!
 //! Debug builds compile this module. Release builds (`monkeyc -r`) compile the no-op module
 //! below instead. Arguments are still evaluated in release builds, so keep call sites cheap and
