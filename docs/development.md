@@ -183,6 +183,13 @@ Tests live in `pulse-eco/test/`, which is in `base.sourcePath` in `monkey.jungle
 starts the whole app for every test and ignores web requests (`unit test: web request ignored`), so unit
 tests cover pure logic and models; flows that need the network belong in the simulator.
 
+A test must not end with a toast on screen: the simulator crashes (SIGSEGV, and macOS shows a
+"quit unexpectedly" dialog) when the test app ends while a `WatchUi.showToast` is still up. No
+test reaches a toast today: they come only from a fetch error in `Widget` (shown by `AppView`'s
+next draw) and from "Select a city!" in the settings menu. A test that drives either path has to
+mute the toast. Crash reports are in `~/Library/Logs/DiagnosticReports/simulator-*.ips`; quitting
+the simulator with `pkill` leaves none.
+
 Layout tests (`test/LayoutTest.mc`) draw the worst case into a buffered bitmap the size of the
 simulated screen and check that every text box is inside the visible area. They are only as good
 as the device they run on, so `npm run test:devices` runs the suite on one device per screen size
