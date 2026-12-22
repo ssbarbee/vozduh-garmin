@@ -68,6 +68,7 @@ class Widget {
         vm.error = "";
         vm.overallModel = overallModel;
         vm.cachedDate = cachedDate;
+        vm.updateFailed = false;
         self.updateUi();
     }
 
@@ -103,6 +104,10 @@ class Widget {
         if (cached != null && cachedDate != null) {
             DevLog.log("app", "showing cached data from " + cachedDate + " instead");
             self.handleOnGetOverallSuccess(cached, true, cachedDate);
+            if (!canShowToast()) {
+                vm.updateFailed = true;
+                self.updateUi();
+            }
             var view = self._view;
             if (view != null) {
                 view.showToastLater(errorToast(code));

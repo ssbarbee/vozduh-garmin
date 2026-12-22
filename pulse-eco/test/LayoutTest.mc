@@ -37,6 +37,10 @@ function dashboard_marksOldData(logger as Test.Logger) as Boolean {
     var old = new ViewModel(false, false, "", new OverallModel("skopje", values), now - 3600);
     Test.assert(!buildDashboardModel(fresh, "Skopje", now).stale);
     Test.assert(buildDashboardModel(old, "Skopje", now).stale);
+    // A failed refresh of readings still fresh, on a watch without toasts.
+    Test.assertEqual("", buildDashboardModel(fresh, "Skopje", now).footer());
+    fresh.updateFailed = true;
+    Test.assertEqual(UPDATE_FAILED_TEXT, buildDashboardModel(fresh, "Skopje", now).footer());
     return true;
 }
 
@@ -251,6 +255,25 @@ function layout_dashboardFitsScreen(logger as Test.Logger) as Boolean {
         Test.assertEqual(STALE_TEXT, footer.text);
         Test.assertEqual(STALE_COLOR, footer.color);
     }
+    // A failed refresh of data still fresh, on a watch without toasts.
+    var failed = worstCaseDashboard();
+    failed.updateFailed = true;
+    var failedItems = layoutDashboard(dc, failed);
+    var failedProblem = checkLayout(dc, failedItems);
+    Test.assertMessage(
+        failedProblem == null,
+        failedProblem == null ? "" : "failed: " + failedProblem
+    );
+    var failedFooter = findItem(failedItems, UPDATE_FAILED_TEXT);
+    Test.assertMessage(failedFooter != null, "no failed footer");
+    if (failedFooter != null) {
+        Test.assertEqual(STALE_COLOR, failedFooter.color);
+    }
+    // Older data says so first; a running fetch before both.
+    failed.stale = true;
+    Test.assertEqual(STALE_TEXT, failed.footer());
+    failed.updating = true;
+    Test.assertEqual("updating...", failed.footer());
     // Same day: the time in the title.
     stale.time = "23:59";
     var today = layoutDashboard(dc, stale);
@@ -351,7 +374,7 @@ function assertMessageDrawn(
 function worstCaseMessages() as Array<LineModel> {
     return [
         new LineModel({ :text => "pulse.eco is busy, try later" }),
-        new LineModel({ :text => "Press Start to pick a city", :textColor => HINT_COLOR }),
+        new LineModel({ :text => startHint(false, "pick a city"), :textColor => HINT_COLOR }),
     ];
 }
 
@@ -369,7 +392,12 @@ function layout_noReadingsFitsScreen(logger as Test.Logger) as Boolean {
         drawn += items[i].text + " ";
     }
     logger.debug("drawn: '" + drawn + "'");
-    assertMessageDrawn("Ramnicu Valcea ", "No readings right now ", "Press Start to retry ", drawn);
+    assertMessageDrawn(
+        "Ramnicu Valcea ",
+        "No readings right now ",
+        startHint(false, "retry") + " ",
+        drawn
+    );
     return true;
 }
 
@@ -396,7 +424,12 @@ function layout_messagesFitScreen(logger as Test.Logger) as Boolean {
     for (var i = 0; i < items.size(); i++) {
         drawn += items[i].text + " ";
     }
-    assertMessageDrawn("", "pulse.eco is busy, try later ", "Press Start to pick a city ", drawn);
+    assertMessageDrawn(
+        "",
+        "pulse.eco is busy, try later ",
+        startHint(false, "pick a city") + " ",
+        drawn
+    );
     return true;
 }
 

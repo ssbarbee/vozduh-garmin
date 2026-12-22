@@ -6,6 +6,9 @@ class ViewModel {
     public var error as String;
     public var overallModel as OverallModel?;
     public var cachedDate as Number?;
+    //! The last fetch failed and nothing else says so: this watch has no toasts. The dashboard's
+    //! footer does.
+    public var updateFailed as Boolean = false;
 
     public function initialize(
         loading as Boolean,

@@ -495,8 +495,21 @@ class DashboardModel {
     public var stale as Boolean = false;
     //! A fetch is running: these are the last readings, about to be replaced.
     public var updating as Boolean = false;
+    //! The last fetch failed, on a watch without toasts (ViewModel.updateFailed).
+    public var updateFailed as Boolean = false;
 
     public function initialize() {}
+
+    //! What the bottom row says about the data; empty when it is fresh.
+    public function footer() as String {
+        return updating
+            ? "updating..."
+            : stale
+              ? STALE_TEXT
+              : updateFailed
+                ? UPDATE_FAILED_TEXT
+                : "";
+    }
 }
 
 //! null unless there is at least one PM reading to show (onboarding, errors and empty data are
@@ -528,6 +541,7 @@ function buildDashboardModel(
         model.stale = !isCacheFresh(cachedDate, now);
     }
     model.updating = viewModel.loading;
+    model.updateFailed = viewModel.updateFailed;
     return model;
 }
 
@@ -569,7 +583,7 @@ function layoutDashboard(dc as Dc, model as DashboardModel) as Array<TextItem> {
     // then with the city cut short, before a smaller font. Fonts are chosen with the footer row,
     // so they stay when "updating..." turns into fresh data; fresh data then drops the empty row
     // and the stack re-centers, which gives the title more room.
-    var fresh = !model.updating && !model.stale;
+    var fresh = model.footer().length() == 0;
     for (var i = 0; i < 2 * (numberFonts.size() + 2); i++) {
         var f = i / 2;
         var compact = f >= numberFonts.size();
@@ -700,17 +714,17 @@ function dashboardItems(
     }
 
     // The bottom row only tells the state of the data: "updating..." while a fetch runs, and on
-    // old data (a failed fetch) "Outdated data" in amber, so it doesn't pass for current. Fresh
-    // data has none (footerRow false). Laid out as wide as its widest text, so the numbers keep
+    // old data (a failed fetch) "Outdated data" in amber, so it doesn't pass for current. After a
+    // failed refresh of data still fresh, watches without toasts say "Update failed". Fresh data
+    // has none (footerRow false). Laid out as wide as its widest text, so the numbers keep
     // their font when the response lands (layoutDashboard).
-    var footerText = model.updating ? "updating..." : model.stale ? STALE_TEXT : "";
     var footer = new TextItem(
         dc,
-        footerText,
+        model.footer(),
         small,
-        model.stale && !model.updating ? STALE_COLOR : Graphics.COLOR_LT_GRAY
+        model.updating ? Graphics.COLOR_LT_GRAY : STALE_COLOR
     );
-    var reserve = ["updating...", STALE_TEXT];
+    var reserve = ["updating...", STALE_TEXT, UPDATE_FAILED_TEXT];
     for (var i = 0; i < reserve.size(); i++) {
         var width = dc.getTextWidthInPixels(reserve[i], small);
         footer.width = width > footer.width ? width : footer.width;
@@ -939,6 +953,8 @@ function detailsItems(
 const HINT_COLOR = 0xaaaaaa;
 //! The footer of old data (a failed fetch): the words, and their color.
 const STALE_TEXT = "Outdated data";
+//! The footer after a failed refresh of data still fresh, where there are no toasts.
+const UPDATE_FAILED_TEXT = "Update failed";
 const STALE_COLOR = 0xffaa00;
 //! The app's color: the mint of its icon (and of level "Good", which never shares its screen).
 const BRAND_COLOR = 0x00ffaa;
