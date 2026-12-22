@@ -118,6 +118,9 @@ case "$cmd" in
     [ -z "$failed" ] || fail "tests failed on:$failed"
     ;;
   sim)
+    # Empty the log first: tee only opens it after the build and the simulator start, and a reader
+    # waiting for this run's lines must not see the last run's (or a failed build's) instead.
+    : >"$OUT/sim.log"
     compile "$OUT/vozduh.prg" -d "${1:-$DEVICE}" -w
     ensure_simulator
     echo "ciq: running in the simulator, logs -> $OUT/sim.log (Ctrl-C to stop)"
