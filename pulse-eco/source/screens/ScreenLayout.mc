@@ -1337,8 +1337,12 @@ function wrapLines(
                 half = half < beside ? half : beside;
             }
             // Past the bottom of the screen nothing fits: one "." there, which checkLayout
-            // rejects, instead of costly wrapping that nobody sees.
-            var parts = half > 0 ? takeWords(dc, rest, font, half * 2) : [".", ""];
+            // rejects, instead of costly wrapping that nobody sees. Above the top (wrapBlock
+            // looking for its place) the words are kept, one to a row.
+            var parts =
+                half > 0 || y < dc.getHeight() / 2
+                    ? takeWords(dc, rest, font, half > 0 ? half * 2 : 1)
+                    : [".", ""];
             var item = new TextItem(
                 dc,
                 parts[0],

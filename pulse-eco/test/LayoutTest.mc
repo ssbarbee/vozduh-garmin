@@ -480,6 +480,25 @@ function layout_screensDrawWithoutErrors(logger as Test.Logger) as Boolean {
     return true;
 }
 
+//! Two rows above the hands keep the larger font: the search for their place starts lower and
+//! passes the top of the screen on its way ("Connection timed out" shrank to one tiny row).
+(:test)
+function layout_messagesAboveTheHandsKeepTheirFont(logger as Test.Logger) as Boolean {
+    var dc = testScreenDc();
+    var hands = handsShape(dc);
+    if (hands == null || !isMonochrome()) {
+        return true;
+    }
+    var vm = new ViewModel(false, false, errorCodeMessage(-2), null, null);
+    var items = layoutMessages(dc, buildMainLines(vm, "Skopje", false));
+    Test.assert(checkLayout(dc, items) == null);
+    Test.assertEqual(3, items.size());
+    Test.assertEqual("Connection", items[0].text);
+    Test.assertEqual("timed out", items[1].text);
+    Test.assertEqual(dc.getFontHeight(Graphics.FONT_SMALL), dc.getFontHeight(items[0].font));
+    return true;
+}
+
 //! The ring around an Instinct's small window covers more of the screen than the window's box: on
 //! the Instinct 2 (window 62 px wide from x 113) a circle of 44 px around its center (144, 31).
 (:test)
