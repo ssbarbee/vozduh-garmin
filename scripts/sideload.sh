@@ -29,10 +29,10 @@ command -v mtp-detect >/dev/null || fail "libmtp not found: brew install libmtp"
 mtp() {
   local out
   out="$(timeout 120 "$@" 2>&1 || true)"
-  if printf '%s' "$out" | grep -qiE "No devices|No raw devices found"; then
+  if grep -qiE "No devices|No raw devices found" <<<"$out"; then
     sleep 5
     out="$(timeout 120 "$@" 2>&1 || true)"
-    if printf '%s' "$out" | grep -qiE "No devices|No raw devices found"; then
+    if grep -qiE "No devices|No raw devices found" <<<"$out"; then
       echo "sideload: the watch stopped answering ($1): unplug it, plug it in again and rerun" >&2
       return 1
     fi
@@ -40,12 +40,24 @@ mtp() {
   printf '%s\n' "$out"
 }
 
-watch_answers() { timeout 30 mtp-detect 2>&1 | grep -q "VID=091e"; }
+# Read a command's whole output before matching it: `cmd | grep -q` closes the pipe at the first match,
+# the command dies of SIGPIPE, and pipefail turns the match into a failure.
+watch_answers() {
+  local out
+  out="$(timeout 30 mtp-detect 2>&1 || true)"
+  grep -q "VID=091e" <<<"$out"
+}
+
+watch_on_usb() {
+  local out
+  out="$(ioreg -p IOUSB -l -w0 2>/dev/null || true)"
+  grep -q '"idVendor" = 2334' <<<"$out"
+}
 
 wait_for_watch() {
   local waited=0 state="" now
   while ! watch_answers; do
-    if ioreg -p IOUSB -l -w0 2>/dev/null | grep -q '"idVendor" = 2334'; then
+    if watch_on_usb; then
       now="usb"
     else
       now="none"
@@ -131,8 +143,13 @@ case "${1:-}" in
       mtp mtp-delfile -n "$id" >/dev/null
       say "removed a copy the watch hadn't installed yet (file $id)"
     done
-    out="$(mtp mtp-sendfile "$prg" "$apps/$NAME.PRG")"
-    printf '%s' "$out" | grep -q "New file ID" || fail "send failed: $(printf '%s\n' "$out" | tail -2)"
+    # mtp-sendfile names the file on the watch after the local one, whatever the target path says: send
+    # a copy named $NAME.PRG (as vozduh.prg the watch would install a second app).
+    tmp="$(mktemp -d)"
+    trap 'rm -rf "$tmp"' EXIT
+    cp "$prg" "$tmp/$NAME.PRG"
+    out="$(mtp mtp-sendfile "$tmp/$NAME.PRG" "$apps/$NAME.PRG")"
+    grep -q "New file ID" <<<"$out" || fail "send failed: $(printf '%s\n' "$out" | tail -2)"
     got="$(find_files "$apps" "$NAME.PRG" | awk '{print $2}' | head -1)"
     [ "$got" = "$size" ] || fail "the watch has ${got:-no file} where the build has $size bytes"
     say "sent $NAME.PRG ($size bytes, size checked): unplug the watch to install it"
