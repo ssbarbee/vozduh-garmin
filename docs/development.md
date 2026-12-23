@@ -129,7 +129,8 @@ name this app was first sideloaded under). By hand:
 
    ```sh
    mtp-folders                                               # the numeric id of GARMIN/Apps
-   mtp-sendfile pulse-eco/bin/vozduh.prg <AppsId>/<NAME>.PRG
+   cp pulse-eco/bin/vozduh.prg /tmp/<NAME>.PRG               # the watch keeps the local file's name
+   mtp-sendfile /tmp/<NAME>.PRG <AppsId>/<NAME>.PRG
    ```
 
    A path (`/GARMIN/Apps/<NAME>.PRG`) fails with "Parent folder could not be found": give the
