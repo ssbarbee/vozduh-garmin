@@ -54,7 +54,7 @@ pasting, if cities changed since.
 
 ## What's new
 
-1.1.6 (not uploaded yet; layout spread over several draws, which the watchdog killed in the simulator on the
+1.1.6 (submitted 2026-12-23; layout spread over several draws, which the watchdog killed in the simulator on the
 Instinct 2 and Instinct Crossover):
 
 > Fixes a crash on Instinct 2 and Instinct Crossover watches, and text hidden by the ring of the
