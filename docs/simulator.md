@@ -26,7 +26,7 @@ whatever either learns about it goes into both. Change one copy, change the othe
 
 - A sim run's output streams as the app logs. A test run's may come only when the run ends (Groove
   saw that), so a quiet test run is normal for as long as its suite takes: under a minute here
-  (Groove's 190 tests: 17 to 52 s; Vozduh's 72: about 5 s), one test with its build well under
+  (Groove's 190 tests: 17 to 52 s; Vozduh's 73: about 5 s), one test with its build well under
   30 s.
 - The first run after the simulator switches devices, or switches to another PRG (a test build
   after an app run, another project's app), sometimes never starts: it prints nothing, or ends at
