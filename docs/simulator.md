@@ -71,6 +71,14 @@ whatever either learns about it goes into both. Change one copy, change the othe
   against the same loop run alone gives the share of the limit it used.
 - A test must not end with a toast on screen (`WatchUi.showToast`): the simulator crashes (macOS
   says it quit unexpectedly). Crash reports: `~/Library/Logs/DiagnosticReports/simulator-*.ips`.
+- An app may run three timers at once (measured on the simulated fr955, December 2026; the SDK's
+  Timer page says the limit depends on the device). Starting a fourth ends the app with "Too Many
+  Timers Error", and `try`/`catch` doesn't stop it. A test run has the same limit, so a test can
+  start a screen's timers beside the app-wide ones to see they fit. When one screen replaces
+  another, the old one's `onHide` runs before the new one's `onShow`, so timers stopped in `onHide`
+  don't add up.
+- An app that ends with `System.exit()` leaves the simulator hanging on the next launch (Vozduh saw
+  it). One that closes its last view with `WatchUi.popView` starts again normally.
 - App storage: the simulator files it under the PRG's file name, as `<NAME>.DAT` and `.IDX` (and
   `.IMT`) in `$(getconf DARWIN_USER_TEMP_DIR)com.garmin.connectiq/GARMIN/APPS/DATA/`. Test runs run
   `test.prg`, so `TEST.*`, which every project's tests share (check the dates); a run under a new
