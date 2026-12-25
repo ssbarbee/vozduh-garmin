@@ -301,7 +301,9 @@ flowchart LR
   the app, so there the time runs from opening the menu or the last pick. A city picked in an
   open settings menu is saved first (`savePickedCity`). It leaves as Back does, popping one view
   at a time until the app ends: after `System.exit()` the simulator hangs on the next launch, so
-  that is only the fallback.
+  that is only the fallback. This is the app's only timer: a watch allows few at once (3 by
+  default in the SDK docs), and in the fr955 simulator a fourth running one ends the app with
+  "Too Many Timers Error", which `try`/`catch` doesn't catch (measured by the Groove project).
 
 ## Persistence
 
